@@ -12,5 +12,5 @@ appId: com.monkage.topset
 - extendedWaitUntil: { visible: '.*topset-test.*', timeout: 30000 }
 - takeScreenshot: 03-file-screen
 - tapOn: '.*topset-test.*'
-- extendedWaitUntil: { visible: 'Start workout', timeout: 30000 }
+- extendedWaitUntil: { visible: '(Start workout|Train anyway)', timeout: 30000 }
 - takeScreenshot: 04-today
