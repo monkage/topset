@@ -17,10 +17,19 @@ adb shell bmgr enable true; adb shell settings put secure backup_auto_restore 1
 adb shell bmgr transport com.android.localtransport/.LocalTransport
 adb install "$APK"; ok $? "installs"
 flow 1-restore-file.yaml "opens, asks to agree, restores a backup file"
-for i in 1 2 3; do adb exec-out screencap -p > "$OUT/after-$i.png"; sleep 4; done
-adb shell dumpsys activity activities | grep -E 'Hist|topResumed|mLastPaused' | head -20 > "$OUT/activities.txt"
+# The file screen ignores the test tool's taps, so these go through adb.
+picking() { adb shell dumpsys activity activities | grep -q "topResumedActivity=.*PickActivity"; }
+for try in 1 2 3 4; do picking || break; sleep 3; if [ $((try % 2)) = 1 ]; then adb shell input tap 400 640; else adb shell input swipe 400 640 402 641 90; fi; sleep 3; done
+adb exec-out screencap -p > "$OUT/after-pick.png"
+flow 1b-restored.yaml "the workouts in the file are in the app"
 flow 2-log-set.yaml "starts a workout and logs a set"
 flow 3-backup-page.yaml "a copy on the same phone does not count as backed up" -e STEP=1 -e EXPECT='Not backed up'
+BEFORE=$(adb shell stat -c %Y /sdcard/Download/topset-test.json)
+flow 3b-save-file.yaml "opens the file screen to choose a place"
+AFTER=$(adb shell stat -c %Y /sdcard/Download/topset-test.json); [ "$AFTER" -gt "$BEFORE" ]; ok $? "writes to the backup file it was given"
+adb shell cat /sdcard/Download/topset-test.json > /tmp/saved.json; node -e "const d=JSON.parse(require('fs').readFileSync('/tmp/saved.json','utf8')); if(d.app!=='topset'||d.sessions.length<10) process.exit(1); console.log(d.sessions.length,'workouts in the file')"; ok $? "the file is complete"
+for try in 1 2 3; do picking || break; XY=$(adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -oE 'text="SAVE"[^>]*bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | grep -oE '[0-9]+' | tail -4 | tr '\n' ' '); set -- $XY; [ $# = 4 ] && adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)); sleep 5; done
+adb exec-out screencap -p > "$OUT/after-save.png"; adb shell ls -la /sdcard/Download /sdcard/Documents > "$OUT/files.txt" 2>&1; grep -q "Topset backup" "$OUT/files.txt"; ok $? "makes a new backup file where it is told"
 encrypted true; adb shell bmgr backupnow $PKG | tee "$OUT/backup.txt"; grep -q "$PKG with result: Success" "$OUT/backup.txt"; ok $? "Android backs it up when encrypted"
 flow 3-backup-page.yaml "the app knows it was backed up" -e STEP=2 -e EXPECT='Backed up'
 adb uninstall $PKG; adb install "$APK"; sleep 5

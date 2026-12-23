@@ -1,0 +1,8 @@
+appId: com.monkage.topset
+---
+- scrollUntilVisible: { element: 'Save now', timeout: 20000 }
+- tapOn: 'Save now'
+- waitForAnimationToEnd: { timeout: 3000 }
+- tapOn: 'Change place'
+- extendedWaitUntil: { visible: 'SAVE', timeout: 20000 }
+- takeScreenshot: 071-choose-place
