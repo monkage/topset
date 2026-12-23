@@ -28,7 +28,14 @@ export function useFileUri(p: string): string | null {
   return u;
 }
 export function dropFile(p: string) { const u = live.get(p); if (u) URL.revokeObjectURL(u); live.delete(p); run('readwrite', (s) => s.delete(p)).catch(() => {}); }
-export async function shareText(text: string, _name: string, _mime: string): Promise<'shared' | 'copied'> { await navigator.clipboard.writeText(text); return 'copied'; }
+export const hasFile = (_p: string) => true;
+export async function wipeFiles() { live.forEach((u) => URL.revokeObjectURL(u)); live.clear(); try { await run('readwrite', (s) => s.clear()); } catch { /* nothing there */ } }
+/** iPhones get the share menu with a real file. Anywhere that refuses, the text is copied. */
+export async function shareText(text: string, name: string, mime: string): Promise<'shared' | 'copied' | 'saved'> {
+  const f = new globalThis.File([text], name, { type: mime });
+  try { if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f], title: name }); return 'shared'; } } catch (e) { if (e instanceof DOMException && e.name === 'AbortError') throw e; }
+  await navigator.clipboard.writeText(text); return 'copied';
+}
 export async function openText(): Promise<string | null> { const f = await pick('.json,.txt'); return f ? f.text() : null; }
 export const canShareImage = false;
 export async function shareImage(_png: string, _name: string): Promise<boolean> { return false; }

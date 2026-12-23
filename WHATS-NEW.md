@@ -1,3 +1,4 @@
-- A popup tells you when a new version is out
-- Install it from inside the app, and your workouts stay
-- Check for updates any time in Settings
+- Your progress survives a new phone or deleting the app
+- Pick a place like Google Drive once, and it backs up after every workout
+- See at a glance if you are backed up, in Settings
+- A privacy policy and terms, in plain words

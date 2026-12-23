@@ -1,0 +1,16 @@
+appId: com.monkage.topset
+---
+- launchApp
+- extendedWaitUntil: { visible: 'Start', timeout: 60000 }
+- takeScreenshot: 01-welcome
+- tapOn: 'Read the terms'
+- assertVisible: 'Terms of use'
+- takeScreenshot: 02-terms
+- tapOn: 'Close'
+- tapOn: 'I am 13 or older.*'
+- tapOn: 'I have a backup file'
+- extendedWaitUntil: { visible: '.*topset-test.*', timeout: 30000 }
+- takeScreenshot: 03-file-screen
+- tapOn: '.*topset-test.*'
+- extendedWaitUntil: { visible: 'Start workout', timeout: 30000 }
+- takeScreenshot: 04-today

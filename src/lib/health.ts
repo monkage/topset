@@ -1,4 +1,4 @@
-import { aggregateGroupByPeriod, getSdkStatus, initialize, insertRecords, openHealthConnectSettings, readRecords, requestPermission, SdkAvailabilityStatus, type Permission } from 'react-native-health-connect';
+import { aggregateGroupByPeriod, getSdkStatus, initialize, insertRecords, openHealthConnectSettings, readRecords, requestPermission, revokeAllPermissions, SdkAvailabilityStatus, type Permission } from 'react-native-health-connect';
 import { dayKey, KG } from '../food';
 import { CARDIO, nights, type Cardio, type HealthIn, type Weigh } from '../health';
 import type { Session } from '../engine';
@@ -40,4 +40,6 @@ export async function sendHealth(got: string[], d: { sessions: Session[]; cardio
   }
   if (got.includes('write:Weight') && d.weights.length) await insertRecords(d.weights.map((q) => ({ recordType: 'Weight' as const, time: iso(q.t), weight: { value: Math.round(q.lb * KG * 100) / 100, unit: 'kilograms' as const }, metadata: id(`w${q.t}`) })));
 }
+/** Gives back every permission. */
+export const dropHealth = () => { initialize().then((ok) => (ok ? revokeAllPermissions() : undefined)).catch(() => {}); };
 export const openHealth = () => { try { openHealthConnectSettings(); } catch { /* not installed */ } };

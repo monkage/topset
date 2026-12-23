@@ -16,10 +16,13 @@ export const pickClip = (id: string) => keep('video/*', 'clips', id, '.mp4');
 export const pickPhoto = () => keep('image/*', 'photos', 'photo', '.jpg');
 /** Stored paths are relative because Android can move the app folder on update. */
 export const useFileUri = (p: string): string | null => new File(Paths.document, p).uri;
+/** False when a restore brought back the list but not the file itself. */
+export const hasFile = (p: string) => { try { return new File(Paths.document, p).exists; } catch { return false; } };
+export async function wipeFiles() { for (const f of ['clips', 'photos']) { const d = new Directory(Paths.document, f); try { if (d.exists) d.delete(); } catch { /* nothing there */ } } try { for (const q of Paths.cache.list()) q.delete(); } catch { /* Android clears this itself */ } }
 export function dropFile(p: string) { try { new File(Paths.document, p).delete(); } catch { /* already gone */ } }
 
 /** Hands a text file to Android's share menu: Drive, Files, email. */
-export async function shareText(text: string, name: string, mime: string): Promise<'shared' | 'copied'> {
+export async function shareText(text: string, name: string, mime: string): Promise<'shared' | 'copied' | 'saved'> {
   const f = new File(Paths.cache, name);
   if (f.exists) f.delete();
   f.create(); await f.write(text);
@@ -35,7 +38,3 @@ export async function shareImage(png: string, name: string): Promise<boolean> {
   return true;
 }
 export const canShareImage = true;
-export async function openText(): Promise<string | null> {
-  const r = await DocumentPicker.getDocumentAsync({ type: ['application/json', 'text/plain'], copyToCacheDirectory: true });
-  return r.canceled ? null : new File(r.assets[0].uri).text();
-}

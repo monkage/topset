@@ -1,4 +1,5 @@
 import { useNavigation } from '@react-navigation/native';
+import { BackupNote } from './Backup';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -126,6 +127,7 @@ export function Today() {
         </View>
         <T size={15} c={t.sub} style={{ marginTop: 12 }}>{done} of {s.weekGoal} workouts done.{streak > 1 ? ` ${streak} full weeks in a row.` : ''}{s.split ? ' Rings are what is planned.' : ''}{anyMob ? ' Orange is mobility.' : ''}</T>
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}><Btn title="Log cardio" icon="heart" h={50} style={{ flex: 1 }} onPress={() => setCardio(true)} /><Btn title="History" icon="clock" h={50} style={{ flex: 1 }} onPress={() => nav.navigate('History')} /></View>
+        <BackupNote />
         <CardioSheet open={cardio} onClose={() => setCardio(false)} />
       </View>
     </ScrollView>

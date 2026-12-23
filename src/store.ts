@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 import { DEFAULT_WORKOUTS, registerCustom, type Color, type Exercise, type Slot, type Workout } from './data/exercises';
+import { clean, open, pack, wrap, type Keep } from './backup';
 import type { Goal, Place, Session, Settings, Split } from './engine';
 import type { Cardio, Weigh } from './health';
 import { dayKey, type Food, type Me, type Pick } from './food';
@@ -56,6 +57,12 @@ export interface AppState {
   /** The update that was put off, and until when. */
   later: { v: string; until: number };
   remind: { on: boolean; hour: number; minute: number };
+  /** Which version of the terms was agreed to, and when. */
+  agreed: { v: number; at: number } | null;
+  /** Backup copies made from this phone. */
+  keep: Keep;
+  /** 'read' when the saved data could not be opened, 'write' when saving fails. */
+  trouble: 'read' | 'write' | null;
   myFoods: Pick[];
   /** Barcodes scanned before, so they work offline. */
   scanned: Record<string, Pick>;
@@ -89,7 +96,7 @@ export const DEFAULTS: AppState = {
     gear: { dumbbell: true, barbell: false, smith: true, cable: true, machine: true, plates: true, bodyweight: true },
     home: { dumbbells: true, bench: false, chair: true, bed: true, backpack: true, bands: false, bar: false },
   },
-  workouts: DEFAULT_WORKOUTS, custom: [], links: {}, notes: {}, measures: {}, routines: [], mobPlan: [[], [], [], [], [], [], []], mobLog: {}, showMob: true, showClock: true, autoPause: true, prep: { day: '', done: [] }, me: null, food: {}, water: {}, steps: {}, health: { on: false, got: [], last: 0, sent: 0 }, healthCm: null, sleep: {}, pulse: {}, cardio: [], goals: [], remind: { on: false, hour: 17, minute: 0 }, later: { v: '', until: 0 }, myFoods: [], scanned: {}, usual: [], showFood: true, photos: [], weekGoal: 3, split: null, splits: [], splitId: null, warmStyle: 'stand', warmOwn: [], homeSet: false, easyAsk: 0, gymName: 'Fit4Less', sessions: [], active: null, body: [], clips: {},
+  workouts: DEFAULT_WORKOUTS, custom: [], links: {}, notes: {}, measures: {}, routines: [], mobPlan: [[], [], [], [], [], [], []], mobLog: {}, showMob: true, showClock: true, autoPause: true, prep: { day: '', done: [] }, me: null, food: {}, water: {}, steps: {}, health: { on: false, got: [], last: 0, sent: 0 }, healthCm: null, sleep: {}, pulse: {}, cardio: [], goals: [], remind: { on: false, hour: 17, minute: 0 }, later: { v: '', until: 0 }, agreed: null, keep: { file: null, copied: { at: 0, n: 0 }, hush: 0 }, trouble: null, myFoods: [], scanned: {}, usual: [], showFood: true, photos: [], weekGoal: 3, split: null, splits: [], splitId: null, warmStyle: 'stand', warmOwn: [], homeSet: false, easyAsk: 0, gymName: 'Fit4Less', sessions: [], active: null, body: [], clips: {},
 };
 
 const KEY = 'topset.v1';
@@ -101,7 +108,7 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 // Lists that did not change since the last save are not turned into text again.
 let kept: { sessions?: Session[]; food?: AppState['food']; s: Record<string, string>; f: Record<string, string> } = { s: {}, f: {} };
 const parts = (s: AppState): Record<string, string> => {
-  const { sessions, food, ...core } = s, by = <T,>(rows: [string, T][]) => rows.reduce<Record<string, T[]>>((m, [k, v]) => { (m[k] ??= []).push(v); return m; }, {});
+  const { sessions, food, trouble: _t, ...core } = s, by = <T,>(rows: [string, T][]) => rows.reduce<Record<string, T[]>>((m, [k, v]) => { (m[k] ??= []).push(v); return m; }, {});
   if (kept.sessions !== sessions) kept = { ...kept, sessions, s: Object.fromEntries(Object.entries(by(sessions.map((q) => [String(new Date(q.start).getFullYear()), q]))).map(([y, v]) => [`${KEY}.s.${y}`, JSON.stringify(v)])) };
   if (kept.food !== food) kept = { ...kept, food, f: Object.fromEntries(Object.entries(by(Object.entries(food).map((q) => [q[0].slice(0, 7), q]))).map(([m, v]) => [`${KEY}.f.${m}`, JSON.stringify(v)])) };
   const out: Record<string, string> = { ...kept.s, ...kept.f };
@@ -110,6 +117,8 @@ const parts = (s: AppState): Record<string, string> => {
 };
 let written: Record<string, string> = {};
 async function write() {
+  // After a failed read the data on the phone may still be fine, so it is never written over.
+  if (!state.ready || state.trouble === 'read') return;
   const next = parts(state);
   const changed = Object.entries(next).filter(([k, v]) => written[k] !== v), gone = Object.keys(written).filter((k) => !(k in next));
   try {
@@ -117,7 +126,8 @@ async function write() {
     for (const [k, v] of changed.sort(([a], [b]) => Number(a === KEY) - Number(b === KEY))) await AsyncStorage.setItem(k, v);
     for (const k of gone) await AsyncStorage.removeItem(k);
     written = next;
-  } catch { /* Tried again on the next change. */ }
+    if (state.trouble) tell({ trouble: null });
+  } catch { if (!state.trouble) tell({ trouble: 'write' }); /* Tried again on the next change. */ }
 }
 async function read(): Promise<Old | null> {
   const raw = await AsyncStorage.getItem(KEY); if (!raw) return null;
@@ -127,6 +137,8 @@ async function read(): Promise<Old | null> {
   for (const k of keys) { const v = await AsyncStorage.getItem(k); if (!v) continue; if (k.includes('.s.')) sessions.push(...JSON.parse(v)); else (JSON.parse(v) as [string, Food[]][]).forEach(([d, l]) => { food[d] = l; }); }
   return { ...core, sessions: sessions.sort((a, b) => a.start - b.start), food };
 }
+const tell = (p: Partial<AppState>) => { state = { ...state, ...p }; subs.forEach((f) => f()); };
+export const watch = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 export const get = () => state;
 export function set(patch: Partial<AppState> | ((s: AppState) => Partial<AppState>)) {
   state = { ...state, ...(typeof patch === 'function' ? patch(state) : patch) };
@@ -157,10 +169,25 @@ export function upgrade(from: Old): Partial<AppState> {
   return { ...rest, workouts, settings };
 }
 export async function load(seed?: () => Partial<AppState>) {
-  let saved: Old | null = null;
-  try { saved = await read(); } catch { saved = null; }
-  state = { ...DEFAULTS, ...upgrade(saved ?? seed?.() ?? {}), ready: true };
+  let saved: Old | null = null, next: Partial<AppState> = {};
+  try {
+    try { saved = await read(); } catch { await new Promise((ok) => setTimeout(ok, 400)); saved = await read(); }
+    next = upgrade(saved ?? seed?.() ?? {});
+  } catch { state = { ...DEFAULTS, trouble: 'read', ready: true }; subs.forEach((f) => f()); return; }
+  state = { ...DEFAULTS, ...next, trouble: null, ready: true };
   registerCustom(state.custom);
+  subs.forEach((f) => f());
+}
+/** Everything saved, exactly as it is on the phone. For getting data out when it cannot be opened. */
+export const rawText = async () => JSON.stringify(Object.fromEntries(await AsyncStorage.multiGet((await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(KEY)))));
+/** Removes everything Topset has saved and starts over, as if it was just installed. */
+export async function wipe() {
+  clearTimeout(timer);
+  const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(KEY));
+  if (keys.length) await AsyncStorage.multiRemove(keys);
+  written = {}; kept = { s: {}, f: {} };
+  registerCustom([]);
+  state = { ...DEFAULTS, ready: true };
   subs.forEach((f) => f());
 }
 
@@ -187,18 +214,21 @@ export function tagOf(q: Session, list: Workout[]): { name: string; color: Color
 export const letterOf = (name: string) => (/^workout\s+(\S)/i.exec(name)?.[1] ?? name.trim()[0] ?? '?').toUpperCase();
 export const today = () => new Date().toDateString();
 
-export function backupText(): string {
-  const { ready: _r, active: _a, clips: _c, photos: _p, example: _e, ...rest } = state;
-  return JSON.stringify({ app: 'topset', v: 2, saved: new Date().toISOString(), ...rest }, null, 1);
-}
+export const backupText = () => wrap(pack(state));
+let before: AppState | null = null;
+/** Replaces what is in the app with a backup. Returns how many workouts it held. Throws a message that can be shown. */
 export function restore(text: string): number {
-  const { app, v: _v, saved: _s, ...d } = JSON.parse(text);
-  if (app !== 'topset' || !Array.isArray(d.sessions)) throw new Error('Not a Topset backup');
-  const next = upgrade(d);
+  const d = open(text);
+  let next: ReturnType<typeof clean>;
+  try { next = clean(upgrade(d as Old) as Record<string, unknown>); } catch { throw new Error('That backup is damaged and could not be read.'); }
+  before = state;
   registerCustom(next.custom ?? []);
-  set({ ...DEFAULTS, ...next, ready: true, clips: state.clips, photos: state.photos, health: state.health, example: false, active: null });
-  return d.sessions.length;
+  const { clips, photos, health, later, agreed, keep } = state;
+  set({ ...DEFAULTS, ...next, ready: true, clips, photos, health, later, agreed, keep });
+  return next.sessions?.length ?? 0;
 }
+/** Puts back what the last restore replaced. Works until the app is closed. */
+export function undoRestore() { if (!before) return; const { keep, agreed } = state; registerCustom(before.custom); set({ ...before, keep, agreed }); before = null; }
 
 export const prepDone = (s: AppState): string[] => (s.prep.day === today() ? s.prep.done : NONE);
 const NONE: string[] = [];
