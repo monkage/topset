@@ -65,5 +65,5 @@ jobs:
           V=$(node -p "require('./app.json').expo.version")
           if gh release view "v$V" >/dev/null 2>&1; then echo "v$V is already out. Raise the version in app.json to release again."; exit 0; fi
           cp android/app/build/outputs/apk/release/app-release.apk "topset-$V.apk"
-          { cat WHATS-NEW.md; echo; echo "To install, open this page on an Android phone and tap the .apk file."; } > notes.md
+          { cat WHATS-NEW.md; echo; echo "To install, open this page on an Android phone and tap the .apk file."; echo; echo "Free and shared as it is, with no warranty. Not medical advice. You use it and train at your own risk. By installing it you accept the [terms](https://github.com/monkage/topset/blob/main/TERMS.md)."; } > notes.md
           gh release create "v$V" "topset-$V.apk" --target "$GITHUB_SHA" --title "Topset $V" --notes-file notes.md
