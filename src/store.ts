@@ -53,6 +53,8 @@ export interface AppState {
   pulse: Record<string, number>;
   cardio: Cardio[];
   goals: Goal[];
+  /** The update that was put off, and until when. */
+  later: { v: string; until: number };
   remind: { on: boolean; hour: number; minute: number };
   myFoods: Pick[];
   /** Barcodes scanned before, so they work offline. */
@@ -87,7 +89,7 @@ export const DEFAULTS: AppState = {
     gear: { dumbbell: true, barbell: false, smith: true, cable: true, machine: true, plates: true, bodyweight: true },
     home: { dumbbells: true, bench: false, chair: true, bed: true, backpack: true, bands: false, bar: false },
   },
-  workouts: DEFAULT_WORKOUTS, custom: [], links: {}, notes: {}, measures: {}, routines: [], mobPlan: [[], [], [], [], [], [], []], mobLog: {}, showMob: true, showClock: true, autoPause: true, prep: { day: '', done: [] }, me: null, food: {}, water: {}, steps: {}, health: { on: false, got: [], last: 0, sent: 0 }, healthCm: null, sleep: {}, pulse: {}, cardio: [], goals: [], remind: { on: false, hour: 17, minute: 0 }, myFoods: [], scanned: {}, usual: [], showFood: true, photos: [], weekGoal: 3, split: null, splits: [], splitId: null, warmStyle: 'stand', warmOwn: [], homeSet: false, easyAsk: 0, gymName: 'Fit4Less', sessions: [], active: null, body: [], clips: {},
+  workouts: DEFAULT_WORKOUTS, custom: [], links: {}, notes: {}, measures: {}, routines: [], mobPlan: [[], [], [], [], [], [], []], mobLog: {}, showMob: true, showClock: true, autoPause: true, prep: { day: '', done: [] }, me: null, food: {}, water: {}, steps: {}, health: { on: false, got: [], last: 0, sent: 0 }, healthCm: null, sleep: {}, pulse: {}, cardio: [], goals: [], remind: { on: false, hour: 17, minute: 0 }, later: { v: '', until: 0 }, myFoods: [], scanned: {}, usual: [], showFood: true, photos: [], weekGoal: 3, split: null, splits: [], splitId: null, warmStyle: 'stand', warmOwn: [], homeSet: false, easyAsk: 0, gymName: 'Fit4Less', sessions: [], active: null, body: [], clips: {},
 };
 
 const KEY = 'topset.v1';

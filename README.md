@@ -13,9 +13,13 @@ A private workout app for one Android phone. React Native (Expo) and TypeScript.
     npm run web      # in a browser, with example history
     npm test
 
-## Get the APK
+## Release an update
 
-Push to `main` on GitHub. The "Build APK" action builds it. When it finishes, open Releases on your phone and tap the `.apk` file. Android asks you to allow installs from your browser the first time.
+1. Raise `version` and `versionCode` in `app.json`.
+2. Write what changed in `WHATS-NEW.md`, one `- ` line each.
+3. Push to `main`. The "Build APK" action tests, builds, signs and puts it on the Releases page. Everyone's app then shows the update popup.
+
+It is signed with the `TOPSET_KEY` repository secret. Without that key the build still runs, but nothing is released. Keep a copy of the key: Android only accepts updates signed with the same one.
 
 ## Credits
 

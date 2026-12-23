@@ -32,6 +32,7 @@ import { enableFreeze } from 'react-native-screens';
 import { checkQuiet } from './src/actions';
 import { useReminders } from './src/remind';
 import { syncHealth } from './src/sync';
+import { UpdatePopup } from './src/UpdatePopup';
 import { exampleHistory } from './src/seed';
 import { flush, load, useApp } from './src/store';
 import { F, useTheme } from './src/theme';
@@ -91,6 +92,7 @@ export default function App() {
           <Stack.Screen name="Log" component={Log} />
         </Stack.Navigator>
       </NavigationContainer>
+      <UpdatePopup />
     </SafeAreaProvider>
   );
 }

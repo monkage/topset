@@ -231,3 +231,11 @@ test('reminders follow the split and mobility days', () => {
   assert.deepEqual(l.map((q) => [q.day, q.title]), [[0, 'Pull today'], [1, 'Better back today'], [2, 'Workout today']]);
 });
 test('history lookups stay in date order and notice changes', () => { const l = [ses(1, 'curl', 20, [8]), ses(5, 'curl', 15, [8])]; assert.deepEqual(historyOf('curl', l).map((p) => p.sets[0].w), [15, 20]); assert.equal(historyOf('curl', [...l, ses(0, 'curl', 25, [8])]).length, 3); });
+
+import { newer, readRelease } from './update';
+test('updates: only a later, finished release with our own APK counts', () => {
+  assert.ok(newer('1.8.0', '1.7.9')); assert.ok(newer('v1.10.0', '1.9.0')); assert.ok(newer('2.0.0', '1.99.9')); assert.equal(newer('1.8.0', '1.8.0'), false); assert.equal(newer('1.7.0', '1.8.0'), false);
+  const ok = { tag_name: 'v1.8.0', body: 'Hello\n\n- One thing\r\n* Another\nOpen this on your phone', html_url: 'https://github.com/monkage/topset/releases/tag/v1.8.0', assets: [{ name: 'topset-1.8.0.apk', size: 42959427, browser_download_url: 'https://github.com/monkage/topset/releases/download/v1.8.0/topset-1.8.0.apk' }] };
+  assert.deepEqual(readRelease(ok), { version: '1.8.0', notes: ['One thing', 'Another'], url: ok.assets[0].browser_download_url, page: ok.html_url, mb: 43 });
+  for (const bad of [null, {}, { ...ok, draft: true }, { ...ok, prerelease: true }, { ...ok, assets: [] }, { ...ok, tag_name: 'nightly' }, { ...ok, assets: [{ ...ok.assets[0], browser_download_url: 'https://evil.example/topset.apk' }] }]) assert.equal(readRelease(bad), null);
+});

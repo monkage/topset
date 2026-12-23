@@ -1,0 +1,3 @@
+- A popup tells you when a new version is out
+- Install it from inside the app, and your workouts stay
+- Check for updates any time in Settings
