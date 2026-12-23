@@ -19,7 +19,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - run: npm ci
       - run: npm run check && npm test
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         id: apk
         with: { path: app-test.apk, key: "apk-${{ hashFiles('src/**', 'modules/**', 'plugins/**', 'assets/**', 'App.tsx', 'app.json', 'package-lock.json') }}" }
       - if: steps.apk.outputs.cache-hit != 'true'
@@ -28,6 +28,9 @@ jobs:
         if: steps.apk.outputs.cache-hit != 'true'
         working-directory: android
         run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64 && cp app/build/outputs/apk/release/app-release.apk ../app-test.apk
+      - uses: actions/cache/save@v4
+        if: steps.apk.outputs.cache-hit != 'true'
+        with: { path: app-test.apk, key: "apk-${{ hashFiles('src/**', 'modules/**', 'plugins/**', 'assets/**', 'App.tsx', 'app.json', 'package-lock.json') }}" }
       - name: Get the test tool
         run: curl -fsSL https://get.maestro.mobile.dev | bash
       - name: Let the emulator run fast

@@ -4,7 +4,7 @@ set -u
 PKG=com.monkage.topset; APK=app-test.apk; OUT=$PWD/phone-out; mkdir -p "$OUT"; FAIL=0
 export MAESTRO_CLI_NO_ANALYTICS=1 PATH="$PATH:$HOME/.maestro/bin"
 ok() { if [ "$1" = 0 ]; then echo "PASS  $2" | tee -a "$OUT/result.txt"; else echo "FAIL  $2" | tee -a "$OUT/result.txt"; FAIL=1; fi; }
-flow() { local f=$1 name=$2; shift 2; (cd "$OUT" && timeout 300 maestro test "$@" "$ROOT/tools/phone/$f") > "$OUT/$f.log" 2>&1; local r=$?; [ $r = 0 ] || { tail -25 "$OUT/$f.log"; adb exec-out screencap -p > "$OUT/failed-$f.png"; }; adb logcat -d | grep -E 'ReactNativeJS|AndroidRuntime|topset|Topset' | tail -150 > "$OUT/$f.logcat.txt"; ok $r "$name"; }
+flow() { local f=$1 name=$2; shift 2; (cd "$OUT" && timeout 300 maestro test "$@" "$ROOT/tools/phone/$f") > "$OUT/$f.log" 2>&1; local r=$?; [ $r = 0 ] || { tail -25 "$OUT/$f.log"; adb exec-out screencap -p > "$OUT/failed-$f.png"; }; adb logcat -d | grep -E 'ReactNativeJS|AndroidRuntime' | cut -c1-400 | tail -60 > "$OUT/$f.logcat.txt"; ok $r "$name"; }
 ROOT=$PWD
 encrypted() { adb shell settings put secure backup_local_transport_parameters "'is_encrypted=$1'"; }
 adb logcat -G 16M; adb logcat -c
@@ -28,4 +28,5 @@ adb uninstall $PKG; adb install "$APK"; sleep 5
 flow 5-empty.yaml "without a screen lock nothing is sent to the cloud"
 adb logcat -d -s AndroidRuntime:E ReactNativeJS:V ExpoModulesCore:V DocumentsUI:W BackupManagerService:V FullBackup:V BackupXmlParserLogging:V > "$OUT/logcat.txt"
 ! grep -q "FATAL EXCEPTION" "$OUT/logcat.txt"; ok $? "no crashes"
+find ~/.maestro/tests -name '[01][0-9]-*.png' -exec cp {} "$OUT" \; 2>/dev/null; ls ~/.maestro/tests/* | head -40
 exit $FAIL
