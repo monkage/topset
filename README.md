@@ -1,12 +1,12 @@
 # Topset
 
-A free workout app for Android. No account, no ads, nothing collected. React Native (Expo) and TypeScript.
+A free workout app for Android. This is a personal project. No account, no ads, and I do not collect any data. React Native (Expo) and TypeScript.
 
 [Get the newest version](https://github.com/monkage/topset/releases/latest) | [Privacy policy](PRIVACY.md) | [Terms](TERMS.md) | [Security](SECURITY.md)
 
 ## Disclaimer
 
-Topset is a free hobby project, shared as it is, with no warranty of any kind. It is not medical, fitness or diet advice. Suggested weights and food numbers are estimates and can be wrong. Lifting can cause serious injury, and you use this app and train at your own risk. As far as the law allows, the maker is not responsible for any injury, loss or damage that comes from using it. Installing or using Topset means you accept the [terms](TERMS.md).
+Topset is a personal project, free and shared as it is, with no warranty of any kind. It is not medical, fitness or diet advice. Suggested weights and food numbers are estimates and can be wrong. Lifting can cause serious injury, and you use this app and train at your own risk. As far as the law allows, the maker is not responsible for any injury, loss or damage that comes from using it. Installing or using Topset means you accept the [terms](TERMS.md).
 
 ## How it is built
 
