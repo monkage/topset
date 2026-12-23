@@ -1,7 +1,6 @@
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
-import Animated, { SlideInLeft, SlideInRight } from 'react-native-reanimated';
 import Svg, { Rect } from 'react-native-svg';
 import { startWorkout } from '../actions';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,7 +9,7 @@ import { historyOf, isStalled, oneRepMax, platesPerSide, records, recovery, sets
 import type { Nav, Routes } from '../nav';
 import { set, tagOf, useApp, type Part } from '../store';
 import { FIELD, PLATE, useTheme } from '../theme';
-import { Bar, BodyMap, Btn, Burst, Choice, Icon, Sheet, T, Tap, Thumb, amount, shortDate } from '../ui';
+import { Bar, BodyMap, Btn, Burst, Choice, Icon, Sheet, Pop, T, Tap, Thumb, amount, shortDate } from '../ui';
 import { Line } from './Chart';
 import { MedalSheet, useMedals } from './Rack';
 import { PlateMedal, SpinMedal } from '../Medal';
@@ -21,7 +20,7 @@ import { Field } from './Edit';
 import { GoalCard } from './Goal';
 import { ShareSheet } from './Share';
 import { syncHealth } from '../sync';
-import { ExRow, H, IconTap, Page, SessionRow, minutes, shade } from './shared';
+import { ExRow, H, IconTap, Page, SessionRow, minutes, shade, Roof } from './shared';
 
 const itemsOf = (ss: Session[]) => ss.flatMap((q) => q.items.map((i) => ({ ex: i.ex, n: i.sets.length })));
 
@@ -34,7 +33,7 @@ function LoadedBar({ side, w }: { side: number[]; w: number }) {
   const Half = ({ right }: { right?: boolean }) => (
     <View style={{ position: 'absolute', top: 0, height: h, [right ? 'left' : 'right']: w / 2 + 44, flexDirection: right ? 'row' : 'row-reverse', alignItems: 'center' }}>
       <View style={{ width: 9, height: 34, borderRadius: 3, backgroundColor: '#C9CED8' }} />
-      {side.map((p, i) => { const [c, k] = SIZE[p]; return <Animated.View key={`${i}-${p}`} entering={(right ? SlideInRight : SlideInLeft).delay(180 + i * 110).duration(420)} style={{ width: pw, height: h * k, borderRadius: 5, backgroundColor: c, marginHorizontal: 1.5, overflow: 'hidden' }}><View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, backgroundColor: 'rgba(255,255,255,0.35)' }} /><View style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: 4, backgroundColor: 'rgba(0,0,0,0.25)' }} /></Animated.View>; })}
+      {side.map((p, i) => { const [c, k] = SIZE[p]; return <Pop key={`${i}-${p}`} by={right ? 'right' : 'left'} wait={180 + i * 110} style={{ width: pw, height: h * k, borderRadius: 5, backgroundColor: c, marginHorizontal: 1.5, overflow: 'hidden' }}><View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, backgroundColor: 'rgba(255,255,255,0.35)' }} /><View style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: 4, backgroundColor: 'rgba(0,0,0,0.25)' }} /></Pop>; })}
     </View>
   );
   return (
@@ -86,7 +85,7 @@ export function Progress() {
   const sum = useMemo(() => total(sessions), [sessions]), before = useMemo(() => { const first = sessions[0]?.start ?? 0; return total(sessions, Math.max(first + 6 * 86400000, Date.now() - 30 * 86400000)); }, [sessions]);
   const f = FIELD.black, gain = sum.lb - before.lb, plates = useMemo(() => platesPerSide(Math.min(945, Math.floor(sum.lb / 5) * 5), 45), [sum.lb]), rack = useMedals(), won = rack.filter((m) => m.at).sort((a, b) => b.at! - a.at!), [medal, setMedal] = useState<Medal | null>(null);
   const win = Math.min(useWindowDimensions().width, 600), body0 = useBody().now;
-  return (
+  return (<>
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: 40 }}>
       <View style={{ backgroundColor: f.bg, paddingTop: ins.top + 16, paddingBottom: 26 }}>
         <View style={{ paddingHorizontal: 20, width: '100%', maxWidth: 600, alignSelf: 'center' }}>
@@ -155,7 +154,8 @@ export function Progress() {
       <MedalSheet m={medal} onClose={() => setMedal(null)} />
       </View>
     </ScrollView>
-  );
+    <Roof bg={f.bg} c={f.ink} />
+  </>);
 }
 
 export function History() {
@@ -211,7 +211,7 @@ export function Done() {
   const fills = useMemo(() => Object.fromEntries(full.slice(0, lit)), [full, lit]);
   if (!s) return null;
   const sets = s.items.reduce((n, q) => n + q.sets.length, 0);
-  return (
+  return (<>
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: 40 }}>
       <View style={{ backgroundColor: f.bg, paddingTop: ins.top + 24, paddingBottom: 20 }}><View style={{ paddingHorizontal: 20, width: '100%', maxWidth: 600, alignSelf: 'center' }}><T w="x" size={66} c={f.ink} accessibilityRole="header" style={{ letterSpacing: -0.5 }}>{tag!.name} done</T></View><View style={{ paddingHorizontal: 20, flexDirection: 'row', width: '100%', maxWidth: 600, alignSelf: 'center' }}>
         <View style={{ flex: 1, paddingTop: 10 }}><View><T w="b" size={18} c={f.ink}>{sets} {sets === 1 ? 'set' : 'sets'}</T><T c={f.ink}>{minutes(s)}</T></View></View>
@@ -219,7 +219,8 @@ export function Done() {
       </View></View>
       <View style={{ paddingHorizontal: 20, width: '100%', maxWidth: 600, alignSelf: 'center' }}>{fresh.length > 0 && <><H>{fresh.length === 1 ? 'New plate for the rack' : 'New plates for the rack'}</H><View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 16 }}>{fresh.map((m, i) => <View key={m.id} style={{ alignItems: 'center' }}><SpinMedal m={m} size={fresh.length > 1 ? 130 : 190} wait={900 + i * 350} /><T w="b" size={17} style={{ marginTop: 6 }}>{m.name}</T></View>)}</View></>}<H>What you did</H>{hitGoals.map((g) => <View key={g.ex} style={{ marginTop: 10 }}><GoalCard g={g} pic onPress={() => nav.navigate('Exercise', { id: g.ex })} /></View>)}<Summary s={s} next /><Feel s={s} /><Btn title="Share it" icon="out" style={{ marginTop: 20 }} onPress={() => setPoster(true)} /><ShareSheet s={s} open={poster} onClose={() => setPoster(false)} /><Btn title="Back to Today" bg={t.ink} c={t.bg} style={{ marginTop: 10 }} onPress={() => nav.popToTop()} /></View>
     </ScrollView>
-  );
+    <Roof bg={f.bg} c={f.ink} />
+  </>);
 }
 export function Log() {
   const nav = useNavigation<Nav>(); const t = useTheme(); const { id } = useRoute<RouteProp<Routes, 'Log'>>().params;

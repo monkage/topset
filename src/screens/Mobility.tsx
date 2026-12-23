@@ -10,7 +10,7 @@ import { dropRoutine, flipMobDay, patchWorkout, routinesOf, saveRoutine, useApp,
 import { FIELD, MOB, useTheme } from '../theme';
 import { Btn, Icon, Sheet, T, Tap } from '../ui';
 import { Field } from './Edit';
-import { ActiveBar, H, TopBar, useGrow, useTop } from './shared';
+import { ActiveBar, H, TopBar, useGrow, useTop, Roof } from './shared';
 
 const ALL = Object.keys(AREA_OF), DAY = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 export const minsOf = (ids: string[]) => Math.max(1, Math.round(ids.reduce((a, q) => a + MOVE[q].sec, 0) / 60));
@@ -48,7 +48,7 @@ function Parade({ ids, size }: { ids: string[]; size: number }) {
 export function MobilityHub({ top, onScroll }: { top?: React.ReactNode; onScroll?: ReturnType<typeof useTop>['scroll'] }) {
   const nav = useNavigation<Nav>(), t = useTheme(), ins = useSafeAreaInsets(), list = useRoutines(), plan = useApp((s) => s.mobPlan);
   const now = plan[weekday()], today = list.filter((r) => now.includes(r.id) && r.moves.length), show = useMemo(() => (today.length ? today.flatMap((r) => r.moves) : ['m-dog', 'm-rotate', 'm-lunge', 'm-bird', 'm-slides', 'm-twist']), [today.map((r) => r.id).join()]); // eslint-disable-line react-hooks/exhaustive-deps
-  return (
+  return (<>
     <ScrollView {...onScroll} style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: ins.bottom + 40 }}>
       <View style={{ backgroundColor: MOB.bg, paddingTop: top ? ins.top + 10 : 0, paddingBottom: 18 }}><View style={{ paddingHorizontal: 20, width: '100%', maxWidth: 600, alignSelf: 'center' }}>
         {top}
@@ -70,7 +70,8 @@ export function MobilityHub({ top, onScroll }: { top?: React.ReactNode; onScroll
         <T size={14} c={t.sub} style={{ marginTop: 20 }}>A stretch should feel mild, never sharp. If something hurts, tingles or goes numb, stop and see a doctor or physiotherapist.</T>
       </View>
     </ScrollView>
-  );
+    {top && <Roof bg={MOB.bg} c={MOB.ink} />}
+  </>);
 }
 export function MobilityScreen() {
   const ins = useSafeAreaInsets(), top = useTop();

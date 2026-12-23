@@ -1,0 +1,4 @@
+appId: com.monkage.topset
+---
+- extendedWaitUntil: { visible: '(Start workout|Train anyway)', timeout: 30000 }
+- takeScreenshot: 04-today

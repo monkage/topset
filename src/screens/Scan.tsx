@@ -7,6 +7,7 @@ import { portion, type Pick } from '../food';
 import { hasCamera, Scanner } from '../lib/camera';
 import { cheer } from '../lib/haptic';
 import { lookup, remember } from '../lib/lookup';
+import { Roof } from './shared';
 import type { Nav, Routes } from '../nav';
 import { useTheme } from '../theme';
 import { Btn, Icon, Sheet, Stepper, T, Tap } from '../ui';
@@ -27,6 +28,7 @@ export function Scan() {
   };
   return (
     <View style={{ flex: 1, backgroundColor: '#101114' }}>
+      <Roof bg="transparent" c="#FFFFFF" />
       <View style={{ flex: 1 }}>
         <Scanner paused={busy || !!food || !!miss || open} onCode={find} />
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: '34%', alignItems: 'center' }}>

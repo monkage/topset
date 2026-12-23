@@ -1,0 +1,6 @@
+appId: com.monkage.topset
+---
+- launchApp
+- extendedWaitUntil: { visible: 'Start', timeout: 60000 }
+- assertNotVisible: 'Welcome back'
+- takeScreenshot: 10-nothing-leaked

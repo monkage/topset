@@ -1,0 +1,8 @@
+appId: com.monkage.topset
+---
+- tapOn: '(Start workout|Train anyway)'
+- extendedWaitUntil: { visible: 'Log set.*', timeout: 20000 }
+- takeScreenshot: 05-workout
+- tapOn: 'Log set.*'
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: 06-rest

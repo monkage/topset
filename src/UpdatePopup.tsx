@@ -1,13 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { AppState, Linking, Modal, ScrollView, StyleSheet, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
 import app from '../app.json';
 import { canUpdate, install, latest } from './lib/update';
 import { flush, get, set, useApp } from './store';
 import { PLATE } from './theme';
 import { newer, type Release } from './update';
-import { Bar, Btn, Icon, T } from './ui';
+import { Bar, Btn, Icon, Pop, T } from './ui';
 
 export const VERSION: string = app.expo.version;
 let show: ((r: Release) => void) | null = null, checked = 0;
@@ -38,7 +37,7 @@ export function UpdatePopup() {
   return (
     <Modal visible={!!r && !busy} transparent animationType="fade" onRequestClose={loading ? undefined : later} statusBarTranslucent navigationBarTranslucent>
       <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 22 }]}>
-        {r && <Animated.View entering={FadeInDown.springify().damping(17).stiffness(170)} style={{ backgroundColor: PLATE.blue, borderRadius: 28, overflow: 'hidden', width: '100%', maxWidth: 420, maxHeight: '86%', alignSelf: 'center' }} accessibilityViewIsModal>
+        {r && <Pop by="up" style={{ backgroundColor: PLATE.blue, borderRadius: 28, overflow: 'hidden', width: '100%', maxWidth: 420, maxHeight: '86%', alignSelf: 'center' }} accessibilityViewIsModal>
           <View style={{ position: 'absolute', right: -58, top: -58 }} pointerEvents="none"><Svg width={210} height={210} viewBox="0 0 210 210"><Circle cx={105} cy={105} r={102} fill="#0A3BC6" /><Circle cx={105} cy={105} r={76} fill="none" stroke={PLATE.blue} strokeWidth={5} /><Circle cx={105} cy={105} r={24} fill={PLATE.yellow} /><Path d="M105 114V96M97 103l8-8 8 8" stroke="#101114" strokeWidth={4.5} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg></View>
           <ScrollView contentContainerStyle={{ padding: 24, paddingBottom: 12 }}>
             <T w="b" size={16} c="#FFFFFF">Update available</T>
@@ -50,7 +49,7 @@ export function UpdatePopup() {
             {loading ? <View accessibilityLiveRegion="polite"><Bar value={p} h={16} color={PLATE.yellow} bg="#0A3BC6" /><T w="b" size={16} c="#FFFFFF" center style={{ marginTop: 12, marginBottom: 10 }}>{p < 1 ? `Downloading, ${Math.round(p * 100)}%` : 'Android will ask you to install it'}</T></View>
               : <><Btn title={err ? 'Try again' : 'Install'} h={62} bg="#FFFFFF" c="#0A3BC6" onPress={go} />{err && <Btn title="Open the website" h={52} bg="#0A3BC6" c="#FFFFFF" onPress={() => { Linking.openURL(r.page).catch(() => {}); }} />}<Btn title="Later" h={50} bg="transparent" c="#FFFFFF" onPress={later} /></>}
           </View>
-        </Animated.View>}
+        </Pop>}
       </View>
     </Modal>
   );

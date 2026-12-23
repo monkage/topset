@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Image, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type TextProps, type ViewStyle, TextInput } from 'react-native';
+import { Image, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type TextProps, type ViewStyle, TextInput, type ViewProps } from 'react-native';
 import Body, { type ExtendedBodyPart, type Slug } from 'react-native-body-highlighter';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, type SharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -120,6 +120,14 @@ export function Demo({ id, size, c, play, base, bg }: { id: string; size: number
       <Animated.View style={[st, b]}><Image source={art[1]} tintColor={c} resizeMode="contain" style={{ width: size, height: size }} /></Animated.View>
     </View>
   );
+}
+
+/** Moves into place when it appears. It never hides anything: if the phone skips the animation, the content is still there. */
+export function Pop({ by = 'size', wait = 0, style, children, ...p }: ViewProps & { by?: 'size' | 'up' | 'left' | 'right'; wait?: number }) {
+  const still = useReducedMotion(), k = useSharedValue(still ? 1 : 0);
+  useEffect(() => { if (!still) k.value = withDelay(wait, by === 'size' ? withSpring(1, { damping: 13, stiffness: 210 }) : withTiming(1, { duration: 320, easing: Easing.out(Easing.cubic) })); }, [k, still, wait, by]);
+  const st = useAnimatedStyle(() => { const q = 1 - k.value; return { transform: by === 'size' ? [{ scale: 1 - 0.18 * q }] : by === 'up' ? [{ translateY: 16 * q }] : [{ translateX: (by === 'left' ? -1 : 1) * 44 * q }] }; });
+  return <Animated.View {...p} style={[style, st]}>{children}</Animated.View>;
 }
 
 /** A bar that glides to its new length. */

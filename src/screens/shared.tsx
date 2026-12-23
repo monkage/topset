@@ -1,5 +1,6 @@
-import { useNavigation } from '@react-navigation/native';
-import React, { useEffect, useState } from 'react';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { setStatusBarStyle } from 'expo-status-bar';
+import React, { useCallback, useEffect, useState } from 'react';
 import { ScrollView, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BY_ID, GEAR_LABEL, MUSCLE_LABEL, type Muscle } from '../data/exercises';
@@ -63,11 +64,18 @@ export function ActiveBar({ inset = 0 }: { inset?: number }) {
 export const goHome = (nav: Nav) => nav.navigate('Tabs', { screen: 'Today' }, { pop: true });
 /** Turns true once a page has scrolled past its big title. */
 export function useTop(past = 70) { const [down, setDown] = useState(false); return { down, scroll: { scrollEventThrottle: 32, onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => { const d = e.nativeEvent.contentOffset.y > past; if (d !== down) setDown(d); } } }; }
+/** Colours the strip behind the clock and battery, and picks icons that can be read on it. */
+export function Roof({ bg, c }: { bg: string; c: string }) {
+  const top = useSafeAreaInsets().top, light = c.toUpperCase() === '#FFFFFF';
+  useFocusEffect(useCallback(() => { setStatusBarStyle(light ? 'light' : 'dark'); }, [light]));
+  return <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: top, backgroundColor: bg, zIndex: 3 }} />;
+}
 /** Back and home. It stays put while the page scrolls under it. */
 export function TopBar({ title, bg, c, onBack, right, line }: { title?: string; bg: string; c: string; onBack?: () => void; right?: React.ReactNode; line?: string }) {
   const nav = useNavigation<Nav>(), ins = useSafeAreaInsets();
   return (
     <View style={{ backgroundColor: bg, paddingTop: ins.top, borderBottomWidth: line ? 1 : 0, borderColor: line, zIndex: 2 }}>
+      <Roof bg={bg} c={c} />
       <View style={{ flexDirection: 'row', alignItems: 'center', height: 52, paddingHorizontal: 6, width: '100%', maxWidth: 612, alignSelf: 'center' }}>
         <IconTap name="back" label="Back" c={c} onPress={onBack ?? (() => nav.goBack())} />
         <T w="b" size={17} c={c} center numberOfLines={1} style={{ flex: 1 }}>{title ?? ''}</T>
@@ -85,7 +93,7 @@ export function Page({ children, title, onBack, right }: { children: React.React
         <T w="x" size={46} accessibilityRole="header" style={{ marginBottom: 14, marginTop: onBack ? 0 : 8 }}>{title}</T>
         {children}
       </ScrollView>
-      {onBack && <ActiveBar inset={i.bottom} />}
+      {onBack ? <ActiveBar inset={i.bottom} /> : <Roof bg={t.bg} c={t.dark ? '#FFFFFF' : '#000000'} />}
     </View>
   );
 }

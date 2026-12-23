@@ -47,8 +47,9 @@
     "start": "expo start",
     "android": "expo run:android",
     "web": "expo start --web",
-    "test": "tsx --test src/engine.test.ts",
-    "check": "tsc --noEmit"
+    "test": "tsx --test src/*.test.ts",
+    "check": "tsc --noEmit",
+    "legal": "tsx tools/legal.ts"
   },
   "private": true
 }

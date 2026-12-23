@@ -7,7 +7,7 @@ import { SofiaSans_800ExtraBold } from '@expo-google-fonts/sofia-sans/800ExtraBo
 import { SofiaSansExtraCondensed_800ExtraBold } from '@expo-google-fonts/sofia-sans-extra-condensed/800ExtraBold';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AppState, Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import type { Routes } from './src/nav';
@@ -30,11 +30,18 @@ import { Today } from './src/screens/Today';
 import { Workout } from './src/screens/Workout';
 import { enableFreeze } from 'react-native-screens';
 import { checkQuiet } from './src/actions';
+import { LEGAL_V } from './src/data/legal';
+import { startKeeping } from './src/keep';
+import { asksPrivacy } from './src/lib/keep';
+import { afterRestore } from './src/restored';
+import { BackupScreen, CannotRead } from './src/screens/Backup';
+import { LegalCover, LegalScreen } from './src/screens/Legal';
+import { Welcome } from './src/screens/Welcome';
 import { useReminders } from './src/remind';
 import { syncHealth } from './src/sync';
 import { UpdatePopup } from './src/UpdatePopup';
 import { exampleHistory } from './src/seed';
-import { flush, load, useApp } from './src/store';
+import { flush, load, rawText, useApp } from './src/store';
 import { F, useTheme } from './src/theme';
 import { Icon, type IconName } from './src/ui';
 
@@ -55,18 +62,22 @@ function Tabs() {
 export default function App() {
   const ready = useApp((s) => s.ready); const t = useTheme();
   const [fonts, failed] = useFonts({ SofiaSans_400Regular, SofiaSans_600SemiBold, SofiaSans_800ExtraBold, SofiaSansExtraCondensed_800ExtraBold });
+  const trouble = useApp((s) => s.trouble), agreed = useApp((s) => (s.agreed?.v ?? 0) >= LEGAL_V), [restored, setRestored] = useState(false), [policy, setPolicy] = useState(false);
+  const start = () => load(Platform.OS === 'web' ? () => exampleHistory() : undefined).then(() => { if (afterRestore()) setRestored(true); });
+  useEffect(() => { if (ready && agreed) { syncHealth(); return startKeeping(); } }, [ready, agreed]);
   useEffect(() => {
-    load(Platform.OS === 'web' ? () => exampleHistory() : undefined).then(() => syncHealth());
-    const sub = AppState.addEventListener('change', (s) => { if (s !== 'active') flush(); else { checkQuiet(); syncHealth(); } });
+    start(); if (asksPrivacy()) setPolicy(true);
+    const sub = AppState.addEventListener('change', (s) => { if (s !== 'active') flush(); else { checkQuiet(); syncHealth(); if (asksPrivacy()) setPolicy(true); } });
     const quiet = setInterval(() => checkQuiet(), 5000);
     return () => { sub.remove(); clearInterval(quiet); };
   }, []);
   useReminders();
   if (!ready || !(fonts || failed)) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
+  if (trouble === 'read') return <SafeAreaProvider><StatusBar style="light" /><CannotRead onRetry={start} raw={rawText} /></SafeAreaProvider>;
+  if (!agreed || policy) return <SafeAreaProvider><StatusBar style={policy && !t.dark ? 'dark' : 'light'} />{policy ? <LegalCover doc="privacy" onClose={() => setPolicy(false)} /> : <Welcome restored={restored} />}</SafeAreaProvider>;
   const base = t.dark ? DarkTheme : DefaultTheme;
   return (
     <SafeAreaProvider>
-      <StatusBar style={t.dark ? 'light' : 'auto'} />
       <NavigationContainer theme={{ ...base, colors: { ...base.colors, background: t.bg, card: t.bg } }} documentTitle={{ enabled: false }}>
         <Stack.Navigator screenOptions={{ headerShown: false }}>
           <Stack.Screen name="Tabs" component={Tabs} />
@@ -81,6 +92,8 @@ export default function App() {
           <Stack.Screen name="Routine" component={RoutineScreen} />
           <Stack.Screen name="Workouts" component={WorkoutList} />
           <Stack.Screen name="Health" component={HealthScreen} />
+          <Stack.Screen name="Backup" component={BackupScreen} />
+          <Stack.Screen name="Legal" component={LegalScreen} />
           <Stack.Screen name="Home" component={HomeGearScreen} />
           <Stack.Screen name="Split" component={SplitScreen} />
           <Stack.Screen name="Rack" component={Rack} />

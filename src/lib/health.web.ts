@@ -5,3 +5,4 @@ export async function linkHealth(): Promise<'missing' | string[]> { return 'miss
 export async function readHealth(_got: string[]): Promise<HealthIn | null> { return null; }
 export async function sendHealth(_got: string[], _d: { sessions: Session[]; cardio: Cardio[]; weights: Weigh[] }): Promise<void> {}
 export const openHealth = () => {};
+export const dropHealth = () => {};

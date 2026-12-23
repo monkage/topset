@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { Easing, useAnimatedProps, useSharedValue, withTiming, ZoomIn, ZoomOut } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 import { FOOD_ART, iconFor, type FoodIcon } from './data/foodart';
 import type { Food } from './food';
 import { PLATE } from './theme';
-import { Tap } from './ui';
+import { Pop, Tap } from './ui';
 
 export const MACRO = { p: PLATE.red, c: PLATE.yellow, f: '#2E6BFF' };
 export const FoodPic = ({ name, size }: { name: string; size: number }) => <Pic icon={iconFor(name)} size={size} />;
@@ -59,9 +59,9 @@ export function DinnerPlate({ size, items, goal, onPick }: { size: number; items
         <Circle cx={0} cy={0} r={well + 2} fill="#F6F7F9" stroke="#E3E6EB" strokeWidth={1.5} />
       </Svg>
       {items.map((x, i) => { const q = at[i], s = q.r * 2; return (
-        <Animated.View key={x.id} entering={ZoomIn.springify().damping(12).stiffness(190)} exiting={ZoomOut.duration(160)} style={{ position: 'absolute', left: R + 32 + q.x - q.r, top: R + q.y - q.r, width: s, height: s }}>
+        <Pop key={x.id} style={{ position: 'absolute', left: R + 32 + q.x - q.r, top: R + q.y - q.r, width: s, height: s }}>
           <Tap label={`${x.name}, ${x.kcal} calories`} onPress={() => onPick?.(x)} style={{ minHeight: 0, width: s, height: s }}><FoodPic name={x.name} size={s} /></Tap>
-        </Animated.View>); })}
+        </Pop>); })}
     </View>
   );
 }

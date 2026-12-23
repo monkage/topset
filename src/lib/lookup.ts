@@ -7,7 +7,7 @@ export async function lookup(code: string): Promise<Found> {
   const known = get().scanned[code]; if (known) return { food: known, from: 'phone' };
   const stop = new AbortController(), k = setTimeout(() => stop.abort(), 9000);
   try {
-    const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,brands,serving_quantity,nutriments`, { signal: stop.signal, headers: { 'User-Agent': 'Topset/1.3 (personal Android app)' } });
+    const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,brands,serving_quantity,nutriments`, { signal: stop.signal, headers: { 'User-Agent': 'Topset/1.9 (https://github.com/monkage/topset)' } });
     if (r.status === 404) return { miss: 'unknown' };
     if (!r.ok) return { miss: 'offline' };
     const d = await r.json(); if (!d?.product) return { miss: 'unknown' };
