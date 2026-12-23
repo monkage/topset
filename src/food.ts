@@ -39,13 +39,13 @@ export interface Target {
   /** Set when the goal asked for was changed for safety. */
   note?: string;
 }
-export interface Inputs { me: Me; lb: number; steps: Record<string, number>; liftMinutes: number; eaten: Record<string, number>; weights: Reading[]; now?: number }
+export interface Inputs { me: Me; lb: number; steps: Record<string, number>; liftMinutes: number; eaten: Record<string, number>; weights: Reading[]; now?: number; /** Steps on a normal day, as you guessed them. */ usual?: number | null }
 
 /** Returns null for anyone under 18: calorie targets are for adults. */
-export function target({ me, lb, steps, liftMinutes, eaten, weights, now = Date.now() }: Inputs): Target | null {
+export function target({ me, lb, steps, liftMinutes, eaten, weights, now = Date.now(), usual }: Inputs): Target | null {
   if (me.age < 18) return null;
   const kg = lb * KG, rest = resting(me, lb);
-  const known = averageSteps(steps, now), walk = known ?? 6000;
+  const known = averageSteps(steps, now), walk = known ?? usual ?? 6000;
   // A quiet day already includes about 3,000 steps, so only the ones above that are added.
   const fromSteps = Math.max(0, walk - 3000) * kg * 0.00038;
   const fromLifting = (liftMinutes / 7 / 60) * kg * 3;

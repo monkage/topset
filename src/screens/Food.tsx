@@ -10,7 +10,7 @@ import { lasted } from '../engine';
 import { CARDIO } from '../health';
 import { tick } from '../lib/haptic';
 import type { Nav } from '../nav';
-import { get, set, setSteps, totals, useApp } from '../store';
+import { get, set, setSteps, totals, useApp, saveWeight } from '../store';
 import { F, FIELD, useTheme } from '../theme';
 import { Bar, Btn, Choice, Icon, Sheet, Stepper, T, Tap, shortDate } from '../ui';
 import { Field } from './Edit';
@@ -23,13 +23,15 @@ export function useBody() {
   const s = useApp((q) => q);
   return useMemo(() => {
     const eaten = Object.fromEntries(Object.entries(s.food).sort(([a], [b]) => (a < b ? -1 : 1)).slice(-40).map(([k, v]) => [k, v.reduce((a, q) => a + q.kcal, 0)]));
-    const weights = s.body.map((b) => ({ t: b.t, lb: b.lb })), mins = s.sessions.filter((q) => q.start > Date.now() - 7 * 86400000).reduce((a, q) => a + Math.min(120, lasted(q) / 60000), 0) + s.cardio.filter((q) => q.t > Date.now() - 7 * 86400000).reduce((a, q) => a + Math.min(180, q.min) * CARDIO[q.kind].x, 0);
-    const plan = (lb?: number) => (s.me && lb ? target({ me: s.me, lb, steps: s.steps, liftMinutes: mins, eaten, weights }) : null);
+    const weights = s.body.map((b) => ({ t: b.t, lb: b.lb })), did = s.sessions.filter((q) => q.start > Date.now() - 7 * 86400000).reduce((a, q) => a + Math.min(120, lasted(q) / 60000), 0) + s.cardio.filter((q) => q.t > Date.now() - 7 * 86400000).reduce((a, q) => a + Math.min(180, q.min) * CARDIO[q.kind].x, 0);
+    // Until there are a few workouts to go by, it counts on the week that was planned.
+    const mins = s.about && s.sessions.length < 3 ? Math.max(did, s.about.days * (s.about.minutes || 60)) : did;
+    const plan = (lb?: number) => (s.me && lb ? target({ me: s.me, lb, steps: s.steps, usual: s.about?.steps, liftMinutes: mins, eaten, weights }) : null);
     const now = weightNow(weights, eaten, plan(weights[weights.length - 1]?.lb)?.burn ?? null);
     return { goal: plan(now?.lb), now };
-  }, [s.me, s.sessions, s.food, s.steps, s.body, s.cardio]);
+  }, [s.me, s.about, s.sessions, s.food, s.steps, s.body, s.cardio]);
 }
-export function saveWeight(lb: number) { const day = new Date().toDateString(); set((s) => ({ body: [...s.body.filter((b) => new Date(b.t).toDateString() !== day), { t: Date.now(), lb }] })); }
+export { saveWeight };
 
 function Setup({ onDone }: { onDone: () => void }) {
   const t = useTheme(); const me = useApp((s) => s.me), body = useApp((s) => s.body);
@@ -178,7 +180,7 @@ export function FoodScreen() {
           <View style={{ flexDirection: 'row', paddingBottom: 13 }}><T w="b" style={{ flex: 1 }}>{goal.goal === 'lose' ? 'Target to lose slowly' : goal.goal === 'gain' ? 'Target to gain slowly' : 'Target to stay the same'}</T><T w="b" c={t.green}>{n0(goal.kcal)}</T></View>
           {Math.abs(goal.pace) > 0.05 && <T>That is roughly {Math.abs(goal.pace).toFixed(1)} lb a week {goal.pace < 0 ? 'down' : 'up'}.</T>}{!!goal.note && <T style={{ marginTop: 8 }}>{goal.note}</T>}
           <T style={{ marginTop: 10 }}>{goal.learned ? 'Your own food and weight log has been mixed in, so this is tuned to you.' : 'Log food for two weeks and weigh in a few times, and it starts learning from what actually happens to your weight.'}</T>
-          {!goal.stepsKnown && <T style={{ marginTop: 8 }}>No steps yet, so it assumes 6,000 a day.</T>}
+          {!goal.stepsKnown && <T style={{ marginTop: 8 }}>{s.about?.steps ? `No steps yet, so it uses the ${n0(s.about.steps)} a day you told it.` : 'No steps yet, so it assumes 6,000 a day.'}</T>}
           <T size={14} c={t.sub} style={{ marginTop: 14 }}>Estimates can be off by a few hundred calories. If you feel run down, eat more.</T>
         </>}
       </Sheet>

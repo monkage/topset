@@ -1,4 +1,4 @@
-- New here? Three quick questions set up your gym and your week
-- The app now tells you exactly how many reps earn the next weight
-- See if you are backed up at the top of Settings
-- Cleaner dark mode and small screens
+- A few quick questions now build a plan around you
+- Your goal, experience, time and gear set your split, reps and first weights
+- Tell it how much you walk, and food targets are closer from day one
+- Already using it? Find Make a plan for you in Settings

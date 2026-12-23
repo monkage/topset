@@ -2,11 +2,35 @@ appId: com.monkage.topset
 ---
 - tapOn: 'I am 13 or older.*'
 - tapOn: 'Start'
-- extendedWaitUntil: { visible: 'Make it yours', timeout: 20000 }
-- takeScreenshot: 12-set-up
-- scrollUntilVisible: { element: '4', timeout: 20000 }
-- tapOn: '4'
-- tapOn: 'Done'
+- extendedWaitUntil: { visible: 'What are you training for.*', timeout: 20000 }
+- tapOn: 'Build muscle.*'
+- extendedWaitUntil: { visible: 'How long have you been lifting.*', timeout: 10000 }
+- tapOn: 'A year or two.*'
+- extendedWaitUntil: { visible: 'How often do you train now.*', timeout: 10000 }
+- pressKey: back
+- extendedWaitUntil: { visible: 'How long have you been lifting.*', timeout: 10000 }
+- tapOn: 'A year or two.*'
+- extendedWaitUntil: { visible: 'How often do you train now.*', timeout: 10000 }
+- tapOn: 'Three or four times'
+- extendedWaitUntil: { visible: 'How many days do you want.*', timeout: 10000 }
+- takeScreenshot: 12-days
+- tapOn: 'Next'
+- extendedWaitUntil: { visible: 'How long is a workout.*', timeout: 10000 }
+- tapOn: 'About 45 minutes'
+- extendedWaitUntil: { visible: 'Where do you train.*', timeout: 10000 }
+- tapOn: 'Next'
+- extendedWaitUntil: { visible: 'A bit about you', timeout: 10000 }
+- tapOn: 'Men'
+- takeScreenshot: 13-you
+- tapOn: 'Next'
+- extendedWaitUntil: { visible: 'How much do you walk.*', timeout: 10000 }
+- tapOn: 'Some walking.*'
+- extendedWaitUntil: { visible: 'Your plan', timeout: 10000 }
+- takeScreenshot: 14-plan
+- tapOn: 'Use this plan'
 - extendedWaitUntil: { visible: '(Start workout|Train anyway)', timeout: 20000 }
 - waitForAnimationToEnd: { timeout: 3000 }
-- takeScreenshot: 13-first-today
+- takeScreenshot: 15-first-today
+- tapOn: 'Food'
+- extendedWaitUntil: { visible: 'calories left today', timeout: 10000 }
+- takeScreenshot: 16-first-food

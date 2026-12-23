@@ -19,6 +19,8 @@ export interface Settings {
   home: Record<HomeGear, boolean>;
   gymMax: number; homeMax: number;
   weeklySets: number;
+  /** Scales the first guess for a lift you have never done. */
+  scale?: number;
   /** Lighter weights and fewer sets until this time. */
   easyUntil?: number;
 }
@@ -94,6 +96,9 @@ function goUpAt(sets: SetLog[], w: number, next: number, { lo, hi }: Range): num
   return expect < lo - 1 ? Math.max(hi + 1, Math.min(hi + 3, low + Math.ceil(((lo - 1 - expect) * next) / w))) : hi;
 }
 
+/** The first weight ever suggested for a lift. An empty barbell is the least it can be. */
+const firstTry = (x: Exercise, scale = 1) => (scale === 1 ? x.start : Math.max(x.gear === 'barbell' ? 45 : x.step, Math.floor((x.start * scale) / x.step) * x.step));
+
 /** What to try at the start of an exercise. Always a suggestion: the UI lets every number be changed. */
 export function suggest(raw: Exercise, sessions: Session[], s: Settings, place: Place, now = Date.now()): Suggestion {
   const x = tuned(raw, s, place);
@@ -104,7 +109,7 @@ export function suggest(raw: Exercise, sessions: Session[], s: Settings, place: 
 
   if (!h.length) {
     return {
-      w: x.kind === 'weight' ? Math.min(x.start, cap) : 0, lo, hi, dir: 'start', stalled: false,
+      w: x.kind === 'weight' ? Math.min(firstTry(x, s.scale), cap) : 0, lo, hi, dir: 'start', stalled: false,
       aim: x.kind === 'weight' ? hi : x.start,
       why: x.kind === 'weight'
         ? 'A light first guess. Log one set, say how it felt, and the next set adjusts.'

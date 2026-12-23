@@ -13,7 +13,7 @@ export const DOCS: Record<Doc, { title: string; file: string; url: string; date:
       { h: 'Who makes it', p: ['Topset is a free app made by monkage, one person. Questions and requests about privacy go to the address at the end.'] },
       { h: 'What is saved on your phone', li: [
         'Your workouts, splits, notes, links, goals and settings.',
-        'What you choose to enter about yourself: weight, body measurements, height, age, sex, food, water and cardio.',
+        'What you choose to tell it about yourself, such as your training goal and experience, weight, body measurements, height, age, sex, food, water and cardio.',
         'If you connect Health Connect: your steps, weight, height, sleep and resting heart rate.',
         'Videos and photos you add.',
       ], p: ['This is used only to show your progress and work out suggestions. Android keeps it in a private area that other apps cannot open. Leave out anything you do not want saved: only logging your sets is needed.'] },

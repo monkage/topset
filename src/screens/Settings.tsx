@@ -17,10 +17,11 @@ import { RangePick } from './Tune';
 export function SettingsScreen() {
   const t = useTheme(); const nav = useNavigation<Nav>(); const s = useApp((q) => q.settings), look = useApp((q) => q.appearance), gym = useApp((q) => q.gymName);
   const [looking, setLooking] = useState(false), [found, setFound] = useState('');
-  const showFood = useApp((q) => q.showFood), showMob = useApp((q) => q.showMob), healthOn = useApp((q) => q.health.on), showClock = useApp((q) => q.showClock), autoPause = useApp((q) => q.autoPause);
+  const asked = useApp((q) => !!q.about), showFood = useApp((q) => q.showFood), showMob = useApp((q) => q.showMob), healthOn = useApp((q) => q.health.on), showClock = useApp((q) => q.showClock), autoPause = useApp((q) => q.autoPause);
   return (
     <Page title="Settings">
       <BackupRow />
+      <Btn title={asked ? 'Change your plan answers' : 'Make a plan for you'} icon="star" style={{ marginTop: -12, marginBottom: 26 }} onPress={() => nav.navigate('SetUp')} />
       <T w="b" size={21} accessibilityRole="header">Reps per set</T>
       <T c={t.sub} style={{ marginVertical: 8 }}>Main lifts</T>
       <RangePick value={s.big} onChange={(big) => setSettings({ big })} presets={['6-10', '8-10', '8-12']} />

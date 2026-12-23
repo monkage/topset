@@ -7,6 +7,7 @@ import type { Cardio, Weigh } from './health';
 import { dayKey, type Food, type Me, type Pick } from './food';
 import { ROUTINES, routinesOf, type Routine } from './data/mobility';
 import type { WarmStyle } from './data/moves';
+import type { Answers } from './plan';
 import { startOfWeek } from './engine';
 
 export interface Clip { uri: string; from: number; to: number }
@@ -42,6 +43,8 @@ export interface AppState {
   /** Warm-ups and stretches ticked off today. Starts over each day. */
   prep: { day: string; done: string[] };
   me: Me | null;
+  /** What was answered in the first-time questions. */
+  about: Answers | null;
   /** What was eaten, water in cups and steps, by day (2026-12-23). */
   food: Record<string, Food[]>;
   water: Record<string, number>;
@@ -98,7 +101,7 @@ export const DEFAULTS: AppState = {
     gear: { dumbbell: true, barbell: false, smith: true, cable: true, machine: true, plates: true, bodyweight: true },
     home: { dumbbells: true, bench: false, chair: true, bed: true, backpack: true, bands: false, bar: false },
   },
-  workouts: DEFAULT_WORKOUTS, custom: [], links: {}, notes: {}, measures: {}, routines: [], mobPlan: [[], [], [], [], [], [], []], mobLog: {}, showMob: true, showClock: true, autoPause: true, prep: { day: '', done: [] }, me: null, food: {}, water: {}, steps: {}, health: { on: false, got: [], last: 0, sent: 0 }, healthCm: null, sleep: {}, pulse: {}, cardio: [], goals: [], remind: { on: false, hour: 17, minute: 0 }, later: { v: '', until: 0 }, setUp: false, agreed: null, keep: { file: null, copied: { at: 0, n: 0 }, hush: 0 }, trouble: null, myFoods: [], scanned: {}, usual: [], showFood: true, photos: [], weekGoal: 3, split: null, splits: [], splitId: null, warmStyle: 'stand', warmOwn: [], homeSet: false, easyAsk: 0, gymName: 'Gym', sessions: [], active: null, body: [], clips: {},
+  workouts: DEFAULT_WORKOUTS, custom: [], links: {}, notes: {}, measures: {}, routines: [], mobPlan: [[], [], [], [], [], [], []], mobLog: {}, showMob: true, showClock: true, autoPause: true, prep: { day: '', done: [] }, me: null, about: null, food: {}, water: {}, steps: {}, health: { on: false, got: [], last: 0, sent: 0 }, healthCm: null, sleep: {}, pulse: {}, cardio: [], goals: [], remind: { on: false, hour: 17, minute: 0 }, later: { v: '', until: 0 }, setUp: false, agreed: null, keep: { file: null, copied: { at: 0, n: 0 }, hush: 0 }, trouble: null, myFoods: [], scanned: {}, usual: [], showFood: true, photos: [], weekGoal: 3, split: null, splits: [], splitId: null, warmStyle: 'stand', warmOwn: [], homeSet: false, easyAsk: 0, gymName: 'Gym', sessions: [], active: null, body: [], clips: {},
 };
 
 const KEY = 'topset.v1';
@@ -199,6 +202,8 @@ export const setSettings = (p: Partial<Settings>) => set((s) => ({ settings: { .
 /** The workout after the last one done, going round the list. */
 export const nextWorkout = (s: AppState): Workout => { const l = s.sessions[s.sessions.length - 1]; return s.workouts[(s.workouts.findIndex((w) => w.id === l?.day) + 1) % s.workouts.length]; };
 const daysOf = (d: Split) => ({ split: d, weekGoal: Math.max(1, d.filter(Boolean).length) });
+/** Saves a weigh-in. One a day, the newest wins. */
+export const saveWeight = (lb: number) => { const day = new Date().toDateString(); set((s) => ({ body: [...s.body.filter((b) => new Date(b.t).toDateString() !== day), { t: Date.now(), lb }] })); };
 /** Changes the days of the split in use. */
 export const setSplit = (d: Split) => set((s) => ({ ...daysOf(d), splits: s.splits.map((q) => (q.id === s.splitId ? { ...q, days: d } : q)) }));
 export const addSplit = (name: string, days: Split) => set((s) => { const id = `s${Date.now().toString(36)}`; return { splits: [...s.splits, { id, name, days }], splitId: id, ...daysOf(days) }; });

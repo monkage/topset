@@ -3,6 +3,7 @@ import { BY_ID, GEAR_LABEL, MUSCLE_LABEL, type Color, type Exercise, type Gear, 
 import type { Routine } from './data/mobility';
 import type { WarmStyle } from './data/moves';
 import type { Goal, Item, Range, Session, SetLog, Settings } from './engine';
+import type { Answers } from './plan';
 import type { Food, Me, Meal, Pick as Dish } from './food';
 import type { Cardio, CardioKind, Weigh } from './health';
 import type { AppState, Part, SavedSplit } from './store';
@@ -69,12 +70,13 @@ const shape = (known: (ex: string) => boolean): { [K in keyof Saved]-?: Check<Sa
   const on = map(bool);
   return {
     appearance: one('auto' as const, 'light' as const, 'dark' as const), place,
-    settings: obj<Settings>({ big: range, small: range, body: range, per: map(obj<Settings['per'][string]>({}, { lo: reps, hi: reps, step: lb, stepHome: lb })), rest: num(5, 1800), gear: on, home: on as Check<Settings['home']>, gymMax: lb, homeMax: lb, weeklySets: num(1, 200) }, { easyUntil: time }),
+    settings: obj<Settings>({ big: range, small: range, body: range, per: map(obj<Settings['per'][string]>({}, { lo: reps, hi: reps, step: lb, stepHome: lb })), rest: num(5, 1800), gear: on, home: on as Check<Settings['home']>, gymMax: lb, homeMax: lb, weeklySets: num(1, 200) }, { easyUntil: time, scale: num(0.3, 3) }),
     workouts: list(obj<Workout>({ id, name: str(80), color, slots: list(slot, 100) }, { warm: bool, mob: id }), 200),
     custom: list(custom, 500), links: map(list(web, 50)), notes: map(str(5000)), measures: parts,
     routines: list(obj<Routine>({ id, name: str(80), moves: list(id, 100) }, {}), 200), mobPlan: when(list(list(id, 50), 7), (d) => d.length === 7), mobLog: map(list(id, 100), DAY), showMob: bool, showClock: bool, autoPause: bool,
     prep: obj<AppState['prep']>({ day: id, done: list(id, 200) }, {}),
     me: orNull(obj<Me>({ sex: one('m' as const, 'f' as const), age: num(1, 120), cm: num(50, 280), goal: one('lose' as const, 'keep' as const, 'gain' as const) }, {})),
+    about: orNull(obj<Answers>({ aim: orNull(one('strong' as const, 'muscle' as const, 'lean' as const, 'fit' as const)), level: orNull(one('new' as const, 'some' as const, 'years' as const)), now: orNull(one(0 as const, 2 as const, 4 as const, 6 as const)), days: num(1, 7), minutes: orNull(one(0 as const, 30 as const, 45 as const, 60 as const)), place, sex: orNull(one('m' as const, 'f' as const)), age: orNull(num(1, 120)), cm: orNull(num(50, 280)), lb: orNull(num(20, 1500)), steps: orNull(num(0, 100000)) }, {})),
     food: map(list(eaten, 300), DAY), water: map(num(0, 200), DAY), steps: map(num(0, 500000), DAY), healthCm: orNull(num(50, 280)), sleep: map(num(0, 1440), DAY), pulse: map(num(20, 250), DAY),
     cardio: list(obj<Cardio>({ id, t: time, kind: one(...CARDIO), min: num(0, 2880) }, { km: num(0, 1000) })),
     goals: list(obj<Goal>({ ex, lb, reps, t: time, from: lb }, {}), 200),
