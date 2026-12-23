@@ -8,7 +8,7 @@ import type { Cardio, CardioKind, Weigh } from './health';
 import type { AppState, Part, SavedSplit } from './store';
 
 /** What stays on this phone and never goes into a backup file. */
-export type OnlyHere = 'ready' | 'example' | 'active' | 'clips' | 'photos' | 'health' | 'later' | 'agreed' | 'keep' | 'trouble';
+export type OnlyHere = 'ready' | 'example' | 'active' | 'clips' | 'photos' | 'health' | 'later' | 'agreed' | 'keep' | 'trouble' | 'setUp';
 export type Saved = Omit<AppState, OnlyHere>;
 export const FORMAT = 3, MAX_TEXT = 20 * 1024 * 1024;
 
@@ -96,7 +96,7 @@ export function clean(from: Record<string, unknown>): Partial<Saved> {
   return r;
 }
 export const pack = (s: AppState): string => {
-  const { ready: _1, example: _2, active: _3, clips: _4, photos: _5, health: _6, later: _7, agreed: _8, keep: _9, trouble: _0, ...rest } = s;
+  const { ready: _1, example: _2, active: _3, clips: _4, photos: _5, health: _6, later: _7, agreed: _8, keep: _9, trouble: _0, setUp: _a, ...rest } = s;
   return JSON.stringify(rest satisfies Saved);
 };
 export const wrap = (packed: string): string => `{"app":"topset","v":${FORMAT},"saved":"${new Date().toISOString()}",${packed.slice(1)}`;

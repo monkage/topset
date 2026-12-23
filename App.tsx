@@ -36,6 +36,7 @@ import { asksPrivacy } from './src/lib/keep';
 import { afterRestore } from './src/restored';
 import { BackupScreen, CannotRead } from './src/screens/Backup';
 import { LegalCover, LegalScreen } from './src/screens/Legal';
+import { SetUp } from './src/screens/SetUp';
 import { Welcome } from './src/screens/Welcome';
 import { useReminders } from './src/remind';
 import { syncHealth } from './src/sync';
@@ -62,7 +63,7 @@ function Tabs() {
 export default function App() {
   const ready = useApp((s) => s.ready); const t = useTheme();
   const [fonts, failed] = useFonts({ SofiaSans_400Regular, SofiaSans_600SemiBold, SofiaSans_800ExtraBold, SofiaSansExtraCondensed_800ExtraBold });
-  const trouble = useApp((s) => s.trouble), agreed = useApp((s) => (s.agreed?.v ?? 0) >= LEGAL_V), [restored, setRestored] = useState(false), [policy, setPolicy] = useState(false);
+  const trouble = useApp((s) => s.trouble), fresh = useApp((s) => !s.setUp && !s.sessions.length && !s.active), agreed = useApp((s) => (s.agreed?.v ?? 0) >= LEGAL_V), [restored, setRestored] = useState(false), [policy, setPolicy] = useState(false);
   const start = () => load(Platform.OS === 'web' ? () => exampleHistory() : undefined).then(() => { if (afterRestore()) setRestored(true); });
   useEffect(() => { if (ready && agreed) { syncHealth(); return startKeeping(); } }, [ready, agreed]);
   useEffect(() => {
@@ -75,6 +76,7 @@ export default function App() {
   if (!ready || !(fonts || failed)) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
   if (trouble === 'read') return <SafeAreaProvider><StatusBar style="light" /><CannotRead onRetry={start} raw={rawText} /></SafeAreaProvider>;
   if (!agreed || policy) return <SafeAreaProvider><StatusBar style={policy && !t.dark ? 'dark' : 'light'} />{policy ? <LegalCover doc="privacy" onClose={() => setPolicy(false)} /> : <Welcome restored={restored} />}</SafeAreaProvider>;
+  if (fresh) return <SafeAreaProvider><StatusBar style="dark" /><SetUp /></SafeAreaProvider>;
   const base = t.dark ? DarkTheme : DefaultTheme;
   return (
     <SafeAreaProvider>

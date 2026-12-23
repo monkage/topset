@@ -220,7 +220,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <View style={{ flex: 1, justifyContent: 'flex-end' }}>
         <Pressable accessibilityLabel="Close" onPress={onClose} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.5)' }]} />
-        <View style={{ backgroundColor: t.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: '86%', paddingBottom: i.bottom, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
+        <View style={{ backgroundColor: t.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, ...(t.dark ? { backgroundColor: '#121316', borderTopWidth: 1, borderColor: t.line } : {}), maxHeight: '86%', paddingBottom: i.bottom, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 20, paddingRight: 8, paddingTop: 10 }}>
             <T w="b" size={21} style={{ flex: 1 }}>{title}</T>
             <Tap label="Close" onPress={onClose} style={{ width: 48, height: 48, alignItems: 'center' }}><Icon name="close" /></Tap>
@@ -271,4 +271,4 @@ export function useNow(on: boolean, ms = 500) {
 }
 export const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 export const shortDate = (t: number) => new Date(t).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
-export const amount = (kind: 'weight' | 'reps' | 'time', w: number, r: number) => (kind === 'weight' ? `${w} lb × ${r}` : kind === 'time' ? `${r} sec` : `${r} reps`);
+export const amount = (kind: 'weight' | 'reps' | 'time', w: number, r: number) => (kind === 'weight' ? `${w}\u00a0lb\u00a0×\u00a0${r}` : kind === 'time' ? `${r}\u00a0sec` : `${r}\u00a0reps`);

@@ -86,6 +86,14 @@ export function isStalled(h: Past[]): boolean {
   return h.slice(-3).every((p) => score(p) <= before * 1.001);
 }
 
+/** The reps to reach before the next weight is worth trying. Usually the top of the range, a few more when the jump is big. */
+function goUpAt(sets: SetLog[], w: number, next: number, { lo, hi }: Range): number {
+  if (hi <= lo) return hi;
+  const low = Math.min(...sets.map((q) => q.r)), expect = Math.floor(repsAt(Math.min(...sets.map(oneRepMax)), next));
+  // Only ask for as many extra reps as the jump needs.
+  return expect < lo - 1 ? Math.max(hi + 1, Math.min(hi + 3, low + Math.ceil(((lo - 1 - expect) * next) / w))) : hi;
+}
+
 /** What to try at the start of an exercise. Always a suggestion: the UI lets every number be changed. */
 export function suggest(raw: Exercise, sessions: Session[], s: Settings, place: Place, now = Date.now()): Suggestion {
   const x = tuned(raw, s, place);
@@ -136,9 +144,8 @@ export function suggest(raw: Exercise, sessions: Session[], s: Settings, place: 
     if (low >= hi + 3) { const max = Math.min(...sets.map(oneRepMax)); while (next + x.step <= Math.min(cap, w * 1.25) && repsAt(max, next + x.step) >= hi) next += x.step; }
     if (next > cap) return { ...base, w, dir: 'same', aim: hi + 2, why: `${cap} lb is the heaviest dumbbell here. Add reps, or swap to a harder lift.` };
     const expect = Math.floor(repsAt(Math.min(...sets.map(oneRepMax)), next));
-    // Only ask for as many extra reps as the jump needs. A fixed rep count simply goes up.
-    const build = Math.max(hi + 1, Math.min(hi + 3, low + Math.ceil(((lo - 1 - expect) * next) / w)));
-    if (hi > lo && expect < lo - 1 && low < build) {
+    const build = goUpAt(sets, w, next, { lo, hi });
+    if (low < build) {
       return { ...base, w, dir: 'same', aim: build, why: `You hit ${reps(last)}. ${next} lb is a big jump from ${w}, so build to ${build} reps first.` };
     }
     return { ...base, w: next, dir: 'up', aim: Math.max(lo, Math.min(hi, expect)), why: `You hit ${reps(last)} at ${w} lb, so try ${next - w} more. Fewer reps is normal.` };
@@ -160,9 +167,11 @@ export function suggest(raw: Exercise, sessions: Session[], s: Settings, place: 
     return { ...base, w, dir: 'same', aim: lo, why: `You got ${reps(last)}. Stay at ${w} lb and get every set to ${lo}.` };
   }
 
+  // Say the real target up front, so nobody hits the top of the range and wonders why the weight stayed.
+  const next = w + x.step, top = next > cap ? hi : goUpAt(sets.map((q) => ({ ...q, r: Math.max(q.r, hi) })), w, next, { lo, hi });
   return {
     ...base, w, dir: 'same', aim: Math.min(hi, sets[0].r + 1),
-    why: stalled ? `Stuck around ${w} lb for a few sessions. If sleep and food are fine, try a swap.` : sets[0].r >= hi ? `You got ${reps(last)}. Get every set to ${hi} and the weight goes up.` : `You got ${reps(last)}. Stay at ${w} lb and add a rep.`,
+    why: stalled ? `Stuck around ${w} lb for a few sessions. If sleep and food are fine, try a swap.` : sets[0].r >= hi ? next > cap ? `You got ${reps(last)}. Get every set to ${hi}.` : top > hi ? `You got ${reps(last)}. Get every set to ${top} and you are ready for ${next} lb, which is a big jump.` : `You got ${reps(last)}. Get every set to ${hi} and the weight goes up.` : `You got ${reps(last)}. Stay at ${w} lb and add a rep.`,
   };
 }
 

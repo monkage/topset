@@ -189,7 +189,7 @@ function Summary({ s, next }: { s: Session; next: boolean }) {
   const t = useTheme(); const all = useApp((q) => q.sessions), settings = useApp((q) => q.settings), place = useApp((q) => q.place);
   return <>{s.items.map((q, i) => {
     const x = BY_ID[q.ex], g = suggest(x, all, settings, place);
-    return <ExRow key={i} id={q.ex} first={i === 0} sub={q.sets.map((k) => amount(x.kind, k.w, k.r)).join(', ')} right={next ? <View style={{ alignItems: 'flex-end' }}><T size={14} c={t.sub}>Next time</T><View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>{g.dir === 'up' && <Icon name="up" size={16} w={3} c={t.green} />}<T w="x" size={26}>{x.kind === 'weight' ? `${g.w} lb` : `${g.aim} ${x.kind === 'time' ? 'sec' : 'reps'}`}</T></View></View> : undefined} />;
+    return <ExRow key={i} id={q.ex} first={i === 0} sub={q.sets.map((k) => amount(x.kind, k.w, k.r)).join(', ')} right={next ? <View style={{ alignItems: 'flex-end' }}><T size={14} c={t.sub}>Next time</T><View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>{g.dir === 'up' && <Icon name="up" size={16} w={3} c={t.green} />}<T w="x" size={26}>{x.kind === 'weight' ? `${g.w} lb` : `${g.aim} ${x.kind === 'time' ? 'sec' : 'reps'}`}</T></View>{x.kind === 'weight' && g.dir === 'same' && <T size={14} c={t.sub}>Aim for {g.aim}</T>}</View> : undefined} />;
   })}</>;
 }
 /** How it went, in your own words. */

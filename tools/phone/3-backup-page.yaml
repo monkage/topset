@@ -9,8 +9,7 @@ appId: com.monkage.topset
     commands:
       - tapOn: 'Settings'
 - takeScreenshot: 065-settings
-- scrollUntilVisible: { element: { text: 'Backup and your data', index: 1 }, timeout: 40000 }
-- tapOn: { text: 'Backup and your data', index: 1 }
+- tapOn: 'Backup and your data.*'
 - extendedWaitUntil: { visible: 'Google backup', timeout: 20000 }
 - takeScreenshot: 07-backup-${STEP}
 - assertVisible: '${EXPECT}'

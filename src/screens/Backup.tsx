@@ -11,7 +11,7 @@ import { canKeep, openPhoneSettings, phoneStatus } from '../lib/keep';
 import type { Nav } from '../nav';
 import { NO_HISTORY, backupText, get, restore, set, tagOf, undoRestore, useApp, wipe } from '../store';
 import { FIELD, useTheme } from '../theme';
-import { Btn, Icon, Sheet, T, type IconName } from '../ui';
+import { Btn, Icon, Sheet, T, Tap, type IconName } from '../ui';
 import { Field } from './Edit';
 import { ActiveBar, H, TopBar, useTop } from './shared';
 
@@ -81,6 +81,19 @@ export function BackupScreen() {
       <Sheet open={ask === 'history'} onClose={() => setAsk(null)} title="Erase your history?"><T style={{ marginBottom: 16 }}>Your logged workouts, food and measurements are removed. The workouts you built stay, and so do your videos, photos and links.{file ? ' Your backup file stays as it is, and Topset stops updating it.' : ''}</T><Btn title="Erase history" bg="#DB2A24" onPress={() => { stopFile(); set(NO_HISTORY); setAsk(null); say('Erased.'); }} /></Sheet>
       <Sheet open={ask === 'all'} onClose={() => { setAsk(null); setSure(''); }} title="Erase everything?"><T style={{ marginBottom: 12 }}>Everything Topset has saved on this phone is removed for good: workouts, food, measurements, photos, videos and settings.{file ? ' Your backup file is not deleted.' : ''} Workouts already sent to Health Connect stay there.</T><Field label="Type erase to confirm" value={sure} onChangeText={setSure} autoCapitalize="none" autoCorrect={false} placeholder="Type erase to confirm" /><Btn title="Erase everything" bg="#DB2A24" disabled={sure.trim().toLowerCase() !== 'erase'} style={{ marginTop: 12 }} onPress={eraseAll} /></Sheet>
     </View>
+  );
+}
+
+/** Says at the top of Settings whether progress is safe, and opens the page for it. */
+export function BackupRow() {
+  const nav = useNavigation<Nav>(), keep = useApp((s) => s.keep), n = useApp((s) => s.sessions.length), [cloud] = useState(() => phoneStatus().cloud);
+  const how = safety(keep, n, cloud), f = how ? FIELD.green : FIELD.yellow, at = how === 'file' ? keep.file!.at : how === 'google' ? cloud : keep.copied.at;
+  return (
+    <Tap label={`Backup and your data. ${how ? 'Backed up' : 'Not backed up yet'}`} onPress={() => nav.navigate('Backup')} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: f.bg, borderRadius: 18, paddingHorizontal: 18, paddingVertical: 14, marginBottom: 26 }}>
+      <Icon name={how ? 'check' : 'repeat'} c={f.ink} w={how ? 3.6 : 2.6} size={26} />
+      <View style={{ flex: 1 }}><T w="b" size={19} c={f.ink}>{how ? 'Backed up' : 'Not backed up yet'}</T><T size={15} c={f.ink}>{how ? `Last one ${ago(at)}` : 'Keep your progress if you change phones'}</T></View>
+      <Icon name="next" c={f.ink} />
+    </Tap>
   );
 }
 

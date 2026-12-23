@@ -1,0 +1,8 @@
+appId: com.monkage.topset
+---
+- tapOn: 'Finish'
+- extendedWaitUntil: { visible: 'Finish and save', timeout: 15000 }
+- tapOn: 'Finish and save'
+- extendedWaitUntil: { visible: 'What you did', timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: 061-done
