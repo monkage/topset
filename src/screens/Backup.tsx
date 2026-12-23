@@ -26,7 +26,7 @@ export function BackupScreen() {
   useEffect(() => { const sub = AppState.addEventListener('change', (s) => { if (s === 'active') setPh(phoneStatus()); }); return () => sub.remove(); }, []);
   const file = keep.file, how = safety(keep, n, ph.cloud), f = trouble ? FIELD.red : how ? FIELD.green : FIELD.yellow;
   const say = (m: string, u = false) => { setMsg(m); setUndo(u); };
-  const run = (job: () => Promise<void>) => async () => { if (busy) return; setBusy(true); try { await job(); } catch (e) { say(e instanceof Error && /backup/i.test(e.message) ? e.message : 'That did not work. Try again.'); } setBusy(false); };
+  const run = (job: () => Promise<void>) => async () => { if (busy) return; setBusy(true); try { await job(); } catch (e) { console.warn('backup', String(e)); say(e instanceof Error && /backup/i.test(e.message) ? e.message : 'That did not work. Try again.'); } setBusy(false); };
   const day = new Date().toLocaleDateString('en-CA');
   const restored = (k: number) => say(`${k} ${k === 1 ? 'workout is' : 'workouts are'} back.`, true);
 

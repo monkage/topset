@@ -18,7 +18,7 @@ export async function saveFile(force = false): Promise<boolean> {
     await writeTo(f.uri, wrap(text)); last = text;
     if (get().keep.file?.uri === f.uri) patchFile({ at: Date.now(), n, bad: undefined });
     return true;
-  } catch { if (get().keep.file?.uri === f.uri) patchFile({ bad: true }); return false; } finally { busy = false; }
+  } catch (e) { console.warn('backup file', String(e)); if (get().keep.file?.uri === f.uri) patchFile({ bad: true }); return false; } finally { busy = false; }
 }
 /** Lets the person pick where the file goes, then fills it. */
 export async function chooseFile(): Promise<'ok' | 'none' | 'failed'> {

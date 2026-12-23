@@ -27,7 +27,7 @@ export function Welcome({ restored }: { restored: boolean }) {
   const [ok, setOk] = useState(false), [doc, setDoc] = useState<Doc | null>(null), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false);
   const back = restored && n > 0, mine = n > 0 && !example;
   const go = () => set({ agreed: { v: LEGAL_V, at: Date.now() } });
-  const fromFile = async () => { setBusy(true); setMsg(''); try { const k = await bringBack(); if (k !== null) go(); } catch (e) { setMsg(e instanceof Error && e.message.includes('backup') ? e.message : 'That file could not be opened.'); } setBusy(false); };
+  const fromFile = async () => { setBusy(true); setMsg(''); try { const k = await bringBack(); if (k !== null) go(); } catch (e) { console.warn('backup file', String(e)); setMsg(e instanceof Error && e.message.includes('backup') ? e.message : 'That file could not be opened.'); } setBusy(false); };
   const Point = ({ icon, h, p }: { icon: IconName; h: string; p: string }) => <View style={{ flexDirection: 'row', gap: 14, paddingVertical: 9 }}><Icon name={icon} size={26} c={PLATE.yellow} w={2.6} /><View style={{ flex: 1 }}><T w="b" size={18} c="#FFFFFF">{h}</T><T size={16} c="#FFFFFF">{p}</T></View></View>;
   return (
     <View style={{ flex: 1, backgroundColor: PLATE.blue }}>

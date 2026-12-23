@@ -24,6 +24,6 @@ adb shell bmgr wipe com.android.localtransport/.LocalTransport $PKG
 encrypted false; adb shell bmgr backupnow $PKG | tee "$OUT/backup-plain.txt"
 adb uninstall $PKG; adb install "$APK"; sleep 5
 flow 5-empty.yaml "without a screen lock nothing is sent to the cloud"
-adb logcat -d -s AndroidRuntime:E ReactNativeJS:V BackupManagerService:V FullBackup:V BackupXmlParserLogging:V > "$OUT/logcat.txt"
+adb logcat -d -s AndroidRuntime:E ReactNativeJS:V ExpoModulesCore:V DocumentsUI:W BackupManagerService:V FullBackup:V BackupXmlParserLogging:V > "$OUT/logcat.txt"
 ! grep -q "FATAL EXCEPTION" "$OUT/logcat.txt"; ok $? "no crashes"
 exit $FAIL

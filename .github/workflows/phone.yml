@@ -4,7 +4,7 @@ on:
   push:
     branches: ['try/**']
 permissions:
-  contents: read
+  contents: write
 concurrency: { group: "phone-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   phone:
@@ -37,6 +37,10 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: bash tools/phone/run.sh
-      - uses: actions/upload-artifact@v4
+      # Screenshots and logs go to their own branch, which is overwritten every time.
+      - name: Keep the results
         if: always()
-        with: { name: phone-out, path: phone-out }
+        run: |
+          cd phone-out && git init -q -b phone-results && git add -A
+          git -c user.name=phone-test -c user.email=phone-test@users.noreply.github.com commit -qm "Results of ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" phone-results
