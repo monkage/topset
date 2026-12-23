@@ -1,7 +1,6 @@
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
-import Animated, { SlideInLeft, SlideInRight } from 'react-native-reanimated';
 import Svg, { Rect } from 'react-native-svg';
 import { startWorkout } from '../actions';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,7 +9,7 @@ import { historyOf, isStalled, oneRepMax, platesPerSide, records, recovery, sets
 import type { Nav, Routes } from '../nav';
 import { set, tagOf, useApp, type Part } from '../store';
 import { FIELD, PLATE, useTheme } from '../theme';
-import { Bar, BodyMap, Btn, Burst, Choice, Icon, Sheet, T, Tap, Thumb, amount, shortDate } from '../ui';
+import { Bar, BodyMap, Btn, Burst, Choice, Icon, Sheet, Pop, T, Tap, Thumb, amount, shortDate } from '../ui';
 import { Line } from './Chart';
 import { MedalSheet, useMedals } from './Rack';
 import { PlateMedal, SpinMedal } from '../Medal';
@@ -34,7 +33,7 @@ function LoadedBar({ side, w }: { side: number[]; w: number }) {
   const Half = ({ right }: { right?: boolean }) => (
     <View style={{ position: 'absolute', top: 0, height: h, [right ? 'left' : 'right']: w / 2 + 44, flexDirection: right ? 'row' : 'row-reverse', alignItems: 'center' }}>
       <View style={{ width: 9, height: 34, borderRadius: 3, backgroundColor: '#C9CED8' }} />
-      {side.map((p, i) => { const [c, k] = SIZE[p]; return <Animated.View key={`${i}-${p}`} entering={(right ? SlideInRight : SlideInLeft).delay(180 + i * 110).duration(420)} style={{ width: pw, height: h * k, borderRadius: 5, backgroundColor: c, marginHorizontal: 1.5, overflow: 'hidden' }}><View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, backgroundColor: 'rgba(255,255,255,0.35)' }} /><View style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: 4, backgroundColor: 'rgba(0,0,0,0.25)' }} /></Animated.View>; })}
+      {side.map((p, i) => { const [c, k] = SIZE[p]; return <Pop key={`${i}-${p}`} by={right ? 'right' : 'left'} wait={180 + i * 110} style={{ width: pw, height: h * k, borderRadius: 5, backgroundColor: c, marginHorizontal: 1.5, overflow: 'hidden' }}><View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, backgroundColor: 'rgba(255,255,255,0.35)' }} /><View style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: 4, backgroundColor: 'rgba(0,0,0,0.25)' }} /></Pop>; })}
     </View>
   );
   return (

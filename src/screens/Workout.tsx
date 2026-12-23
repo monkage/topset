@@ -9,10 +9,9 @@ import { afterSet, bestMax, historyOf, nextSet, oneRepMax, perHand, platesPerSid
 import { cheer, thump } from '../lib/haptic';
 import { cancelRest, scheduleRest } from '../lib/rest';
 import type { Nav } from '../nav';
-import Animated, { ZoomIn } from 'react-native-reanimated';
 import { tagOf, useApp } from '../store';
 import { FIELD, useTheme, type Field } from '../theme';
-import { Bar, Btn, Burst, Choice, Icon, Plates, Sheet, Stepper, T, Tap, amount, clock, shortDate, useNow } from '../ui';
+import { Bar, Btn, Burst, Choice, Icon, Plates, Sheet, Stepper, Pop, T, Tap, amount, clock, shortDate, useNow } from '../ui';
 import { DemoStage } from './DemoStage';
 import { JumpRow, TuneSheet } from './Tune';
 import { ExRow, H, PrepRow, Roof } from './shared';
@@ -110,9 +109,9 @@ export function Workout() {
           {item.sets.length > 0 && (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
               {item.sets.map((q, i) => (
-                <Animated.View key={i} entering={ZoomIn.springify().damping(13).stiffness(220)}><Tap label={`Edit set ${i + 1}, ${amount(x.kind, q.w, q.r)}`} onPress={() => { setEdit(i); setW(q.w); setR(q.r); setLeft(q.left); }} style={{ backgroundColor: edit === i ? t.ink : t.panel, borderRadius: 10, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+                <Pop key={i}><Tap label={`Edit set ${i + 1}, ${amount(x.kind, q.w, q.r)}`} onPress={() => { setEdit(i); setW(q.w); setR(q.r); setLeft(q.left); }} style={{ backgroundColor: edit === i ? t.ink : t.panel, borderRadius: 10, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 7 }}>
                   <Icon name="check" size={16} c={edit === i ? t.bg : t.green} w={3.2} /><T w="b" size={16} c={edit === i ? t.bg : t.ink}>{amount(x.kind, q.w, q.r)}</T>
-                </Tap></Animated.View>
+                </Tap></Pop>
               ))}
             </View>
           )}
@@ -196,7 +195,7 @@ function Paused({ auto, sets, left, time, f, bottom, onDrop }: { auto: boolean; 
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         <Tap label="Carry on" onPress={resumeWorkout} style={{ width: 250, height: 200, alignItems: 'center' }}>
           <View style={{ position: 'absolute', left: 0, right: 0, top: 93, height: 14, borderRadius: 7, backgroundColor: f.body }} />
-          <Animated.View entering={ZoomIn.springify().damping(14).stiffness(200)} style={{ flexDirection: 'row', gap: 34 }}><View style={plate} /><View style={plate} /></Animated.View>
+          <Pop style={{ flexDirection: 'row', gap: 34 }}><View style={plate} /><View style={plate} /></Pop>
         </Tap>
         <T w="x" size={72} c={f.ink} accessibilityRole="header" style={{ marginTop: 14 }}>Paused</T>
         <T w="b" size={18} c={f.ink} center>{auto ? `Nothing happened for ${QUIET} minutes, so it paused itself at ${time}.` : `Stopped at ${time}${left > 1000 ? `, with ${clock(Math.ceil(left / 1000))} of rest left` : ''}.`}</T>

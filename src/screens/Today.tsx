@@ -2,7 +2,6 @@ import { useNavigation } from '@react-navigation/native';
 import { BackupNote } from './Backup';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { startWorkout } from '../actions';
 import { BY_ID, MUSCLE_LABEL, type Muscle } from '../data/exercises';
@@ -10,7 +9,7 @@ import { buildDay, homeGap, minutesFor, perHand, rangeFor, repsText, startOfWeek
 import type { Nav } from '../nav';
 import { NO_HISTORY, letterOf, nextWorkout, set, setSettings, tagOf, useApp, weekKeys } from '../store';
 import { FIELD, MOB, useTheme } from '../theme';
-import { BodyMap, Btn, Choice, Icon, T, Tap } from '../ui';
+import { BodyMap, Btn, Choice, Icon, Pop, T, Tap } from '../ui';
 import { GearStrip } from '../Room';
 import { dayKey } from '../food';
 import { sleepNote } from '../health';
@@ -57,7 +56,7 @@ export function Today() {
           <Tap label="New workout" onPress={() => nav.navigate('New')} style={{ width: 44, borderRadius: 22, backgroundColor: f.body, alignItems: 'center' }}><Icon name="plus" c={f.ink} /></Tap>
         </ScrollView>
         <View style={{ paddingHorizontal: 20, width: '100%', maxWidth: 600, alignSelf: 'center' }}>
-          <Animated.View key={wk.id} entering={FadeIn.duration(260)}>
+          <Pop key={wk.id} by="up">
             <T w="x" size={size} c={f.ink} accessibilityRole="header" style={{ letterSpacing: -1, marginTop: 12, marginBottom: -4 }}>{wk.name}</T>
             <View style={{ flexDirection: 'row', marginBottom: 6 }}>
               <View style={{ flex: 1, justifyContent: 'space-between', paddingTop: 10, paddingBottom: 8 }}>
@@ -74,7 +73,7 @@ export function Today() {
                 <View style={{ marginLeft: -22 }}><BodyMap side="back" height={222} fills={fills} base={f.body} onPress={tapMuscle} /></View>
               </View>
             </View>
-          </Animated.View>
+          </Pop>
           {!s.active && (
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 8, marginBottom: 12 }}>
               <Choice style={{ flex: 1 }} value={s.place} onChange={(v) => { set({ place: v }); if (v === 'home' && !s.homeSet) nav.navigate('Home'); }} bg={f.body} ink={f.ink} fill={f.btn} fillInk={f.btnInk} options={[{ v: 'gym', t: s.gymName.trim() || 'Gym' }, { v: 'home', t: 'Home' }]} />

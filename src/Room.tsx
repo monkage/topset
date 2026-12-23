@@ -1,9 +1,8 @@
 import React from 'react';
 import { View } from 'react-native';
-import Animated, { ZoomIn } from 'react-native-reanimated';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { HOME_LABEL, type HomeGear } from './data/exercises';
-import { T, Tap } from './ui';
+import { Pop, T, Tap } from './ui';
 
 type Shape = [string, string];
 const K = '#26282D', W = '#FFFFFF', R = '#DB2A24', B = '#2E6BFF', G = '#0B8A49', D = '#B26A36', S = '#8A909C';
@@ -30,9 +29,9 @@ export function Room({ w, have, onTap }: { w: number; have: Record<HomeGear, boo
       </Svg>
       {(Object.keys(THINGS) as HomeGear[]).map((g) => { const [x, y, ww, h] = THINGS[g].box, on = have[g]; return (
         <Tap key={g} role="checkbox" on={on} label={HOME_LABEL[g]} onPress={() => onTap(g)} style={{ position: 'absolute', left: x * k, top: y * k, width: ww * k, height: h * k, minHeight: 0 }}>
-          <Animated.View key={on ? 'on' : 'off'} entering={on ? ZoomIn.springify().damping(12).stiffness(200) : undefined} style={{ width: ww * k, height: h * k }}>
+          <Pop key={on ? 'on' : 'off'} style={{ width: ww * k, height: h * k }}>
             <Svg width={ww * k} height={h * k} viewBox={`0 0 ${ww} ${h}`}>{THINGS[g].art.map(([d, c], i) => <Path key={i} d={d} fill={on ? c : '#101114'} opacity={on ? 1 : 0.1} fillRule="evenodd" />)}</Svg>
-          </Animated.View>
+          </Pop>
         </Tap>); })}
     </View>
   );

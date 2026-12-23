@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Rect } from 'react-native-svg';
 import { LEGAL_V, type Doc } from '../data/legal';
@@ -36,7 +35,7 @@ export function Welcome({ restored }: { restored: boolean }) {
     <View style={{ flex: 1, backgroundColor: PLATE.blue }}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, paddingTop: i.top + 18, paddingBottom: i.bottom + 18, width: '100%', maxWidth: 600, alignSelf: 'center' }}>
         <Bar w={w} />
-        <Animated.View entering={FadeInDown.duration(350)} style={{ paddingHorizontal: 22, marginTop: 14, flexGrow: 1 }}>
+        <View style={{ paddingHorizontal: 22, marginTop: 14, flexGrow: 1 }}>
           <T w="x" size={back ? 62 : 84} c="#FFFFFF" accessibilityRole="header">{back ? 'Welcome back' : again ? 'New terms' : mine ? 'One new step' : 'Topset'}</T>
           {(back || mine) && <T w="b" size={18} c="#FFFFFF" style={{ marginBottom: 6 }}>{back ? `Your ${n} ${n === 1 ? 'workout is' : 'workouts are'} here again.` : 'Your workouts are safe. Please read this once, then carry on.'}</T>}
           <Point icon="home" h="It stays with you" p="No account, no ads, no tracking. What you log is on your phone and in your own backups." />
@@ -54,7 +53,7 @@ export function Welcome({ restored }: { restored: boolean }) {
           {!!msg && <T c="#FFFFFF" w="b" accessibilityLiveRegion="polite" style={{ marginTop: 12 }}>{msg}</T>}
           <Btn title={back || mine ? 'Carry on' : 'Start'} h={62} bg="#FFFFFF" c={DEEP} disabled={!ok || busy} style={{ marginTop: 14 }} onPress={go} />
           {!mine && <Btn title={canKeep ? 'I have a backup file' : 'I have a backup'} h={52} bg="transparent" c="#FFFFFF" disabled={!ok || busy} onPress={fromFile} />}
-        </Animated.View>
+        </View>
       </ScrollView>
       {doc && <LegalCover doc={doc} onClose={() => setDoc(null)} />}
     </View>

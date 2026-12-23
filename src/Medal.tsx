@@ -45,6 +45,6 @@ export function PlateMedal({ m, size }: { m: Medal; size: number }) {
 export function SpinMedal({ m, size, wait = 0 }: { m: Medal; size: number; wait?: number }) {
   const still = useReducedMotion(), k = useSharedValue(still ? 1 : 0);
   useEffect(() => { if (still) return; k.value = 0; const h = setTimeout(() => { k.value = withTiming(1, { duration: 1500, easing: Easing.out(Easing.cubic) }); }, wait); return () => clearTimeout(h); }, [m.id, still, wait, k]);
-  const st = useAnimatedStyle(() => ({ opacity: Math.min(1, k.value * 5), transform: [{ perspective: 900 }, { rotateY: `${(1 - k.value) * -900}deg` }, { scale: 0.7 + 0.3 * k.value }] }));
+  const st = useAnimatedStyle(() => ({ transform: [{ perspective: 900 }, { rotateY: `${(1 - k.value) * -900}deg` }, { scale: 0.7 + 0.3 * k.value }] }));
   return <View style={{ alignItems: 'center' }}><Animated.View style={st}><PlateMedal m={m} size={size} /></Animated.View></View>;
 }
