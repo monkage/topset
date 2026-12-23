@@ -1,4 +1,4 @@
-- Your progress survives a new phone or deleting the app
-- Pick a place like Google Drive once, and it backs up after every workout
-- See at a glance if you are backed up, in Settings
-- A privacy policy and terms, in plain words
+- New here? Three quick questions set up your gym and your week
+- The app now tells you exactly how many reps earn the next weight
+- See if you are backed up at the top of Settings
+- Cleaner dark mode and small screens

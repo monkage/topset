@@ -239,3 +239,14 @@ test('updates: only a later, finished release with our own APK counts', () => {
   assert.deepEqual(readRelease(ok), { version: '1.8.0', notes: ['One thing', 'Another'], url: ok.assets[0].browser_download_url, page: ok.html_url, mb: 43 });
   for (const bad of [null, {}, { ...ok, draft: true }, { ...ok, prerelease: true }, { ...ok, assets: [] }, { ...ok, tag_name: 'nightly' }, { ...ok, assets: [{ ...ok.assets[0], browser_download_url: 'https://evil.example/topset.apk' }] }]) assert.equal(readRelease(bad), null);
 });
+test('when it names a number of reps to reach, reaching it really does raise the weight', () => {
+  let told = 0;
+  for (const id of ['db-squat', 'db-bench', 'pulldown', 'curl', 'lateral', 'leg-press']) for (const range of [{ lo: 6, hi: 10 }, { lo: 8, hi: 10 }, { lo: 8, hi: 12 }, { lo: 10, hi: 10 }]) for (let w = 10; w <= 70; w += 5) for (const left of [0, 1, 3] as const) {
+    const st = { ...S, big: range, small: range }, now = 1.7e12, log = (t: number, r: number[]): Session => ({ id: String(t), day: 'A', place: 'gym', start: now + t, end: now + t + 1, items: [{ ex: id, target: 3, sets: r.map((q) => ({ w, r: q, left })) }] });
+    const first = [log(0, [range.hi, range.hi, range.hi - 1])], said = /every set to (\d+)( and)?/.exec(suggest(BY_ID[id], first, st, 'gym', now + 1000).why);
+    if (!said?.[2]) continue; told++;
+    const n = Number(said[1]), next = suggest(BY_ID[id], [...first, log(5e8, [n, n, n])], st, 'gym', now + 5e8 + 1000);
+    assert.equal(next.dir, 'up', `${id} ${w} lb ${range.lo}-${range.hi}, left ${left}: told ${n}, got "${next.why}"`);
+  }
+  assert.ok(told > 100);
+});

@@ -14,14 +14,19 @@ import { canRemind } from '../lib/remind';
 import { ActiveBar, H, Switch, TopBar, useTop } from './shared';
 
 const DAY = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-export const adviceFor = (s: AppState): Advice | null => (s.split ? advise(s.split, s.sessions, s.workouts, nextWorkout(s).id) : null);
-const PRESETS: { name: string; days: string; names: (string | null)[] }[] = [
+export const adviceFor = (s: AppState): Advice | null => {
+  if (!s.split) return null;
+  const a = advise(s.split, s.sessions, s.workouts, nextWorkout(s).id);
+  // On the very first day nothing has been missed yet.
+  return s.sessions.length || !a.late ? a : { ...a, late: false, why: 'Your first one. Start light and see how it feels.' };
+};
+export const PRESETS: { name: string; days: string; names: (string | null)[] }[] = [
   { name: 'Full body', days: '3 days. Your workouts take turns.', names: ['*', null, '*', null, '*', null, null] }, { name: 'Push, pull, legs', days: '3 days', names: ['Push', null, 'Pull', null, 'Legs', null, null] },
   { name: 'Upper, lower', days: '4 days', names: ['Upper', 'Lower', null, 'Upper', 'Lower', null, null] }, { name: 'Five day mix', days: '5 days. Push, pull, legs, upper, lower.', names: ['Push', 'Pull', 'Legs', null, 'Upper', 'Lower', null] },
   { name: 'Push, pull, legs twice', days: '6 days', names: ['Push', 'Pull', 'Legs', 'Push', 'Pull', 'Legs', null] },
 ];
 /** Uses a workout you already have by that name, or adds the ready-made one. */
-function fill(names: (string | null)[]): Split {
+export function fill(names: (string | null)[]): Split {
   const made: Workout[] = [], find = (n: string) => [...get().workouts, ...made].find((w) => w.name.trim().toLowerCase().replace(/ day$/, '') === n.toLowerCase());
   const out = names.map((n, i) => { if (!n || n === '*') return n; let w = find(n); if (!w) { const q = TEMPLATES.find((k) => k.name === n)!; w = { id: `k${Date.now().toString(36)}${i}`, name: q.name, color: q.color, slots: q.slots.map((k) => ({ ...k })) }; made.push(w); } return w.id; });
   if (made.length) set((s) => ({ workouts: [...s.workouts, ...made] }));

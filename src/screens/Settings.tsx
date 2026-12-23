@@ -6,6 +6,7 @@ import { GEAR_LABEL, type Gear } from '../data/exercises';
 import { set, setSettings, useApp } from '../store';
 import { useTheme } from '../theme';
 import { Btn, Choice, Stepper, T } from '../ui';
+import { BackupRow } from './Backup';
 import { Field } from './Edit';
 import { QUIET } from '../actions';
 import { canUpdate } from '../lib/update';
@@ -19,6 +20,7 @@ export function SettingsScreen() {
   const showFood = useApp((q) => q.showFood), showMob = useApp((q) => q.showMob), healthOn = useApp((q) => q.health.on), showClock = useApp((q) => q.showClock), autoPause = useApp((q) => q.autoPause);
   return (
     <Page title="Settings">
+      <BackupRow />
       <T w="b" size={21} accessibilityRole="header">Reps per set</T>
       <T c={t.sub} style={{ marginVertical: 8 }}>Main lifts</T>
       <RangePick value={s.big} onChange={(big) => setSettings({ big })} presets={['6-10', '8-10', '8-12']} />
@@ -52,9 +54,6 @@ export function SettingsScreen() {
       <Btn title={healthOn ? 'Health settings' : 'Connect'} icon="heart" onPress={() => nav.navigate('Health')} />
       <H>Appearance</H>
       <Choice value={look} onChange={(v) => set({ appearance: v })} options={[{ v: 'auto', t: 'Match phone' }, { v: 'light', t: 'Light' }, { v: 'dark', t: 'Dark' }]} />
-      <H>Backup and your data</H>
-      <T c={t.sub} style={{ marginBottom: 12 }}>Keep your progress when you change phones or delete the app.</T>
-      <Btn title="Backup and your data" icon="repeat" onPress={() => nav.navigate('Backup')} />
       <H>Updates</H>
       <T c={t.sub} style={{ marginBottom: 12 }}>You have Topset {VERSION}. When a new version is out, a popup asks if you want it.</T>
       <Btn title={canUpdate ? (looking ? 'Checking' : 'Check now') : 'Show me the popup'} icon="repeat" h={50} disabled={looking} onPress={async () => { if (!canUpdate) { showExample(); return; } setLooking(true); setFound(''); const r = await checkUpdate(true); setLooking(false); setFound(r === 'latest' ? 'You have the newest version.' : r === 'failed' ? 'Could not check. Try again when you are online.' : ''); }} />

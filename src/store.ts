@@ -57,6 +57,8 @@ export interface AppState {
   /** The update that was put off, and until when. */
   later: { v: string; until: number };
   remind: { on: boolean; hour: number; minute: number };
+  /** True once the first questions were answered or skipped. */
+  setUp: boolean;
   /** Which version of the terms was agreed to, and when. */
   agreed: { v: number; at: number } | null;
   /** Backup copies made from this phone. */
@@ -96,7 +98,7 @@ export const DEFAULTS: AppState = {
     gear: { dumbbell: true, barbell: false, smith: true, cable: true, machine: true, plates: true, bodyweight: true },
     home: { dumbbells: true, bench: false, chair: true, bed: true, backpack: true, bands: false, bar: false },
   },
-  workouts: DEFAULT_WORKOUTS, custom: [], links: {}, notes: {}, measures: {}, routines: [], mobPlan: [[], [], [], [], [], [], []], mobLog: {}, showMob: true, showClock: true, autoPause: true, prep: { day: '', done: [] }, me: null, food: {}, water: {}, steps: {}, health: { on: false, got: [], last: 0, sent: 0 }, healthCm: null, sleep: {}, pulse: {}, cardio: [], goals: [], remind: { on: false, hour: 17, minute: 0 }, later: { v: '', until: 0 }, agreed: null, keep: { file: null, copied: { at: 0, n: 0 }, hush: 0 }, trouble: null, myFoods: [], scanned: {}, usual: [], showFood: true, photos: [], weekGoal: 3, split: null, splits: [], splitId: null, warmStyle: 'stand', warmOwn: [], homeSet: false, easyAsk: 0, gymName: 'Fit4Less', sessions: [], active: null, body: [], clips: {},
+  workouts: DEFAULT_WORKOUTS, custom: [], links: {}, notes: {}, measures: {}, routines: [], mobPlan: [[], [], [], [], [], [], []], mobLog: {}, showMob: true, showClock: true, autoPause: true, prep: { day: '', done: [] }, me: null, food: {}, water: {}, steps: {}, health: { on: false, got: [], last: 0, sent: 0 }, healthCm: null, sleep: {}, pulse: {}, cardio: [], goals: [], remind: { on: false, hour: 17, minute: 0 }, later: { v: '', until: 0 }, setUp: false, agreed: null, keep: { file: null, copied: { at: 0, n: 0 }, hush: 0 }, trouble: null, myFoods: [], scanned: {}, usual: [], showFood: true, photos: [], weekGoal: 3, split: null, splits: [], splitId: null, warmStyle: 'stand', warmOwn: [], homeSet: false, easyAsk: 0, gymName: 'Gym', sessions: [], active: null, body: [], clips: {},
 };
 
 const KEY = 'topset.v1';
@@ -165,6 +167,8 @@ export function upgrade(from: Old): Partial<AppState> {
   if (rest.settings && !rest.settings.per) { if (settings.big.lo === 6 && settings.big.hi === 10) settings.big = DEFAULTS.settings.big; if (settings.small.lo === 10 && settings.small.hi === 15) settings.small = DEFAULTS.settings.small; }
   // Weight jumps moved from Settings to the set you are logging.
   delete (settings as { steps?: unknown }).steps;
+  // The gym name used to start as Fit4Less.
+  if (rest.settings && !rest.gymName) rest.gymName = 'Fit4Less';
   if (rest.split && !rest.splits) { rest.splits = [{ id: 's1', name: 'My split', days: rest.split }]; rest.splitId = 's1'; }
   return { ...rest, workouts, settings };
 }
@@ -224,7 +228,7 @@ export function restore(text: string): number {
   before = state;
   registerCustom(next.custom ?? []);
   const { clips, photos, health, later, agreed, keep } = state;
-  set({ ...DEFAULTS, ...next, ready: true, clips, photos, health, later, agreed, keep });
+  set({ ...DEFAULTS, ...next, ready: true, setUp: true, clips, photos, health, later, agreed, keep });
   return next.sessions?.length ?? 0;
 }
 /** Puts back what the last restore replaced. Works until the app is closed. */

@@ -1,0 +1,12 @@
+appId: com.monkage.topset
+---
+- tapOn: 'I am 13 or older.*'
+- tapOn: 'Start'
+- extendedWaitUntil: { visible: 'Make it yours', timeout: 20000 }
+- takeScreenshot: 12-set-up
+- scrollUntilVisible: { element: '4', timeout: 20000 }
+- tapOn: '4'
+- tapOn: 'Done'
+- extendedWaitUntil: { visible: '(Start workout|Train anyway)', timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: 13-first-today
