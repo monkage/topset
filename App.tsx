@@ -78,7 +78,6 @@ export default function App() {
   const base = t.dark ? DarkTheme : DefaultTheme;
   return (
     <SafeAreaProvider>
-      <StatusBar style={t.dark ? 'light' : 'auto'} />
       <NavigationContainer theme={{ ...base, colors: { ...base.colors, background: t.bg, card: t.bg } }} documentTitle={{ enabled: false }}>
         <Stack.Navigator screenOptions={{ headerShown: false }}>
           <Stack.Screen name="Tabs" component={Tabs} />

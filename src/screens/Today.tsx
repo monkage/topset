@@ -16,7 +16,7 @@ import { dayKey } from '../food';
 import { sleepNote } from '../health';
 import { CardioSheet } from './Cardio';
 import { adviceFor } from './Split';
-import { Badge, ExRow, H, PrepRow, shade } from './shared';
+import { Badge, ExRow, H, PrepRow, shade, Roof } from './shared';
 
 export function Today() {
   const nav = useNavigation<Nav>(); const t = useTheme(); const ins = useSafeAreaInsets();
@@ -47,7 +47,7 @@ export function Today() {
   const gap = s.place === 'home' && !s.active ? homeGap(wk.slots, s.settings) : null;
   const tapMuscle = (x: Muscle) => setM(m === x ? null : x);
 
-  return (
+  return (<>
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: 32 }}>
       <View style={{ backgroundColor: f.bg, paddingTop: ins.top + 10, paddingBottom: 20 }}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 20, flexGrow: 1, maxWidth: 600 }}>
@@ -131,5 +131,6 @@ export function Today() {
         <CardioSheet open={cardio} onClose={() => setCardio(false)} />
       </View>
     </ScrollView>
-  );
+    <Roof bg={f.bg} c={f.ink} />
+  </>);
 }

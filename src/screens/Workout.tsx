@@ -15,7 +15,7 @@ import { FIELD, useTheme, type Field } from '../theme';
 import { Bar, Btn, Burst, Choice, Icon, Plates, Sheet, Stepper, T, Tap, amount, clock, shortDate, useNow } from '../ui';
 import { DemoStage } from './DemoStage';
 import { JumpRow, TuneSheet } from './Tune';
-import { ExRow, H, PrepRow } from './shared';
+import { ExRow, H, PrepRow, Roof } from './shared';
 
 function Awake() { useKeepAwake(); return null; }
 
@@ -78,6 +78,7 @@ export function Workout() {
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <View style={{ backgroundColor: f.bg, paddingTop: ins.top }}>
+        <Roof bg={f.bg} c={f.ink} />
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8 }}>
           <Tap label="Leave the workout running and look around" onPress={() => nav.popToTop()} style={{ flexDirection: 'row', alignItems: 'center', gap: 2, width: 92 }}><Icon name="back" c={f.ink} /><T w="b" size={16} c={f.ink}>Home</T></Tap>
           <Tap label="See the whole workout" onPress={() => setSheet('list')} style={{ flex: 1, alignItems: 'center' }}><T w="b" size={16} c={f.ink} numberOfLines={1}>{tag.name}</T><T size={14} c={f.ink}>{showClock ? clock(elapsed(a, now)) : `${sets} of ${all} sets`}</T></Tap>

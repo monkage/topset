@@ -21,7 +21,7 @@ import { Field } from './Edit';
 import { GoalCard } from './Goal';
 import { ShareSheet } from './Share';
 import { syncHealth } from '../sync';
-import { ExRow, H, IconTap, Page, SessionRow, minutes, shade } from './shared';
+import { ExRow, H, IconTap, Page, SessionRow, minutes, shade, Roof } from './shared';
 
 const itemsOf = (ss: Session[]) => ss.flatMap((q) => q.items.map((i) => ({ ex: i.ex, n: i.sets.length })));
 
@@ -86,7 +86,7 @@ export function Progress() {
   const sum = useMemo(() => total(sessions), [sessions]), before = useMemo(() => { const first = sessions[0]?.start ?? 0; return total(sessions, Math.max(first + 6 * 86400000, Date.now() - 30 * 86400000)); }, [sessions]);
   const f = FIELD.black, gain = sum.lb - before.lb, plates = useMemo(() => platesPerSide(Math.min(945, Math.floor(sum.lb / 5) * 5), 45), [sum.lb]), rack = useMedals(), won = rack.filter((m) => m.at).sort((a, b) => b.at! - a.at!), [medal, setMedal] = useState<Medal | null>(null);
   const win = Math.min(useWindowDimensions().width, 600), body0 = useBody().now;
-  return (
+  return (<>
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: 40 }}>
       <View style={{ backgroundColor: f.bg, paddingTop: ins.top + 16, paddingBottom: 26 }}>
         <View style={{ paddingHorizontal: 20, width: '100%', maxWidth: 600, alignSelf: 'center' }}>
@@ -155,7 +155,8 @@ export function Progress() {
       <MedalSheet m={medal} onClose={() => setMedal(null)} />
       </View>
     </ScrollView>
-  );
+    <Roof bg={f.bg} c={f.ink} />
+  </>);
 }
 
 export function History() {
@@ -211,7 +212,7 @@ export function Done() {
   const fills = useMemo(() => Object.fromEntries(full.slice(0, lit)), [full, lit]);
   if (!s) return null;
   const sets = s.items.reduce((n, q) => n + q.sets.length, 0);
-  return (
+  return (<>
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: 40 }}>
       <View style={{ backgroundColor: f.bg, paddingTop: ins.top + 24, paddingBottom: 20 }}><View style={{ paddingHorizontal: 20, width: '100%', maxWidth: 600, alignSelf: 'center' }}><T w="x" size={66} c={f.ink} accessibilityRole="header" style={{ letterSpacing: -0.5 }}>{tag!.name} done</T></View><View style={{ paddingHorizontal: 20, flexDirection: 'row', width: '100%', maxWidth: 600, alignSelf: 'center' }}>
         <View style={{ flex: 1, paddingTop: 10 }}><View><T w="b" size={18} c={f.ink}>{sets} {sets === 1 ? 'set' : 'sets'}</T><T c={f.ink}>{minutes(s)}</T></View></View>
@@ -219,7 +220,8 @@ export function Done() {
       </View></View>
       <View style={{ paddingHorizontal: 20, width: '100%', maxWidth: 600, alignSelf: 'center' }}>{fresh.length > 0 && <><H>{fresh.length === 1 ? 'New plate for the rack' : 'New plates for the rack'}</H><View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 16 }}>{fresh.map((m, i) => <View key={m.id} style={{ alignItems: 'center' }}><SpinMedal m={m} size={fresh.length > 1 ? 130 : 190} wait={900 + i * 350} /><T w="b" size={17} style={{ marginTop: 6 }}>{m.name}</T></View>)}</View></>}<H>What you did</H>{hitGoals.map((g) => <View key={g.ex} style={{ marginTop: 10 }}><GoalCard g={g} pic onPress={() => nav.navigate('Exercise', { id: g.ex })} /></View>)}<Summary s={s} next /><Feel s={s} /><Btn title="Share it" icon="out" style={{ marginTop: 20 }} onPress={() => setPoster(true)} /><ShareSheet s={s} open={poster} onClose={() => setPoster(false)} /><Btn title="Back to Today" bg={t.ink} c={t.bg} style={{ marginTop: 10 }} onPress={() => nav.popToTop()} /></View>
     </ScrollView>
-  );
+    <Roof bg={f.bg} c={f.ink} />
+  </>);
 }
 export function Log() {
   const nav = useNavigation<Nav>(); const t = useTheme(); const { id } = useRoute<RouteProp<Routes, 'Log'>>().params;

@@ -15,7 +15,7 @@ import { F, FIELD, useTheme } from '../theme';
 import { Bar, Btn, Choice, Icon, Sheet, Stepper, T, Tap, shortDate } from '../ui';
 import { Field } from './Edit';
 import { addFood, MEALS, Portion } from './FoodParts';
-import { H, IconTap } from './shared';
+import { H, IconTap, Roof } from './shared';
 
 const n0 = (n: number) => Math.round(n).toLocaleString('en-CA');
 /** Today's target and best-guess weight, kept in step with food, steps and lifting. */
@@ -78,7 +78,7 @@ export function FoodScreen() {
   const drop = (id: string) => set((o) => ({ food: { ...o.food, [key]: (o.food[key] ?? []).filter((x) => x.id !== id) } }));
   const Card = ({ x }: { x: Pick }) => <Tap label={`${x.name}, ${x.kcal} calories`} onPress={() => setChosen(x)} style={{ width: (W - 60) / 3, backgroundColor: t.panel, borderRadius: 18, alignItems: 'center', paddingVertical: 12, paddingHorizontal: 6, gap: 4 }}><FoodPic name={x.name} size={50} /><T w="s" size={14} center numberOfLines={2} style={{ minHeight: 38 }}>{x.name.replace(/, .*/, '')}</T><T size={13} c={t.sub}>{x.kcal} kcal</T></Tap>;
 
-  return (
+  return (<>
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
       <View onLayout={(e) => setH(e.nativeEvent.layout.height)} style={{ backgroundColor: f.bg, paddingTop: ins.top + 14, paddingBottom: 22, overflow: 'hidden' }}>
         <Cloth w={win.width} h={h} dark={f.body} />
@@ -187,7 +187,8 @@ export function FoodScreen() {
         <T c={t.sub} center style={{ marginTop: 20 }}>Or set them by hand</T><Stepper label="Steps" value={walk} step={250} max={80000} big={54} onChange={setWalk} /><Btn title="Save steps" style={{ marginTop: 14 }} onPress={() => { setSteps({ [key]: walk }); setSheet(null); }} />
       </Sheet>
     </ScrollView>
-  );
+    <Roof bg={f.bg} c={f.ink} />
+  </>);
 }
 // The big food list is only read the first time someone searches.
 let bigList: Raw[] | undefined;

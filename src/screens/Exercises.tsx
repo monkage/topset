@@ -9,7 +9,7 @@ import { patchWorkout, useApp } from '../store';
 import { F, FIELD, MOB, PLATE, useTheme } from '../theme';
 import { BodyMap, Btn, Choice, Icon, T, Tap } from '../ui';
 import { MobilityHub } from './Mobility';
-import { ExRow, Page, useGrow } from './shared';
+import { ExRow, Page, useGrow, Roof } from './shared';
 
 function Browser({ onPick, only, hero, top }: { onPick: (id: string) => void; only?: string[]; hero?: boolean; top?: React.ReactNode }) {
   const ins = useSafeAreaInsets(), hf = FIELD.pink;
@@ -40,7 +40,7 @@ function Browser({ onPick, only, hero, top }: { onPick: (id: string) => void; on
       {!list.length && <T c={t.sub} style={{ paddingVertical: 24 }}>Nothing matches. Clear the search or include gear you do not have.</T>}
     </>
   );
-  if (hero) return (
+  if (hero) return (<>
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 40 }}>
       <View style={{ backgroundColor: hf.bg, paddingTop: ins.top + 10, paddingBottom: 14 }}><View style={{ paddingHorizontal: 20, width: '100%', maxWidth: 600, alignSelf: 'center' }}>
         {top}<T w="x" size={64} c={hf.ink} accessibilityRole="header" style={{ marginTop: 6 }}>{m ? MUSCLE_LABEL[m] : 'Pick a muscle'}</T><T w="b" size={17} c={hf.ink}>{list.length} {list.length === 1 ? 'exercise' : 'exercises'}</T>
@@ -48,7 +48,8 @@ function Browser({ onPick, only, hero, top }: { onPick: (id: string) => void; on
       </View></View>
       <View style={{ paddingHorizontal: 20, width: '100%', maxWidth: 600, alignSelf: 'center' }}>{rest}</View>
     </ScrollView>
-  );
+    <Roof bg={hf.bg} c={hf.ink} />
+  </>);
   return (
     <>
       <View style={{ flexDirection: 'row', justifyContent: 'center', backgroundColor: t.panel, borderRadius: 20, paddingVertical: 14 }}>
