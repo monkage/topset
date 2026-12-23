@@ -8,6 +8,7 @@ flow() { local f=$1 name=$2; shift 2; (cd "$OUT" && timeout 300 maestro test "$@
 ROOT=$PWD
 encrypted() { adb shell settings put secure backup_local_transport_parameters "'is_encrypted=$1'"; }
 adb logcat -G 16M; adb logcat -c
+adb logcat -v time 2>/dev/null | grep --line-buffered -vE 'Maestro|UiDevice|AccessibilityNodeInfo' | cut -c1-500 > "$OUT/device.log" &
 adb shell settings put global hide_error_dialogs 1
 sleep 20
 npx tsx tools/phone/seed.ts /tmp/topset-test.json && adb push /tmp/topset-test.json /sdcard/Download/topset-test.json
@@ -16,6 +17,8 @@ adb shell bmgr enable true; adb shell settings put secure backup_auto_restore 1
 adb shell bmgr transport com.android.localtransport/.LocalTransport
 adb install "$APK"; ok $? "installs"
 flow 1-restore-file.yaml "opens, asks to agree, restores a backup file"
+for i in 1 2 3; do adb exec-out screencap -p > "$OUT/after-$i.png"; sleep 4; done
+adb shell dumpsys activity activities | grep -E 'Hist|topResumed|mLastPaused' | head -20 > "$OUT/activities.txt"
 flow 2-log-set.yaml "starts a workout and logs a set"
 flow 3-backup-page.yaml "a copy on the same phone does not count as backed up" -e STEP=1 -e EXPECT='Not backed up'
 encrypted true; adb shell bmgr backupnow $PKG | tee "$OUT/backup.txt"; grep -q "$PKG with result: Success" "$OUT/backup.txt"; ok $? "Android backs it up when encrypted"
