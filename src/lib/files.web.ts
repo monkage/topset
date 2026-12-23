@@ -1,0 +1,34 @@
+import { useEffect, useState } from 'react';
+
+// Videos and photos live in the browser's IndexedDB, next to the rest of the data.
+const open = () => new Promise<IDBDatabase>((ok, no) => { const r = indexedDB.open('topset-files', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+async function run<T>(mode: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> { const db = await open(); return new Promise((ok, no) => { const r = f(db.transaction('f', mode).objectStore('f')); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); }
+const live = new Map<string, string>();
+const pick = (accept: string) => new Promise<globalThis.File | null>((done) => {
+  const i = document.createElement('input');
+  i.type = 'file'; i.accept = accept; i.onchange = () => done(i.files?.[0] ?? null); i.oncancel = () => done(null); i.click();
+});
+async function keep(accept: string, name: string) {
+  const f = await pick(accept); if (!f) return null;
+  const key = `db:${name}-${Date.now()}`;
+  live.set(key, URL.createObjectURL(f));
+  try { await run('readwrite', (s) => s.put(f, key)); } catch { /* Private browsing: it still works until the page closes. */ }
+  return key;
+}
+export const pickClip = (id: string) => keep('video/*', id);
+export const pickPhoto = () => keep('image/*', 'photo');
+export function useFileUri(p: string): string | null {
+  const [u, setU] = useState<string | null>(live.get(p) ?? null);
+  useEffect(() => {
+    if (live.has(p)) { setU(live.get(p)!); return; }
+    let on = true;
+    run<Blob | undefined>('readonly', (s) => s.get(p)).then((b) => { if (!b) return; live.set(p, URL.createObjectURL(b)); if (on) setU(live.get(p)!); }).catch(() => {});
+    return () => { on = false; };
+  }, [p]);
+  return u;
+}
+export function dropFile(p: string) { const u = live.get(p); if (u) URL.revokeObjectURL(u); live.delete(p); run('readwrite', (s) => s.delete(p)).catch(() => {}); }
+export async function shareText(text: string, _name: string, _mime: string): Promise<'shared' | 'copied'> { await navigator.clipboard.writeText(text); return 'copied'; }
+export async function openText(): Promise<string | null> { const f = await pick('.json,.txt'); return f ? f.text() : null; }
+export const canShareImage = false;
+export async function shareImage(_png: string, _name: string): Promise<boolean> { return false; }

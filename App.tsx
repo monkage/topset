@@ -1,20 +1,96 @@
+import { BottomTabBar, createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { SofiaSans_400Regular } from '@expo-google-fonts/sofia-sans/400Regular';
+import { SofiaSans_600SemiBold } from '@expo-google-fonts/sofia-sans/600SemiBold';
+import { SofiaSans_800ExtraBold } from '@expo-google-fonts/sofia-sans/800ExtraBold';
+import { SofiaSansExtraCondensed_800ExtraBold } from '@expo-google-fonts/sofia-sans-extra-condensed/800ExtraBold';
+import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useEffect } from 'react';
+import { AppState, Platform, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import type { Routes } from './src/nav';
+import { Add, Exercises } from './src/screens/Exercises';
+import { ExerciseScreen } from './src/screens/Exercise';
+import { Done, History, Log, Progress } from './src/screens/Progress';
+import { CreateExercise, EditWorkout, NewWorkout, WorkoutList } from './src/screens/Edit';
+import { SettingsScreen } from './src/screens/Settings';
+import { ActiveBar } from './src/screens/shared';
+import { FoodScreen } from './src/screens/Food';
+import { MonthScreen, Photos } from './src/screens/More';
+import { HealthScreen } from './src/screens/Health';
+import { HomeGearScreen } from './src/screens/Home';
+import { SplitScreen } from './src/screens/Split';
+import { MobilityScreen, RoutineScreen } from './src/screens/Mobility';
+import { Rack } from './src/screens/Rack';
+import { Scan } from './src/screens/Scan';
+import { Prep } from './src/screens/Prep';
+import { Today } from './src/screens/Today';
+import { Workout } from './src/screens/Workout';
+import { enableFreeze } from 'react-native-screens';
+import { checkQuiet } from './src/actions';
+import { useReminders } from './src/remind';
+import { syncHealth } from './src/sync';
+import { exampleHistory } from './src/seed';
+import { flush, load, useApp } from './src/store';
+import { F, useTheme } from './src/theme';
+import { Icon, type IconName } from './src/ui';
 
-export default function App() {
+// Screens you cannot see stop redrawing.
+enableFreeze(true);
+const Tab = createBottomTabNavigator();
+const Stack = createNativeStackNavigator<Routes>();
+const TABS: [string, IconName, React.ComponentType][] = [['Today', 'today', Today], ['Exercises', 'list', Exercises], ['Food', 'food', FoodScreen], ['Progress', 'chart', Progress], ['Settings', 'gear', SettingsScreen]];
+
+function Tabs() {
+  const t = useTheme(); const food = useApp((s) => s.showFood);
   return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
+    <Tab.Navigator tabBar={(p) => <View><ActiveBar /><BottomTabBar {...p} /></View>} screenOptions={{ headerShown: false, tabBarActiveTintColor: t.ink, tabBarInactiveTintColor: t.sub, tabBarLabelPosition: 'below-icon', tabBarLabelStyle: { fontFamily: F.s, fontSize: 13 }, tabBarStyle: { backgroundColor: t.bg, borderTopColor: t.line, ...(Platform.OS === 'web' ? { height: 64 } : {}) } }}>
+      {TABS.filter(([n]) => food || n !== 'Food').map(([n, icon, C]) => <Tab.Screen key={n} name={n} component={C} options={{ tabBarIcon: ({ color, focused }) => <Icon name={icon} c={color as string} w={focused ? 3 : 2.2} /> }} />)}
+    </Tab.Navigator>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
+export default function App() {
+  const ready = useApp((s) => s.ready); const t = useTheme();
+  const [fonts, failed] = useFonts({ SofiaSans_400Regular, SofiaSans_600SemiBold, SofiaSans_800ExtraBold, SofiaSansExtraCondensed_800ExtraBold });
+  useEffect(() => {
+    load(Platform.OS === 'web' ? () => exampleHistory() : undefined).then(() => syncHealth());
+    const sub = AppState.addEventListener('change', (s) => { if (s !== 'active') flush(); else { checkQuiet(); syncHealth(); } });
+    const quiet = setInterval(() => checkQuiet(), 5000);
+    return () => { sub.remove(); clearInterval(quiet); };
+  }, []);
+  useReminders();
+  if (!ready || !(fonts || failed)) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
+  const base = t.dark ? DarkTheme : DefaultTheme;
+  return (
+    <SafeAreaProvider>
+      <StatusBar style={t.dark ? 'light' : 'auto'} />
+      <NavigationContainer theme={{ ...base, colors: { ...base.colors, background: t.bg, card: t.bg } }} documentTitle={{ enabled: false }}>
+        <Stack.Navigator screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="Tabs" component={Tabs} />
+          <Stack.Screen name="Workout" component={Workout} options={{ animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="Done" component={Done} options={{ animation: 'fade' }} />
+          <Stack.Screen name="Exercise" component={ExerciseScreen} />
+          <Stack.Screen name="Edit" component={EditWorkout} />
+          <Stack.Screen name="New" component={NewWorkout} />
+          <Stack.Screen name="Create" component={CreateExercise} />
+          <Stack.Screen name="Prep" component={Prep} />
+          <Stack.Screen name="Mobility" component={MobilityScreen} />
+          <Stack.Screen name="Routine" component={RoutineScreen} />
+          <Stack.Screen name="Workouts" component={WorkoutList} />
+          <Stack.Screen name="Health" component={HealthScreen} />
+          <Stack.Screen name="Home" component={HomeGearScreen} />
+          <Stack.Screen name="Split" component={SplitScreen} />
+          <Stack.Screen name="Rack" component={Rack} />
+          <Stack.Screen name="Scan" component={Scan} options={{ animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="Month" component={MonthScreen} />
+          <Stack.Screen name="Photos" component={Photos} />
+          <Stack.Screen name="History" component={History} />
+          <Stack.Screen name="Add" component={Add} />
+          <Stack.Screen name="Log" component={Log} />
+        </Stack.Navigator>
+      </NavigationContainer>
+    </SafeAreaProvider>
+  );
+}
