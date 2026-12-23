@@ -13,13 +13,16 @@ import { LegalCover } from './Legal';
 
 const DEEP = '#0A3BC6';
 /** A loaded bar running off the right edge. */
-const Bar = ({ w }: { w: number }) => (
-  <Svg width={w} height={132} viewBox={`0 0 ${w} 190`} preserveAspectRatio="xMaxYMid meet" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-    <Rect x={0} y={89} width={w} height={12} fill={DEEP} />
-    <Rect x={w - 206} y={80} width={14} height={30} rx={3} fill="#FFFFFF" />
-    <Rect x={w - 188} y={0} width={40} height={190} rx={8} fill={PLATE.yellow} /><Rect x={w - 144} y={14} width={34} height={162} rx={8} fill={PLATE.red} /><Rect x={w - 106} y={36} width={28} height={118} rx={7} fill={PLATE.green} /><Rect x={w - 74} y={58} width={22} height={74} rx={6} fill="#FFFFFF" />
-  </Svg>
-);
+const Bar = ({ w }: { w: number }) => {
+  const h = 132, v = (w * 190) / h;
+  return (
+    <Svg width={w} height={h} viewBox={`0 0 ${v} 190`} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Rect x={0} y={89} width={v} height={12} fill={DEEP} />
+      <Rect x={v - 206} y={80} width={14} height={30} rx={3} fill="#FFFFFF" />
+      <Rect x={v - 188} y={0} width={40} height={190} rx={8} fill={PLATE.yellow} /><Rect x={v - 144} y={14} width={34} height={162} rx={8} fill={PLATE.red} /><Rect x={v - 106} y={36} width={28} height={118} rx={7} fill={PLATE.green} /><Rect x={v - 74} y={58} width={22} height={74} rx={6} fill="#FFFFFF" />
+    </Svg>
+  );
+};
 
 /** Shown before anything else until the terms are agreed to: on a new phone, after a restore, and when the terms change. */
 export function Welcome({ restored }: { restored: boolean }) {

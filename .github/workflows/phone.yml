@@ -19,10 +19,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - run: npm ci
       - run: npm run check && npm test
-      - run: npx expo prebuild --platform android --no-install
+      - uses: actions/cache@v4
+        id: apk
+        with: { path: app-test.apk, key: "apk-${{ hashFiles('src/**', 'modules/**', 'plugins/**', 'assets/**', 'App.tsx', 'app.json', 'package-lock.json') }}" }
+      - if: steps.apk.outputs.cache-hit != 'true'
+        run: npx expo prebuild --platform android --no-install
       - name: Build
+        if: steps.apk.outputs.cache-hit != 'true'
         working-directory: android
-        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64 && cp app/build/outputs/apk/release/app-release.apk ../app-test.apk
       - name: Get the test tool
         run: curl -fsSL https://get.maestro.mobile.dev | bash
       - name: Let the emulator run fast
@@ -35,6 +40,8 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
+          cores: 4
+          ram-size: 6144M
           disable-animations: true
           script: bash tools/phone/run.sh
       # Screenshots and logs go to their own branch, which is overwritten every time.

@@ -1,13 +1,15 @@
 #!/bin/bash
 # Runs the real app on an emulated phone: file restore, logging, Google-style backup, deleting the app and getting everything back.
 set -u
-PKG=com.monkage.topset; APK=android/app/build/outputs/apk/release/app-release.apk; OUT=$PWD/phone-out; mkdir -p "$OUT"; FAIL=0
+PKG=com.monkage.topset; APK=app-test.apk; OUT=$PWD/phone-out; mkdir -p "$OUT"; FAIL=0
 export MAESTRO_CLI_NO_ANALYTICS=1 PATH="$PATH:$HOME/.maestro/bin"
 ok() { if [ "$1" = 0 ]; then echo "PASS  $2" | tee -a "$OUT/result.txt"; else echo "FAIL  $2" | tee -a "$OUT/result.txt"; FAIL=1; fi; }
-flow() { local f=$1 name=$2; shift 2; (cd "$OUT" && timeout 300 maestro test "$@" "$ROOT/tools/phone/$f") > "$OUT/$f.log" 2>&1; local r=$?; [ $r = 0 ] || { tail -25 "$OUT/$f.log"; adb exec-out screencap -p > "$OUT/failed-$f.png"; }; ok $r "$name"; }
+flow() { local f=$1 name=$2; shift 2; (cd "$OUT" && timeout 300 maestro test "$@" "$ROOT/tools/phone/$f") > "$OUT/$f.log" 2>&1; local r=$?; [ $r = 0 ] || { tail -25 "$OUT/$f.log"; adb exec-out screencap -p > "$OUT/failed-$f.png"; }; adb logcat -d | grep -E 'ReactNativeJS|AndroidRuntime|topset|Topset' | tail -150 > "$OUT/$f.logcat.txt"; ok $r "$name"; }
 ROOT=$PWD
 encrypted() { adb shell settings put secure backup_local_transport_parameters "'is_encrypted=$1'"; }
-adb logcat -c
+adb logcat -G 16M; adb logcat -c
+adb shell settings put global hide_error_dialogs 1
+sleep 20
 npx tsx tools/phone/seed.ts /tmp/topset-test.json && adb push /tmp/topset-test.json /sdcard/Download/topset-test.json
 adb shell content call --method scan_volume --uri content://media --arg external_primary >/dev/null 2>&1
 adb shell bmgr enable true; adb shell settings put secure backup_auto_restore 1
