@@ -12,5 +12,5 @@ jobs:
       - run: node server/live.mjs
       - if: always()
         run: |
-          P=$(curl -fsSL https://monkage.github.io/topset/); echo "$P" | grep -o "For people aged [0-9]* and over" ; echo "$P" | grep -o "Ages 16 and up"
-          A=$(curl -fsSL https://monkage.github.io/topset/app/ | grep -o '/topset/app/_expo[^"]*\.js' | head -1); echo "$A"; curl -fsSL "https://monkage.github.io$A" > a.js; for w in "Do you want to show these too?" "1.13.1" "13 or older" "or older, and I agree"; do echo "$w: $(grep -cF "$w" a.js)"; done
+          P=$(curl -fsSL https://monkage.github.io/topset/); echo "$P" | grep -o "For people aged [0-9]* and over" ; echo "$P" | grep -oE "Ages 16 and up|SOURCES.md"
+          A=$(curl -fsSL https://monkage.github.io/topset/app/ | grep -o '/topset/app/_expo[^"]*\.js' | head -1); echo "$A"; curl -fsSL "https://monkage.github.io$A" > a.js; for w in "Do you want to show these too?" "1.13.1" "1.14.0" "From your training" "Training tips" "Tell me when someone fights me"; do echo "$w: $(grep -cF "$w" a.js)"; done
