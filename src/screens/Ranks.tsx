@@ -30,9 +30,9 @@ const SHADE = 'rgba(0,0,0,0.16)';
 export function RankRow() {
   const nav = useNavigation<Nav>(), k = useRank(), c = lookOf(k.step), step = k.step ?? 0;
   return (
-    <Tap label={k.step === null ? `No rank yet. ${START}` : `${rankName(k.step)}. ${nextLine(k)}`} onPress={() => nav.navigate('Ranks')} style={{ backgroundColor: c.bg, borderRadius: 24, height: 148, overflow: 'hidden', paddingLeft: 124, paddingRight: 16, justifyContent: 'center', alignItems: 'stretch' }}>
+    <Tap label={k.step === null ? `No rank yet. ${START}` : `${rankName(k.step)}. ${nextLine(k)}`} onPress={() => nav.navigate('Ranks')} style={{ backgroundColor: c.bg, borderRadius: 24, height: 148, overflow: 'hidden', paddingLeft: 130, paddingRight: 16, justifyContent: 'center', alignItems: 'stretch' }}>
       <Rays step={k.step} at={0.6} />
-      <View style={{ position: 'absolute', left: 0, bottom: 2, opacity: k.step === null ? 0.55 : 1 }}><Form step={step} size={122} /></View>
+      <View style={{ position: 'absolute', left: 2, bottom: 2, opacity: k.step === null ? 0.55 : 1 }}><Form step={step} size={122} /></View>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}><T w="x" size={k.step !== null && rankName(k.step).length > 12 ? 30 : 38} c={c.ink} style={{ flex: 1 }}>{k.step === null ? 'No rank yet' : rankName(k.step)}</T>{k.step !== null && <Badge step={k.step} size={58} />}</View>
       {k.step !== null && <View style={{ marginVertical: 7 }}><Bar value={k.share} h={10} color={c.bar} bg={SHADE} /></View>}
       <T size={15} w="s" c={c.ink}>{k.proving ? 'One more like that to move up' : nextLine(k)}</T>

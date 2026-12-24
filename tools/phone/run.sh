@@ -41,9 +41,10 @@ flow 3-backup-page.yaml "the app knows it was backed up" -e STEP=2 -e EXPECT='Ba
 adb uninstall $PKG; adb install "$APK"; sleep 5
 flow 4-welcome-back.yaml "after deleting and reinstalling, everything is back"
 # With animations on, as on a real phone.
-adb shell settings put global animator_duration_scale 1; adb shell dumpsys gfxinfo $PKG reset >/dev/null
+for k in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $k 1; done; adb shell dumpsys gfxinfo $PKG reset >/dev/null
 flow 4b-ranks.yaml "ranks, the ladder and the rank-up moment work with animations on"
 flow 4c-crew.yaml "the mascots show up and change mood"
+adb shell screenrecord --time-limit 5 --size 540x1200 /sdcard/moving.mp4; adb pull /sdcard/moving.mp4 "$OUT/moving.mp4" >/dev/null 2>&1
 # Friends and shared splits, against the real server code running on this machine.
 (npm i --no-save @electric-sql/pglite >/dev/null 2>&1; nohup node server/local.mjs > "$OUT/server.txt" 2>&1 &); for i in $(seq 40); do sleep 2; curl -fsS -X POST http://127.0.0.1:5544/rest/v1/rpc/ping -d '{}' >/dev/null 2>&1 && break; done
 read -r CODE SPLIT < <(node tools/phone/friend.mjs); echo "group $CODE split $SPLIT"; adb reverse tcp:5544 tcp:5544
@@ -63,7 +64,7 @@ adb shell cmd statusbar expand-notifications; sleep 2; flow 4g-alert-tap.yaml "t
 adb logcat -d | grep -E "BackgroundTask|WM-Worker|WM-SystemJob|TaskService" | tail -40 | cut -c1-220 > "$OUT/alert-job.txt"; adb shell cmd statusbar collapse; adb shell input keyevent KEYCODE_HOME; sleep 1
 flow 4e-code.yaml "a split comes over by code" -e SPLIT="$SPLIT"
 adb shell dumpsys gfxinfo $PKG | grep -E 'Total frames|Janky|percentile' > "$OUT/frames.txt"; adb shell dumpsys meminfo $PKG | grep -E 'TOTAL|Graphics' >> "$OUT/frames.txt"
-adb shell settings put global animator_duration_scale 0
+for k in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $k 0; done
 adb shell bmgr wipe com.android.localtransport/.LocalTransport $PKG
 encrypted false; adb shell bmgr backupnow $PKG | tee "$OUT/backup-plain.txt"
 adb uninstall $PKG; adb install "$APK"; sleep 5

@@ -38,7 +38,7 @@ export function Welcome({ restored }: { restored: boolean }) {
       <ScrollView contentContainerStyle={{ flexGrow: 1, paddingTop: i.top + 18, paddingBottom: i.bottom + 18, width: '100%', maxWidth: 600, alignSelf: 'center' }}>
         <Bar w={w} />
         <View style={{ paddingHorizontal: 22, marginTop: 14, flexGrow: 1 }}>
-          <View style={{ position: 'absolute', right: 20, top: -Math.min(68, w * 0.16) }}><Crew always who="bumper" mood={back ? 'happy' : 'hello'} color="yellow" on="dark" size={Math.min(168, w * 0.4)} /></View>
+          <View style={{ position: 'absolute', right: 20, top: -Math.min(62, w * 0.145) }}><Crew always who="bumper" mood={back ? 'happy' : 'hello'} color="yellow" on="dark" size={Math.min(156, w * 0.365)} /></View>
           <T w="x" size={back ? 62 : 84} c="#FFFFFF" accessibilityRole="header">{back ? 'Welcome back' : again ? 'New terms' : mine ? 'One new step' : 'Topset'}</T>
           {(back || mine) && <T w="b" size={18} c="#FFFFFF" style={{ marginBottom: 6 }}>{back ? `Your ${n} ${n === 1 ? 'workout is' : 'workouts are'} here again.` : 'Your workouts are safe. Please read this once, then carry on.'}</T>}
           <Point icon="home" h="It stays with you" p="No ads and no tracking. Everything is on your phone. Nothing goes online unless you decide to train with friends." />
