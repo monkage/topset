@@ -40,6 +40,12 @@ encrypted true; adb shell bmgr backupnow $PKG | tee "$OUT/backup.txt"; grep -q "
 flow 3-backup-page.yaml "the app knows it was backed up" -e STEP=2 -e EXPECT='Backed up'
 adb uninstall $PKG; adb install "$APK"; sleep 5
 flow 4-welcome-back.yaml "after deleting and reinstalling, everything is back"
+# With animations on, as on a real phone.
+adb shell settings put global animator_duration_scale 1; adb shell dumpsys gfxinfo $PKG reset >/dev/null
+flow 4b-ranks.yaml "ranks, the ladder and the rank-up moment work with animations on"
+flow 4c-crew.yaml "the mascots show up and change mood"
+adb shell dumpsys gfxinfo $PKG | grep -E 'Total frames|Janky|percentile' > "$OUT/frames.txt"; adb shell dumpsys meminfo $PKG | grep -E 'TOTAL|Graphics' >> "$OUT/frames.txt"
+adb shell settings put global animator_duration_scale 0
 adb shell bmgr wipe com.android.localtransport/.LocalTransport $PKG
 encrypted false; adb shell bmgr backupnow $PKG | tee "$OUT/backup-plain.txt"
 adb uninstall $PKG; adb install "$APK"; sleep 5

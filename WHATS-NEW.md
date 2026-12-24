@@ -1,4 +1,5 @@
-- A few quick questions now build a plan around you
-- Your goal, experience, time and gear set your split, reps and first weights
-- Tell it how much you walk, and food targets are closer from day one
-- Already using it? Find Make a plan for you in Settings
+- Ranks: climb from Iron to Legend, eight tiers with five levels each
+- Every main lift has its own rank, and the app shows what gets you to the next one
+- Meet Bumper, Atlas and Bell, the new crew. You can turn them off in Settings
+- New bests, rank-ups and hard days now get a proper moment
+- 17 new medals to earn, and a new icon

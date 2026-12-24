@@ -10,6 +10,7 @@ import { cheer } from '../lib/haptic';
 import type { Nav, Routes } from '../nav';
 import { logMob, prepDone, set, tickPrep, useApp } from '../store';
 import { FIELD, MOB, useTheme } from '../theme';
+import { Crew } from '../crew/Crew';
 import { MoveFigure } from '../Figure';
 import { Bar, Btn, Icon, Sheet, T, Tap, Thumb, clock, useNow } from '../ui';
 import { useRoutines } from './Mobility';
@@ -41,7 +42,7 @@ export function Prep() {
         <View style={{ backgroundColor: f.bg, paddingBottom: 10 }}>
           {warm && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 20, paddingTop: 6 }}>{STYLES.map((v) => { const on = v === style; return <Tap key={v} role="radio" on={on} label={`${WARM[v].name}. ${WARM[v].hint}`} onPress={() => swap(v)} style={{ paddingHorizontal: 16, borderRadius: 22, backgroundColor: on ? f.btn : f.body }}><T w="s" size={16} c={on ? f.btnInk : f.ink}>{WARM[v].name}</T></Tap>; })}</ScrollView>}
           {warm && <T size={15} c={f.ink} style={{ paddingHorizontal: 20, marginTop: 8 }}>{WARM[style].hint}</T>}
-          {ids.length > 0 && <Tap label={play ? 'Pause the animation' : 'Play the animation'} onPress={() => setPlay(!play)} style={{ alignItems: 'center', paddingTop: 6 }}><MoveFigure key={m.id} id={m.id} size={Math.max(170, Math.min(250, win.height * 0.3))} ink={f.ink} bg={f.bg} soft={f.body} play={play} /></Tap>}
+          {all ? <View style={{ alignItems: 'center', paddingTop: 6 }}><Crew who="bell" mood={warm ? 'jack' : 'breathe'} on={f.ink === '#FFFFFF' ? 'dark' : 'light'} size={190} /><T w="x" size={44} c={f.ink}>{warm ? 'Warm and ready' : 'Nicely done'}</T><T size={16} c={f.ink} style={{ marginBottom: 8 }}>{warm ? 'Go get your first set.' : 'A few minutes well spent.'}</T></View> : ids.length > 0 && <Tap label={play ? 'Pause the animation' : 'Play the animation'} onPress={() => setPlay(!play)} style={{ alignItems: 'center', paddingTop: 6 }}><MoveFigure key={m.id} id={m.id} size={Math.max(170, Math.min(250, win.height * 0.3))} ink={f.ink} bg={f.bg} soft={f.body} play={play} /></Tap>}
         </View>
         <View style={{ paddingHorizontal: 20, paddingTop: 16, width: '100%', maxWidth: 600, alignSelf: 'center' }}>
           {warm && style === 'sets' && <LightSets slots={wk?.slots ?? []} place={place} />}

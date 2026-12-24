@@ -3,7 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { medals, type Medal, type MedalSet } from '../engine';
-import { PlateMedal, SpinMedal, TONE } from '../Medal';
+import { PlateMedal, SpinMedal, TONE, barOf } from '../Medal';
 import type { Nav } from '../nav';
 import { useApp } from '../store';
 import { FIELD, useTheme } from '../theme';
@@ -19,7 +19,7 @@ export function MedalSheet({ m, onClose }: { m: Medal | null; onClose: () => voi
       {m.at ? <SpinMedal m={m} size={240} /> : <View style={{ alignItems: 'center' }}><PlateMedal m={m} size={200} /></View>}
       <T w="x" size={46} center style={{ marginTop: 10 }}>{m.name}</T><T size={17} center c={t.sub}>{m.how}</T>
       {m.at ? <T w="b" size={17} center style={{ marginTop: 10 }}>Earned {new Date(m.at).toLocaleDateString('en-CA', { month: 'long', day: 'numeric', year: 'numeric' })}</T>
-        : <View style={{ marginTop: 18 }}><Bar value={m.got / m.need} h={14} color={TONE[m.set].mid} bg={t.panel} /><T w="b" center style={{ marginTop: 8 }}>{n0(m.got)} of {n0(m.need)}</T></View>}
+        : <View style={{ marginTop: 18 }}><Bar value={m.got / m.need} h={14} color={barOf(m.set)} bg={t.panel} /><T w="b" center style={{ marginTop: 8 }}>{n0(m.got)} of {n0(m.need)}</T></View>}
     </View>}</Sheet>
   );
 }
@@ -33,7 +33,7 @@ export function Rack() {
       <ScrollView {...top.scroll} contentContainerStyle={{ paddingBottom: ins.bottom + 40 }}>
         <View style={{ backgroundColor: f.bg, paddingBottom: 24 }}><View style={{ paddingHorizontal: 20, width: '100%', maxWidth: 600, alignSelf: 'center' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}><View style={{ flex: 1 }}><T w="x" size={64} c={f.ink} accessibilityRole="header">The rack</T><T size={17} c={f.ink}>{got} of {list.length} plates earned</T></View>{next && <Tap label={`Next up, ${next.name}`} onPress={() => setOpen(next)} style={{ alignItems: 'center' }}><PlateMedal m={{ ...next, at: 1 }} size={96} /><T w="s" size={14} c={f.ink} style={{ marginTop: 4 }}>Next up</T></Tap>}</View>
-          {next && <View style={{ marginTop: 16 }}><Bar value={next.got / next.need} h={12} color={TONE[next.set].mid} bg={f.body} /><T size={15} c={f.ink} style={{ marginTop: 6 }}>{next.how}. {n0(next.need - next.got)} to go.</T></View>}
+          {next && <View style={{ marginTop: 16 }}><Bar value={next.got / next.need} h={12} color={barOf(next.set)} bg={f.body} /><T size={15} c={f.ink} style={{ marginTop: 6 }}>{next.how}. {n0(next.need - next.got)}{/ lb/.test(next.how) ? ' lb' : ''} to go.</T></View>}
         </View></View>
         <View style={{ width: '100%', maxWidth: 600, alignSelf: 'center' }}>
           {sets.map((k) => (

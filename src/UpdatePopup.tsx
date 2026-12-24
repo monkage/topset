@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AppState, Linking, Modal, ScrollView, StyleSheet, View } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
 import app from '../app.json';
+import { Crew } from './crew/Crew';
 import { canUpdate, install, latest } from './lib/update';
 import { flush, get, set, useApp } from './store';
 import { PLATE } from './theme';
@@ -38,10 +38,10 @@ export function UpdatePopup() {
     <Modal visible={!!r && !busy} transparent animationType="fade" onRequestClose={loading ? undefined : later} statusBarTranslucent navigationBarTranslucent>
       <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 22 }]}>
         {r && <Pop by="up" style={{ backgroundColor: PLATE.blue, borderRadius: 28, overflow: 'hidden', width: '100%', maxWidth: 420, maxHeight: '86%', alignSelf: 'center' }} accessibilityViewIsModal>
-          <View style={{ position: 'absolute', right: -58, top: -58 }} pointerEvents="none"><Svg width={210} height={210} viewBox="0 0 210 210"><Circle cx={105} cy={105} r={102} fill="#0A3BC6" /><Circle cx={105} cy={105} r={76} fill="none" stroke={PLATE.blue} strokeWidth={5} /><Circle cx={105} cy={105} r={24} fill={PLATE.yellow} /><Path d="M105 114V96M97 103l8-8 8 8" stroke="#101114" strokeWidth={4.5} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg></View>
+          <View style={{ position: 'absolute', right: 6, top: 6 }} pointerEvents="none"><Crew always who="bumper" mood={loading ? 'grit' : 'hello'} color="yellow" on="dark" size={142} /></View>
           <ScrollView contentContainerStyle={{ padding: 24, paddingBottom: 12 }}>
             <T w="b" size={16} c="#FFFFFF">Update available</T>
-            <T w="x" size={58} c="#FFFFFF" accessibilityRole="header" style={{ marginBottom: 14, maxWidth: 220 }}>Topset {r.version}</T>
+            <T w="x" size={58} c="#FFFFFF" accessibilityRole="header" style={{ marginBottom: 14, maxWidth: 200 }}>Topset {r.version}</T>
             {(r.notes.length ? r.notes : ['Fixes and improvements']).map((n) => <View key={n} style={{ flexDirection: 'row', gap: 10, paddingVertical: 5 }}><Icon name="check" size={20} c={PLATE.yellow} w={3.2} /><T size={17} c="#FFFFFF" style={{ flex: 1 }}>{n}</T></View>)}
             <T size={15} c="#FFFFFF" style={{ marginTop: 12 }}>{err ? 'The download did not finish. Check your connection and try again, or get it from the website.' : `Your workouts stay. About ${r.mb} MB.`}</T>
           </ScrollView>

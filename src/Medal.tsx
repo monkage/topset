@@ -8,17 +8,20 @@ import { F, useTheme } from './theme';
 type Tone = { lite: string; mid: string; deep: string; ink: string };
 /** Each set is cast in its own plate colour; the last one in polished steel. */
 export const TONE: Record<MedalSet, Tone> = {
+  Clubs: { lite: '#7A808C', mid: '#2B2E35', deep: '#0B0C0E', ink: '#FFC400' },
   'Showing up': { lite: '#5E8BFF', mid: '#0B49F5', deep: '#062C9C', ink: '#FFFFFF' }, Streaks: { lite: '#FFE27A', mid: '#FFC400', deep: '#C08A00', ink: '#2B2000' },
   'Weight moved': { lite: '#FF7D76', mid: '#DB2A24', deep: '#8A110D', ink: '#FFFFFF' }, 'Getting stronger': { lite: '#4FCB8A', mid: '#0B8A49', deep: '#05512A', ink: '#FFFFFF' },
   Exploring: { lite: '#F4F6F9', mid: '#AEB4BF', deep: '#6B717D', ink: '#1D1F24' },
 };
+/** The colour of its progress bar. Black would not show. */
+export const barOf = (s: MedalSet) => (s === 'Clubs' ? '#E0A800' : TONE[s].mid);
 const arc = (r: number, a: number, b: number) => { const p = (d: number) => `${(Math.cos((d * Math.PI) / 180) * r).toFixed(2)} ${(Math.sin((d * Math.PI) / 180) * r).toFixed(2)}`; return `M${p(a)}A${r} ${r} 0 ${b - a > 180 ? 1 : 0} 1 ${p(b)}`; };
 /** A cast weight plate: rim, groove, grip slots, raised numbers and a steel hub. Locked ones are bare iron with a progress ring. */
 export function PlateMedal({ m, size }: { m: Medal; size: number }) {
   const t = useTheme(), on = !!m.at, c = TONE[m.set], id = `${m.id}${useId()}`.replace(/\W/g, ''), fs = m.face.length > 3 ? 17 : m.face.length > 2 ? 21 : 26, share = m.got / m.need, len = 2 * Math.PI * 47;
   if (!on) return (
     <Svg width={size} height={size} viewBox="-52 -54 104 108" accessibilityLabel={`${m.name}, not earned yet`}>
-      <Circle r={47} cx={0} cy={0} fill={t.panel} stroke={t.line} strokeWidth={5} />{share > 0 && <Circle r={47} cx={0} cy={0} fill="none" stroke={c.mid} strokeWidth={5} strokeLinecap="round" strokeDasharray={[share * len, len]} transform="rotate(-90)" />}
+      <Circle r={47} cx={0} cy={0} fill={t.panel} stroke={t.line} strokeWidth={5} />{share > 0 && <Circle r={47} cx={0} cy={0} fill="none" stroke={barOf(m.set)} strokeWidth={5} strokeLinecap="round" strokeDasharray={[share * len, len]} transform="rotate(-90)" />}
       <Circle r={35} cx={0} cy={0} fill="none" stroke={t.line} strokeWidth={1.5} />
       <SvgT x={0} y={-15} textAnchor="middle" fontFamily={F.x} fontSize={fs} fill={t.sub}>{m.face}</SvgT><G transform="rotate(180)"><SvgT x={0} y={-15} textAnchor="middle" fontFamily={F.x} fontSize={fs} fill={t.sub}>{m.face}</SvgT></G>
       <Circle r={8} cx={0} cy={0} fill={t.bg} stroke={t.line} strokeWidth={2} />

@@ -1,0 +1,30 @@
+appId: com.monkage.topset
+---
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: 'Progress', timeout: 60000 }
+- repeat:
+    times: 4
+    while: { notVisible: 'Your rank' }
+    commands:
+      - tapOn: 'Progress'
+      - extendedWaitUntil: { visible: '(Your total|Medals)', timeout: 9000 }
+- takeScreenshot: 091-progress-moving
+- tapOn: 'All ranks'
+- extendedWaitUntil: { visible: '.*(of the way to|hit the mark for).*', timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 2000 }
+- takeScreenshot: 092-ranks
+- scrollUntilVisible: { element: 'Crown V,.*', timeout: 60000, speed: 60 }
+- takeScreenshot: 093-ladder
+- tapOn: 'Crown V,.*'
+- extendedWaitUntil: { visible: 'Before', timeout: 10000 }
+- takeScreenshot: 094-crown
+- tapOn: 'After'
+- takeScreenshot: 095-legend
+- pressKey: back
+- scrollUntilVisible: { element: '.*Play it again.*', timeout: 60000, speed: 60 }
+- tapOn: { text: '.*Play it again.*', index: 0 }
+- takeScreenshot: 096-rank-up
+- extendedWaitUntil: { visible: 'Keep climbing', timeout: 15000 }
+- takeScreenshot: 097-rank-up-open
+- tapOn: 'Keep climbing'
+- tapOn: 'Go to Today'

@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { BY_ID } from '../data/exercises';
 import { goalState, historyOf, perHand, stepOf, type Goal } from '../engine';
 import { set, useApp } from '../store';
+import { Crew } from '../crew/Crew';
 import { PLATE, useTheme } from '../theme';
 import { Bar, Btn, Sheet, Stepper, T, Tap, Thumb } from '../ui';
 
@@ -15,7 +16,7 @@ export function GoalCard({ g, pic, onPress }: { g: Goal; pic?: boolean; onPress:
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         {pic && <Thumb id={g.ex} size={64} bg="transparent" c={q.done ? '#FFFFFF' : t.ink} />}
         <View style={{ flex: 1 }}>{pic && <T w="b" size={16} c={q.done ? '#FFFFFF' : t.ink}>{x.name}</T>}<T w="x" size={38} c={q.done ? '#FFFFFF' : t.ink}>{g.lb} lb{perHand(x) ? ' each' : ''} × {g.reps}</T></View>
-        <T w="x" size={32} c={q.done ? '#FFFFFF' : t.ink}>{Math.round(q.pct * 100)}%</T>
+        {q.done ? <Crew who="atlas" mood="flag" on="dark" size={86} style={{ marginVertical: -8 }} /> : <T w="x" size={32} c={t.ink}>{Math.round(q.pct * 100)}%</T>}
       </View>
       <View style={{ marginTop: 10 }}><Bar value={q.pct} h={14} color={q.done ? '#FFFFFF' : t.dark ? '#7FA0FF' : PLATE.blue} bg={q.done ? '#0A6B39' : t.line} /></View>
       <T w={q.eta || q.done ? 'b' : 'r'} size={15} c={q.done ? '#FFFFFF' : q.eta ? t.ink : t.sub} style={{ marginTop: 8 }}>{q.eta ? `At this pace, around ${when(q.eta)}.` : q.why}</T>

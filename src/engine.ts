@@ -349,19 +349,24 @@ export function monthOf(sessions: Session[], from: number, to: number): Month {
   return out;
 }
 
-export type MedalSet = 'Showing up' | 'Streaks' | 'Weight moved' | 'Getting stronger' | 'Exploring';
+export type MedalSet = 'Clubs' | 'Showing up' | 'Streaks' | 'Weight moved' | 'Getting stronger' | 'Exploring';
 export interface Medal { id: string; set: MedalSet; face: string; name: string; how: string; got: number; need: number; /** when it was earned */ at?: number }
-const MEDALS: [MedalSet, 'n' | 'weeks' | 'lb' | 'bests' | 'kinds', number, string, string, string][] = [
+/** The famous milestones: at least this much, for five good reps. */
+const CLUB: Record<string, string[]> = { bench: ['bb-bench', 'smith-bench'], squat: ['back-squat', 'smith-squat'], hinge: ['bb-rdl'], bells: ['db-bench', 'incline-db', 'floor-press'], press: ['leg-press'], pull: ['pull-up', 'chin-up'], push: ['push-up', 'decline-pushup'] };
+const MEDALS: [MedalSet, 'n' | 'weeks' | 'lb' | 'bests' | 'kinds' | keyof typeof CLUB, number, string, string, string][] = [
   ['Showing up', 'n', 1, '1', 'First one', 'Finish a workout'], ['Showing up', 'n', 10, '10', 'Ten down', 'Finish 10 workouts'], ['Showing up', 'n', 25, '25', 'Regular', 'Finish 25 workouts'],
-  ['Showing up', 'n', 50, '50', 'Fifty club', 'Finish 50 workouts'], ['Showing up', 'n', 100, '100', 'Hundred', 'Finish 100 workouts'], ['Showing up', 'n', 200, '200', 'Part of the furniture', 'Finish 200 workouts'],
-  ['Streaks', 'weeks', 2, '2', 'Back to back', '2 full weeks in a row'], ['Streaks', 'weeks', 4, '4', 'Full month', '4 full weeks in a row'], ['Streaks', 'weeks', 8, '8', 'Locked in', '8 full weeks in a row'], ['Streaks', 'weeks', 26, '26', 'Half a year', '26 full weeks in a row'],
-  ['Weight moved', 'lb', 50000, '50K', 'Loaded truck', 'Lift 50,000 lb in total'], ['Weight moved', 'lb', 250000, '250K', 'Freight train', 'Lift 250,000 lb in total'], ['Weight moved', 'lb', 900000, '900K', 'Jumbo jet', 'Lift 900,000 lb in total'], ['Weight moved', 'lb', 2500000, '2.5M', 'Moon rocket', 'Lift 2,500,000 lb in total'],
-  ['Getting stronger', 'bests', 5, '5', 'On the up', 'Beat your best 5 times'], ['Getting stronger', 'bests', 25, '25', 'No ceiling', 'Beat your best 25 times'], ['Getting stronger', 'bests', 100, '100', 'Different animal', 'Beat your best 100 times'],
+  ['Showing up', 'n', 50, '50', 'Fifty club', 'Finish 50 workouts'], ['Showing up', 'n', 100, '100', 'Hundred', 'Finish 100 workouts'], ['Showing up', 'n', 200, '200', 'Part of the furniture', 'Finish 200 workouts'], ['Showing up', 'n', 350, '350', 'Has their own locker', 'Finish 350 workouts'], ['Showing up', 'n', 500, '500', 'Five hundred', 'Finish 500 workouts'],
+  ['Streaks', 'weeks', 2, '2', 'Back to back', '2 full weeks in a row'], ['Streaks', 'weeks', 4, '4', 'Full month', '4 full weeks in a row'], ['Streaks', 'weeks', 8, '8', 'Locked in', '8 full weeks in a row'], ['Streaks', 'weeks', 16, '16', 'Four months', '16 full weeks in a row'], ['Streaks', 'weeks', 26, '26', 'Half a year', '26 full weeks in a row'], ['Streaks', 'weeks', 52, '52', 'The whole year', '52 full weeks in a row'],
+  ['Weight moved', 'lb', 50000, '50K', 'Loaded truck', 'Lift 50,000 lb in total'], ['Weight moved', 'lb', 250000, '250K', 'Freight train', 'Lift 250,000 lb in total'], ['Weight moved', 'lb', 900000, '900K', 'Jumbo jet', 'Lift 900,000 lb in total'], ['Weight moved', 'lb', 2500000, '2.5M', 'Moon rocket', 'Lift 2,500,000 lb in total'], ['Weight moved', 'lb', 5000000, '5M', 'Moved a mountain', 'Lift 5,000,000 lb in total'],
+  ['Getting stronger', 'bests', 5, '5', 'On the up', 'Beat your best 5 times'], ['Getting stronger', 'bests', 25, '25', 'No ceiling', 'Beat your best 25 times'], ['Getting stronger', 'bests', 100, '100', 'Different animal', 'Beat your best 100 times'], ['Getting stronger', 'bests', 250, '250', 'Built different', 'Beat your best 250 times'],
+  ['Clubs', 'bells', 50, '50s', 'The fifties', 'Press 50 lb dumbbells for 5'], ['Clubs', 'bells', 75, '75s', 'End of the rack', 'Press 75 lb dumbbells for 5'], ['Clubs', 'bench', 135, '135', 'One plate', 'Bench 135 lb for 5'], ['Clubs', 'bench', 225, '225', 'Two plates', 'Bench 225 lb for 5'],
+  ['Clubs', 'squat', 135, '135', 'Squat one plate', 'Squat 135 lb for 5'], ['Clubs', 'squat', 225, '225', 'Squat two plates', 'Squat 225 lb for 5'], ['Clubs', 'squat', 315, '315', 'Squat three plates', 'Squat 315 lb for 5'], ['Clubs', 'hinge', 225, '225', 'Off the floor', 'Romanian deadlift 225 lb for 5'],
+  ['Clubs', 'press', 360, '360', 'Four a side', 'Leg press 360 lb for 5'], ['Clubs', 'pull', 10, '10', 'Chin over the bar', 'Do 10 pull-ups in a row'], ['Clubs', 'push', 50, '50', 'Floor is lava', 'Do 50 push-ups in a row'],
   ['Exploring', 'kinds', 10, '10', 'Curious', 'Try 10 exercises'], ['Exploring', 'kinds', 20, '20', 'Explorer', 'Try 20 exercises'], ['Exploring', 'kinds', 40, '40', 'Seen it all', 'Try 40 exercises'],
 ];
 /** Walks the history once and notes the moment each medal was earned. */
 export function medals(sessions: Session[], goal: number): Medal[] {
-  const now = { n: 0, weeks: 0, lb: 0, bests: 0, kinds: 0 }, top = new Map<string, number>(), seen = new Set<string>(), at = new Map<number, number>();
+  const now: Record<string, number> = { n: 0, weeks: 0, lb: 0, bests: 0, kinds: 0, ...Object.fromEntries(Object.keys(CLUB).map((k) => [k, 0])) }, top = new Map<string, number>(), seen = new Set<string>(), at = new Map<number, number>();
   let week = 0, inWeek = 0, run = 0;
   for (const s of [...sessions].sort((a, b) => a.start - b.start)) {
     const w = startOfWeek(s.start);
@@ -371,6 +376,7 @@ export function medals(sessions: Session[], goal: number): Medal[] {
     for (const i of s.items) {
       const x = BY_ID[i.ex]; if (!x || !i.sets.length) continue; seen.add(i.ex);
       i.sets.forEach((q) => { now.lb += q.w * q.r * (perHand(x) ? 2 : 1); });
+      for (const k in CLUB) if (CLUB[k].includes(i.ex)) i.sets.forEach((q) => { now[k] = Math.max(now[k], k === 'pull' || k === 'push' ? q.r : q.r >= 5 ? q.w : 0); });
       const best = Math.max(0, ...i.sets.filter((q) => q.w > 0).map(oneRepMax)), old = top.get(i.ex);
       if (best && old && best > old * 1.002) now.bests++;
       if (best > (old ?? 0)) top.set(i.ex, best);
