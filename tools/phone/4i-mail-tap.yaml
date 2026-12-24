@@ -1,0 +1,8 @@
+appId: com.monkage.topset
+---
+- extendedWaitUntil: { visible: '.*Someone sent feedback.*', timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 2000 }
+- takeScreenshot: 134-mail
+- tapOn: '.*Someone sent feedback.*'
+- extendedWaitUntil: { visible: 'Make the couch bigger', timeout: 60000 }
+- takeScreenshot: 135-mail-opened

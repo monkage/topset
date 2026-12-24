@@ -1,6 +1,3 @@
-- The crew is redrawn. Bumper and Bell are back in sunglasses, and Hundo the dumbbell joins them
-- Every mood has a new, much livelier move. Tap them and they go again
-- All 40 ranks are redrawn, from asleep on the couch to splitting the moon
-- Greek Statue is now Final Boss
-- Your rank, your friends' ranks, rank-ups and fights all move in full
-- New badges to match
+- Send feedback from Settings. It is anonymous and goes straight to the person who makes Topset
+- Certified Chad is now purple and gold
+- The privacy policy says what feedback sends, so you will be asked to agree once more

@@ -4,7 +4,7 @@ import * as Tasks from 'expo-task-manager';
 
 export interface Told { title: string; body: string }
 export type Leave = 'yes' | 'no' | 'ask';
-const JOB = 'topset-fights', ID = 'fight';
+const JOB = 'topset-fights', ID = 'fight', MAIL = 'mail';
 /** Whether this device can look for fights while the app is closed. */
 export const canAlert = true;
 /** Has to run as soon as the app's code loads, because Android starts that code without opening the app. */
@@ -20,10 +20,16 @@ export async function say(q: Told): Promise<boolean> {
   if ((await leave()) !== 'yes') return false;
   await channel(); await Notifications.scheduleNotificationAsync({ identifier: ID, content: { ...q, data: { to: 'Friends' } }, trigger: { channelId: 'fights' } }); return true;
 }
+/** For whoever gets the feedback. */
+export async function sayMail(n: number): Promise<boolean> {
+  if ((await leave()) !== 'yes') return false;
+  await Notifications.setNotificationChannelAsync(MAIL, { name: 'Feedback', importance: Notifications.AndroidImportance.DEFAULT }); await Notifications.scheduleNotificationAsync({ identifier: MAIL, content: { title: n === 1 ? 'Someone sent feedback' : `${n} new messages of feedback`, body: 'Tap to read it.' }, trigger: { channelId: MAIL } }); return true;
+}
+export const hushMail = () => Notifications.dismissNotificationAsync(MAIL).catch(() => {});
 export const hush = () => Notifications.dismissNotificationAsync(ID).catch(() => {});
-/** Calls back when a fight alert was tapped, also when that tap opened the app. */
-export function onTap(go: () => void): () => void {
-  const is = (r: Notifications.NotificationResponse | null | undefined) => r?.notification.request.identifier === ID;
-  try { if (is(Notifications.getLastNotificationResponse())) { Notifications.clearLastNotificationResponse(); go(); } } catch { /* nothing was tapped */ }
-  const s = Notifications.addNotificationResponseReceivedListener((r) => { if (is(r)) { Notifications.clearLastNotificationResponse(); go(); } }); return () => s.remove();
+/** Calls back when one of these alerts was tapped, also when that tap opened the app. */
+export function onTap(go: (to: 'Friends' | 'Inbox') => void): () => void {
+  const is = (r: Notifications.NotificationResponse | null | undefined) => { const id = r?.notification.request.identifier; return id === ID ? 'Friends' : id === MAIL ? 'Inbox' : null; };
+  try { const to = is(Notifications.getLastNotificationResponse()); if (to) { Notifications.clearLastNotificationResponse(); go(to); } } catch { /* nothing was tapped */ }
+  const s = Notifications.addNotificationResponseReceivedListener((r) => { const to = is(r); if (to) { Notifications.clearLastNotificationResponse(); go(to); } }); return () => s.remove();
 }

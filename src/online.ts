@@ -1,10 +1,11 @@
 import { AppState as Phone } from 'react-native';
 import { useSyncExternalStore } from 'react';
-import { open as openBackup, pack, wrap } from './backup';
+import { bool, list, num, obj, one, open as openBackup, pack, str, wrap } from './backup';
 import { cardOf, monthKey, pointsOf, readBoard, readBout, readBouts, readCard, readFriend, readSelf, type Bout, type Card, type Friend, type Mate, type Self } from './card';
 import { aimFor } from './engine';
 import { forgetTold } from './alerts';
 import { hush } from './lib/alerts';
+import { device } from './lib/device';
 import { random } from './lib/random';
 import { authKey, lock, newSecret, tidy, unlock } from './lock';
 import { call, NetError, serverOn } from './net';
@@ -18,7 +19,7 @@ let keyOf: { s: string; k: string } | null = null;
 const auth = () => { const s = get().online?.key; if (!s) throw new NetError('refused', 'You are not signed in.'); if (keyOf?.s !== s) keyOf = { s, k: authKey(s) }; return keyOf.k; };
 const patch = (p: Partial<Online>) => set((s) => (s.online ? { online: { ...s.online, ...p } } : {}));
 const need = <X,>(x: X | undefined | null): X => { if (x === undefined || x === null) throw new NetError('offline', 'The answer made no sense. Update Topset and try again.'); return x; };
-const take = (raw: unknown): Self => { const s = need(readSelf(raw)); patch({ id: s.id, name: s.name, wins: s.wins, losses: s.losses, groups: s.groups }); return s; };
+const take = (raw: unknown): Self => { const s = need(readSelf(raw)); patch({ id: s.id, name: s.name, wins: s.wins, losses: s.losses, groups: s.groups, mail: s.mail }); return s; };
 
 // ---------- News: fights that others started
 let news: Bout[] = []; const ears = new Set<() => void>(), ring = () => ears.forEach((f) => f());
@@ -79,6 +80,14 @@ export const pastFights = async (): Promise<Bout[]> => need(readBouts(await call
 // ---------- Splits by code
 export const shareCode = async (q: ShareSplit): Promise<string> => { const c = await call('share_split', { p_key: auth(), p_data: q }); return String(c); };
 export const splitBy = async (code: string): Promise<{ split: ShareSplit; by: string | null }> => { const r = (await call('read_split', { p_code: code })) as { data?: unknown; by?: unknown }; return { split: need(readShare(r.data)), by: typeof r.by === 'string' ? r.by.slice(0, 15) : null }; };
+
+// ---------- Feedback
+export interface Letter { id: number; kind: 'broken' | 'idea' | 'good' | 'other'; text: string; name: string; app: string; phone: string; fresh: boolean; at: string }
+const readLetters = list(obj<Letter>({ id: num(1, 1e15), kind: one('broken' as const, 'idea' as const, 'good' as const, 'other' as const), text: str(2000), name: str(40), app: str(40), phone: str(60), fresh: bool, at: str(40) }, {}), 300);
+/** Works without an account, and never says who is signed in. */
+export const sendFeedback = async (kind: Letter['kind'], text: string, name: string, app: string): Promise<void> => { await call('send_feedback', { p_kind: kind, p_text: text, p_name: name, p_app: app, p_phone: device() }); };
+export const readFeedback = async (): Promise<Letter[]> => { const r = need(readLetters(await call('read_feedback', { p_key: auth() }))), m = get().online?.mail; if (m) patch({ mail: { ...m, n: 0 } }); return r; };
+export const dropFeedback = async (id: number): Promise<void> => { await call('drop_feedback', { p_key: auth(), p_id: id }); };
 
 // ---------- Backup
 let packed = '', tried = 0, saving = false;

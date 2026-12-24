@@ -1,6 +1,6 @@
 // The one source for both texts. `npm run legal` turns them into PRIVACY.md and TERMS.md, and a test checks they match.
 /** Raise this when the meaning changes. Everyone is then asked to agree again. */
-export const LEGAL_V = 4;
+export const LEGAL_V = 5;
 export type Doc = 'privacy' | 'terms';
 type Block = { h?: string; p?: string[]; li?: string[] };
 const HELP = 'https://github.com/monkage/topset/issues';
@@ -9,7 +9,7 @@ export const DOCS: Record<Doc, { title: string; file: string; url: string; date:
   privacy: {
     title: 'Privacy policy', file: 'PRIVACY.md', url: 'https://github.com/monkage/topset/blob/main/PRIVACY.md', date: 'December 24, 2026',
     body: [
-      { p: ['Topset has no ads and no tracking. What you log stays on your phone, and the maker of the app never receives it. The one exception is Friends, which is off until you join. What it sends is listed below.'] },
+      { p: ['Topset has no ads and no tracking. What you log stays on your phone, and the maker of the app never receives it. There are two exceptions, and both are up to you: Friends, which is off until you join, and feedback, when you write some. What they send is listed below.'] },
       { h: 'Who makes it', p: ['Topset is a free app made by monkage, one person. Questions and requests about privacy go to the address at the end.'] },
       { h: 'What is saved on your phone', li: [
         'Your workouts, splits, notes, links, goals and settings.',
@@ -17,7 +17,7 @@ export const DOCS: Record<Doc, { title: string; file: string; url: string; date:
         'If you connect Health Connect: your steps, weight, height, sleep and resting heart rate.',
         'Videos and photos you add.',
       ], p: ['This is used only to show your progress and work out suggestions. Android keeps it in a private area that other apps cannot open. Leave out anything you do not want saved: only logging your sets is needed.'] },
-      { h: 'What leaves your phone', p: ['If you have not joined Friends, Topset sends nothing to its maker. These services are contacted only for the job described, and like any website they can see your internet address.'], li: [
+      { h: 'What leaves your phone', p: ['If you have not joined Friends and have not sent feedback, Topset sends nothing to its maker. These services are contacted only for the job described, and like any website they can see your internet address.'], li: [
         'Open Food Facts: when you scan a product you have not scanned before, its barcode is sent to look it up. When you tap to search packaged food online, the words you typed are sent.',
         'GitHub: the app asks which version is newest, and downloads an update if you say yes.',
         'Google barcode reader: the camera picture is read on your phone and never sent. Google\'s reader may send Google technical details, such as your phone model, the app version and how fast it ran.',
@@ -32,6 +32,7 @@ export const DOCS: Record<Doc, { title: string; file: string; url: string; date:
         'On Android, if alerts are on, the app asks this server every few hours whether someone started a fight with you, even when the app is closed. It sends only the scrambled secret from above, and the alert is made on your phone. No outside alert service is used. You can turn it off in Friends, under the settings button.',
         'Your internet address with a count of tries, to stop guessing and spam. It is deleted after about two days. Supabase may keep its own short-term logs.',
       ] },
+      { h: 'Feedback, only if you send it', p: ['When you send feedback in the app or on the website, the maker of Topset gets what you wrote, the kind of feedback, your name if you typed one, the version of Topset, and the kind of phone with its system version. Your account is not attached, and the time is only kept to the hour. It is stored on the same server as Friends and deleted after a year at the latest. Because nothing ties it to you, it cannot be looked up for you later, so leave out private details. Your internet address is counted for up to about two days to stop spam, and is not stored with the message.'] },
       { h: 'What friends never see', p: ['Your body weight, measurements, age, sex, height, food, water, steps, sleep, heart rate, notes, photos and videos are never part of your profile. Your rank is worked out on your phone using your weight and sex, and only the result is sent.'] },
       { h: 'Backups', li: [
         'Google backup: if backup is on in your phone\'s settings and you have a screen lock, Android saves a copy of your Topset data in your own Google account. It is locked with your screen lock before it leaves the phone, so other people cannot open it. Videos and photos are left out. You can turn it off in your phone\'s settings.',
@@ -48,7 +49,7 @@ export const DOCS: Record<Doc, { title: string; file: string; url: string; date:
       { h: 'How long it is kept, and how to delete it', p: ['It stays until you delete it. In Settings, Backup and your data, you can export a copy, erase your history, or erase everything. Uninstalling also removes it from the phone. A backup file stays where you put it until you delete it yourself. Google backups can be deleted in your Google account, and workouts sent to Health Connect can be deleted there. If you joined Friends, open it, tap the settings button and delete your account. That removes your name, profile, fights, shared splits and online backup from the server right away. Copies in the hosting company\'s own backups disappear within about a month.'] },
       { h: 'Age', p: ['Topset is only for people aged 16 and over, and it is not meant for anyone younger. If you are 16 or older but under the age of majority where you live, ask a parent or guardian to read this with you. If you find out that someone under 16 has joined Friends, open an issue at the address below with only their Topset name, and the account will be removed.'] },
       { h: 'Changes', p: ['If this policy changes in a way that matters, the app shows you and asks again before you carry on. Older versions stay visible on GitHub.'] },
-      { h: 'Contact', p: [`Open an issue at ${HELP}. That page is public, so do not post personal or health details there.`] },
+      { h: 'Contact', p: [`Use Send feedback in Settings and leave a name if you want an answer, or open an issue at ${HELP}. That page is public, so do not post personal or health details there.`] },
     ],
   },
   terms: {

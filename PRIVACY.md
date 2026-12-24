@@ -2,7 +2,7 @@
 
 Last changed December 24, 2026
 
-Topset has no ads and no tracking. What you log stays on your phone, and the maker of the app never receives it. The one exception is Friends, which is off until you join. What it sends is listed below.
+Topset has no ads and no tracking. What you log stays on your phone, and the maker of the app never receives it. There are two exceptions, and both are up to you: Friends, which is off until you join, and feedback, when you write some. What they send is listed below.
 
 ## Who makes it
 
@@ -19,7 +19,7 @@ This is used only to show your progress and work out suggestions. Android keeps 
 
 ## What leaves your phone
 
-If you have not joined Friends, Topset sends nothing to its maker. These services are contacted only for the job described, and like any website they can see your internet address.
+If you have not joined Friends and have not sent feedback, Topset sends nothing to its maker. These services are contacted only for the job described, and like any website they can see your internet address.
 
 - Open Food Facts: when you scan a product you have not scanned before, its barcode is sent to look it up. When you tap to search packaged food online, the words you typed are sent.
 - GitHub: the app asks which version is newest, and downloads an update if you say yes.
@@ -37,6 +37,10 @@ Joining makes an account on the Topset server. It needs a name you make up, and 
 - Your online backup, if it is on. It holds everything in a backup file, and it is locked on your phone with your recovery code before it is sent. The maker of Topset cannot open it.
 - On Android, if alerts are on, the app asks this server every few hours whether someone started a fight with you, even when the app is closed. It sends only the scrambled secret from above, and the alert is made on your phone. No outside alert service is used. You can turn it off in Friends, under the settings button.
 - Your internet address with a count of tries, to stop guessing and spam. It is deleted after about two days. Supabase may keep its own short-term logs.
+
+## Feedback, only if you send it
+
+When you send feedback in the app or on the website, the maker of Topset gets what you wrote, the kind of feedback, your name if you typed one, the version of Topset, and the kind of phone with its system version. Your account is not attached, and the time is only kept to the hour. It is stored on the same server as Friends and deleted after a year at the latest. Because nothing ties it to you, it cannot be looked up for you later, so leave out private details. Your internet address is counted for up to about two days to stop spam, and is not stored with the message.
 
 ## What friends never see
 
@@ -75,4 +79,4 @@ If this policy changes in a way that matters, the app shows you and asks again b
 
 ## Contact
 
-Open an issue at https://github.com/monkage/topset/issues. That page is public, so do not post personal or health details there.
+Use Send feedback in Settings and leave a name if you want an answer, or open an issue at https://github.com/monkage/topset/issues. That page is public, so do not post personal or health details there.

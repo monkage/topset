@@ -12,6 +12,7 @@ import { FriendsRow } from './Friends';
 import { Btn, Choice, Icon, Stepper, T, Tap } from '../ui';
 import { BackupRow } from './Backup';
 import { Field } from './Edit';
+import { FeedbackRow } from './Feedback';
 import { QUIET } from '../actions';
 import { canUpdate } from '../lib/update';
 import { VERSION, checkUpdate, showExample } from '../UpdatePopup';
@@ -25,7 +26,7 @@ export function SettingsScreen() {
   return (
     <Page title="Settings">
       <BackupRow />
-      <View style={{ marginTop: -14, marginBottom: 26, gap: 10 }}><FriendsRow /><Btn title="Bring workouts from another app" icon="down" onPress={() => nav.navigate('Bring')} /></View>
+      <View style={{ marginTop: -14, marginBottom: 26, gap: 10 }}><FriendsRow /><Btn title="Bring workouts from another app" icon="down" onPress={() => nav.navigate('Bring')} /><FeedbackRow /></View>
       <Btn title={asked ? 'Change your plan answers' : 'Make a plan for you'} icon="star" style={{ marginTop: -12, marginBottom: 26 }} onPress={() => nav.navigate('SetUp')} />
       <T w="b" size={21} accessibilityRole="header">Reps per set</T>
       <T c={t.sub} style={{ marginVertical: 8 }}>Main lifts</T>

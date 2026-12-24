@@ -25,6 +25,7 @@ import { HomeGearScreen } from './src/screens/Home';
 import { SplitScreen } from './src/screens/Split';
 import { MobilityScreen, RoutineScreen } from './src/screens/Mobility';
 import { CrewPage } from './src/screens/CrewPage';
+import { FeedbackScreen, Inbox } from './src/screens/Feedback';
 import { Rack } from './src/screens/Rack';
 import { Ranks } from './src/screens/Ranks';
 import { Scan } from './src/screens/Scan';
@@ -83,10 +84,10 @@ export default function App() {
     return () => { sub.remove(); clearInterval(quiet); };
   }, []);
   useReminders();
-  // A tapped fight alert opens Friends, also when the app was closed.
-  const ref = useNavigationContainerRef<Routes>(), wants = React.useRef(false), alerts = useApp((s) => !!s.online && s.online.alerts !== false && !s.example);
-  const toFights = () => { if (wants.current && ref.isReady()) { wants.current = false; ref.navigate('Friends'); } };
-  useEffect(() => onTap(() => { wants.current = true; toFights(); }), []); // eslint-disable-line react-hooks/exhaustive-deps
+  // A tapped alert opens Friends or the feedback, also when the app was closed.
+  const ref = useNavigationContainerRef<Routes>(), wants = React.useRef<'Friends' | 'Inbox' | null>(null), alerts = useApp((s) => !!s.online && s.online.alerts !== false && !s.example);
+  const toFights = () => { const to = wants.current; if (to && ref.isReady()) { wants.current = null; ref.navigate(to); } };
+  useEffect(() => onTap((to) => { wants.current = to; toFights(); }), []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (ready) void watchFights(alerts); }, [ready, alerts]);
   if (!ready || !(fonts || failed)) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
   if (trouble === 'read') return <SafeAreaProvider><StatusBar style="light" /><CannotRead onRetry={start} raw={rawText} /></SafeAreaProvider>;
@@ -124,6 +125,8 @@ export default function App() {
           <Stack.Screen name="Ranks" component={Ranks} />
           <Stack.Screen name="Advice" component={AdviceScreen} />
           <Stack.Screen name="Crew" component={CrewPage} />
+          <Stack.Screen name="Feedback" component={FeedbackScreen} />
+          <Stack.Screen name="Inbox" component={Inbox} />
           <Stack.Screen name="Scan" component={Scan} options={{ animation: 'slide_from_bottom' }} />
           <Stack.Screen name="Month" component={MonthScreen} />
           <Stack.Screen name="Photos" component={Photos} />

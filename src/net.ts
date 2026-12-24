@@ -6,7 +6,7 @@ export const serverOn = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(at) && key.s
 export class NetError extends Error { constructor(public why: 'offline' | 'refused', text: string) { super(text); } }
 const SAY: [RegExp, string][] = [
   [/name taken/, 'Someone already has that name.'], [/bad name/, 'Use 3 to 15 letters, numbers or underscores.'], [/too many tries/, 'That is enough tries for today. Come back tomorrow.'], [/no such code/, 'There is nothing with that code. Check it and try again.'],
-  [/already fought/, 'You already fought them today. Come back tomorrow.'], [/not fighting/, 'They are not taking fights right now.'], [/group is full/, 'That group is full.'], [/too many groups/, 'You are in as many groups as you can be.'], [/not in group/, 'You are not in a group with them any more.'], [/not signed in/, 'Topset does not know this account any more.'], [/too big/, 'That is too big to send.'],
+  [/already fought/, 'You already fought them today. Come back tomorrow.'], [/not fighting/, 'They are not taking fights right now.'], [/group is full/, 'That group is full.'], [/too many groups/, 'You are in as many groups as you can be.'], [/not in group/, 'You are not in a group with them any more.'], [/not signed in/, 'Topset does not know this account any more.'], [/too big/, 'That is too big to send.'], [/too short/, 'Write a little more first.'], [/not yours/, 'This is only for the person who runs Topset.'],
 ];
 /** Calls one function on the server. */
 export async function call(fn: string, args: Record<string, unknown> = {}): Promise<unknown> {

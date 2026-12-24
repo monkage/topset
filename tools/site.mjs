@@ -1,10 +1,12 @@
 // Puts the website and the iPhone version together in out/: node tools/site.mjs <folder with the web export>
 import crypto from 'node:crypto'; import fs from 'node:fs'; import path from 'node:path';
 const FROM = process.argv[2] ?? 'dist', OUT = 'out', APP = `${OUT}/app`, V = JSON.parse(fs.readFileSync('app.json', 'utf8')).expo.version;
+// The same public address and key the app is built with. Without them the feedback box is left out.
+const at = (process.env.EXPO_PUBLIC_TOPSET_URL ?? '').trim().replace(/\/+$/, ''), SERVER = /^(https:\/\/[a-z0-9-]+\.supabase\.co|http:\/\/127\.0\.0\.1:\d+)$/.test(at) ? at : '';
 fs.rmSync(OUT, { recursive: true, force: true }); fs.cpSync('site', OUT, { recursive: true }); fs.cpSync(FROM, APP, { recursive: true });
 const art = fs.readFileSync('tools/show/art.js', 'utf8'), show = JSON.parse(/PAGE: string = (".*");/s.exec(fs.readFileSync('src/form/page.ts', 'utf8'))[1]);
 fs.writeFileSync(`${OUT}/art.js`, art); fs.writeFileSync(`${OUT}/fight.html`, show.replace('<head>', `<head><script>try{window.TOPSET=JSON.parse(decodeURIComponent(location.hash.slice(1)))}catch(e){}</script>`));
-fs.writeFileSync(`${OUT}/index.html`, fs.readFileSync(`${OUT}/index.html`, 'utf8').replaceAll('%V%', V).replace('/*MOVES*/', fs.readFileSync('tools/show/moves.css', 'utf8')));
+fs.writeFileSync(`${OUT}/index.html`, fs.readFileSync(`${OUT}/index.html`, 'utf8').replaceAll('%V%', V).replace('%SERVER%', SERVER).replace('%KEY%', () => (SERVER ? (process.env.EXPO_PUBLIC_TOPSET_KEY ?? '').trim() : '')).replace('/*MOVES*/', fs.readFileSync('tools/show/moves.css', 'utf8')));
 fs.writeFileSync(`${OUT}/.nojekyll`, '');
 // ---------- the app: icon, name and working without internet
 fs.writeFileSync(`${APP}/manifest.json`, JSON.stringify({ name: 'Topset', short_name: 'Topset', start_url: './', scope: './', display: 'standalone', orientation: 'portrait', background_color: '#0B49F5', theme_color: '#0B49F5', description: 'Free workout tracker', icons: [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }, { src: 'icon-180.png', sizes: '180x180', type: 'image/png' }] }));

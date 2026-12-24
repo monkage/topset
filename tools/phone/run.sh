@@ -45,7 +45,7 @@ adb shell settings put global animator_duration_scale 1; adb shell dumpsys gfxin
 flow 4b-ranks.yaml "ranks, the ladder and the rank-up moment work with animations on"
 flow 4c-crew.yaml "the mascots show up and change mood"
 # Friends and shared splits, against the real server code running on this machine.
-(npm i --no-save @electric-sql/pglite >/dev/null 2>&1; nohup node server/local.mjs > "$OUT/server.txt" 2>&1 &); for i in $(seq 40); do sleep 2; curl -fsS -X POST http://127.0.0.1:5544/rest/v1/rpc/ping -d '{}' >/dev/null 2>&1 && break; done
+(npm i --no-save @electric-sql/pglite >/dev/null 2>&1; TOPSET_ROOT=1 nohup node server/local.mjs > "$OUT/server.txt" 2>&1 &); for i in $(seq 40); do sleep 2; curl -fsS -X POST http://127.0.0.1:5544/rest/v1/rpc/ping -d '{}' >/dev/null 2>&1 && break; done
 read -r CODE SPLIT < <(node tools/phone/friend.mjs); echo "group $CODE split $SPLIT"; adb reverse tcp:5544 tcp:5544
 flow 4d-friends.yaml "joining, a group, a friend's profile and a fight" -e CODE="$CODE"
 # Fight alerts: the app is closed, someone starts a fight, and Android runs the check. The clock is moved so that it is not night.
@@ -62,6 +62,18 @@ grep -q "RackHog picked a fight" "$OUT/alerts.txt"; ok $? "with the app closed, 
 adb shell cmd statusbar expand-notifications; sleep 2; flow 4g-alert-tap.yaml "tapping the alert opens Friends"
 adb logcat -d | grep -E "BackgroundTask|WM-Worker|WM-SystemJob|TaskService" | tail -40 | cut -c1-220 > "$OUT/alert-job.txt"; adb shell cmd statusbar collapse; adb shell input keyevent KEYCODE_HOME; sleep 1
 flow 4e-code.yaml "a split comes over by code" -e SPLIT="$SPLIT"
+# Feedback: sent from the app, read by the one person who may, and an alert when more comes in.
+curl -s -X POST http://127.0.0.1:5544/root -d "insert into public.keepers select id from public.profiles where lower(name) = 'gym_tester' on conflict do nothing" >/dev/null
+flow 4h-feedback.yaml "sends feedback, and the inbox shows it"
+curl -s -X POST http://127.0.0.1:5544/rest/v1/rpc/send_feedback -d '{"p_kind":"idea","p_text":"Make the couch bigger","p_name":"Hamza"}' >/dev/null; adb shell input keyevent KEYCODE_HOME; sleep 2; adb shell am kill $PKG; sleep 3
+JOBS=$(adb shell dumpsys jobscheduler | grep "JOB .*$PKG" | grep -oE "/[0-9]+" | tr -d '/' | sort -u | head -12 | tr '\n' ' ')
+for try in $(seq 1 14); do
+  [ $((try % 3)) = 1 ] && for j in ${JOBS:-0}; do adb shell cmd jobscheduler run -f -n androidx.work.systemjobscheduler $PKG "$j"; done
+  sleep 5; adb shell dumpsys notification --noredact > "$OUT/mail.txt"; grep -q "Someone sent feedback" "$OUT/mail.txt" && break
+done
+grep -q "Someone sent feedback" "$OUT/mail.txt"; ok $? "with the app closed, the phone says that feedback came in"
+adb shell cmd statusbar expand-notifications; sleep 2; flow 4i-mail-tap.yaml "tapping that alert opens the inbox"
+adb shell cmd statusbar collapse; adb shell input keyevent KEYCODE_HOME; sleep 1
 adb shell dumpsys gfxinfo $PKG | grep -E 'Total frames|Janky|percentile' > "$OUT/frames.txt"; adb shell dumpsys meminfo $PKG | grep -E 'TOTAL|Graphics' >> "$OUT/frames.txt"
 # The app holds still when the phone says so, as it did above. Now with everything moving, filmed. The test tool waits for a screen to hold still, so these taps go through adb.
 for k in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $k 1; done

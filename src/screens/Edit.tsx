@@ -10,7 +10,7 @@ import { H, IconTap, Page, Switch, shade } from './shared';
 
 export function Field({ label, ...p }: TextInputProps & { label: string }) {
   const t = useTheme();
-  return <TextInput {...p} accessibilityLabel={label} placeholderTextColor={t.sub} style={[{ backgroundColor: t.panel, borderRadius: 12, paddingHorizontal: 14, height: 52, fontFamily: F.s, fontSize: 18, color: t.ink }, p.multiline && { height: 92, paddingTop: 12, textAlignVertical: 'top', fontFamily: F.r, fontSize: 17 }]} />;
+  return <TextInput {...p} accessibilityLabel={label} placeholderTextColor={t.sub} style={[{ backgroundColor: t.panel, borderRadius: 12, paddingHorizontal: 14, height: 52, fontFamily: F.s, fontSize: 18, color: t.ink }, p.multiline && { height: 92, paddingTop: 12, textAlignVertical: 'top', fontFamily: F.r, fontSize: 17 }, p.style]} />;
 }
 const newId = (p: string) => `${p}${Date.now().toString(36)}`;
 

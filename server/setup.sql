@@ -17,10 +17,14 @@ create index if not exists fights_b on public.fights (b, created desc);
 create table if not exists public.splits (code text primary key, owner uuid references public.profiles on delete set null, data jsonb not null, uses int not null default 0, created timestamptz not null default now());
 -- Backups are locked on the phone before they are sent. The key never leaves the phone, so they cannot be read here.
 create table if not exists public.backups (profile_id uuid primary key references public.profiles on delete cascade, data text not null, n int not null default 0, at timestamptz not null default now(), old_data text, old_n int, old_at timestamptz);
+-- Feedback. It holds no account and no internet address, and the time is rounded to the hour, so it cannot be traced back to anyone.
+create table if not exists public.feedback (id bigint generated always as identity primary key, kind text not null, text text not null, name text not null default '', app text not null default '', phone text not null default '', seen boolean not null default false, at timestamptz not null default date_trunc('hour', now()));
+-- Who may read the feedback. Only a person with the Supabase password can add someone here.
+create table if not exists public.keepers (profile_id uuid primary key references public.profiles on delete cascade);
 create table if not exists public.hits (k text not null, day date not null, n int not null default 0, primary key (k, day));
 
 do $$ declare t text; begin
-  foreach t in array array['profiles','groups','members','fights','splits','backups','hits'] loop
+  foreach t in array array['profiles','groups','members','fights','splits','backups','hits','feedback','keepers'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from anon, authenticated', t);
   end loop; end $$;
@@ -60,6 +64,7 @@ create or replace function public.t_self(p_id uuid) returns jsonb language sql s
   select jsonb_build_object('id', p.id, 'name', p.name, 'wins', p.wins, 'losses', p.losses, 'fights', p.open_to_fights, 'step', p.step,
     'groups', coalesce((select jsonb_agg(jsonb_build_object('id', g.id, 'code', g.code, 'name', g.name, 'mine', g.owner = p.id, 'size', (select count(*) from public.members c where c.group_id = g.id)) order by m.joined) from public.members m join public.groups g on g.id = m.group_id where m.profile_id = p.id), '[]'::jsonb),
     'backup', (select jsonb_build_object('n', b.n, 'at', b.at) from public.backups b where b.profile_id = p.id))
+    || case when exists (select 1 from public.keepers k where k.profile_id = p.id) then (select jsonb_build_object('mail', jsonb_build_object('n', count(*) filter (where not f.seen), 'last', coalesce(max(f.id), 0))) from public.feedback f) else '{}'::jsonb end
   from public.profiles p where p.id = p_id $$;
 
 /* The most points anyone can have by now. The app gives 50 a day at most (10 for training, 20 for hard sets, 20 for bests) and 15 for a full week.
@@ -103,6 +108,7 @@ end $$;
 -- Called once a day so the free project stays awake. It also clears the try counters, which hold internet addresses, after two days.
 create or replace function public.ping() returns text language plpgsql security definer set search_path = '' as $$ begin
   delete from public.hits where day < current_date - 1;
+  delete from public.feedback where at < now() - interval '1 year';
   -- Empty accounts left behind by server/live.mjs, if a check was cut short.
   delete from public.profiles p where p.name ~ '^check_[0-9a-z]{6,8}$' and p.created < now() - interval '1 day' and coalesce(p.card ->> 'n', '0') = '0';
   return 'ok'; end $$;
@@ -253,8 +259,31 @@ declare v uuid := public.t_me(p_key); g uuid; begin
   delete from public.splits where owner = v; delete from public.profiles where id = v; return 'ok';
 end $$;
 
+/* Anyone can send feedback, without an account. Nothing about who sent it is kept. */
+create or replace function public.t_plain(p text, p_max int) returns text language sql immutable security definer set search_path = '' as $$
+  select left(btrim(regexp_replace(coalesce(p, ''), '[\x01-\x09\x0B-\x1F\x7F]', '', 'g'), E' \n'), p_max) $$;
+create or replace function public.send_feedback(p_kind text, p_text text, p_name text default '', p_app text default '', p_phone text default '') returns text language plpgsql security definer set search_path = '' as $$
+declare v text := public.t_plain(p_text, 2000); begin
+  if length(v) < 3 then raise exception 'too short'; end if;
+  perform public.t_limit('say:' || public.t_ip(), 20); perform public.t_limit('say:all', 1000);
+  insert into public.feedback (kind, text, name, app, phone) values (case when p_kind in ('broken', 'idea', 'good') then p_kind else 'other' end, v, public.t_plain(p_name, 40), public.t_plain(p_app, 40), public.t_plain(p_phone, 60));
+  return 'ok';
+end $$;
+create or replace function public.t_keeper(p_key text) returns void language plpgsql security definer set search_path = '' as $$
+declare v uuid := public.t_me(p_key); begin if not exists (select 1 from public.keepers where profile_id = v) then raise exception 'not yours'; end if; end $$;
+/* The newest feedback, for whoever is in keepers. Reading it marks it as seen. */
+create or replace function public.read_feedback(p_key text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare r jsonb; begin
+  perform public.t_keeper(p_key);
+  select coalesce(jsonb_agg(jsonb_build_object('id', f.id, 'kind', f.kind, 'text', f.text, 'name', f.name, 'app', f.app, 'phone', f.phone, 'fresh', not f.seen, 'at', f.at) order by f.id desc), '[]'::jsonb) into r from (select * from public.feedback order by id desc limit 300) f;
+  update public.feedback set seen = true where not seen;
+  return r;
+end $$;
+create or replace function public.drop_feedback(p_key text, p_id bigint) returns text language plpgsql security definer set search_path = '' as $$
+begin perform public.t_keeper(p_key); delete from public.feedback where id = p_id; return 'ok'; end $$;
+
 grant usage on schema public to anon;
-do $$ declare f record; open_ones constant text[] := array['ping','sign_up','me','rename_me','put_card','new_group','join_group','leave_group','board','profile_of','fight','past_fights','share_split','read_split','put_backup','get_backup','waiting','delete_me']; begin
+do $$ declare f record; open_ones constant text[] := array['ping','sign_up','me','rename_me','put_card','new_group','join_group','leave_group','board','profile_of','fight','past_fights','share_split','read_split','put_backup','get_backup','waiting','delete_me','send_feedback','read_feedback','drop_feedback']; begin
   for f in select p.oid::regprocedure as sig, p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and (p.proname like 't\_%' or p.proname = any (open_ones)) loop
     execute format('revoke all on function %s from public, anon, authenticated', f.sig);
     if f.proname = any (open_ones) then execute format('grant execute on function %s to anon', f.sig); end if;
