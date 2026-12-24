@@ -206,7 +206,7 @@ function Reaction({ s }: { s: Session }) {
   return (
     <View style={{ backgroundColor: t.panel, borderRadius: 26, padding: 14, marginTop: 18 }}>
       <Pop key={`${say.mood}${say.h}`} by="up" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        {say.who === 'bumper' ? <Crew who="bumper" mood={say.mood} color={tagOf(s, list).color} size={size} /> : say.who === 'atlas' ? <Crew who="atlas" mood={say.mood} size={size} /> : <Crew who="bell" mood={say.mood} size={size} />}
+        {say.who === 'bumper' ? <Crew who="bumper" mood={say.mood} color={tagOf(s, list).color} size={size} /> : say.who === 'hundo' ? <Crew who="hundo" mood={say.mood} size={size} /> : <Crew who="bell" mood={say.mood} size={size} />}
         <View style={{ flex: 1 }}><T w="x" size={32}>{say.h}</T><T size={16} style={{ marginTop: 4 }}>{say.p}</T></View>
       </Pop>
       <T w="s" size={15} style={{ marginTop: 10, marginBottom: 6 }}>How did it go?</T>

@@ -1,8 +1,85 @@
 @media(prefers-reduced-motion:no-preference){
-.sun{animation:rot 60s linear infinite}.orb{animation:rot 16s linear infinite reverse}.flick{animation:fk .5s ease-in-out infinite alternate}.f2{animation-duration:.72s}.f3{animation-duration:.41s;animation-delay:-.2s}.f1{animation-duration:.6s;animation-delay:-.3s}
-.bob{animation:bob 1.1s ease-in-out infinite}.breath{animation:br 2.4s ease-in-out infinite}.slump{animation:br 4s ease-in-out infinite}.hover{animation:hv 2.8s ease-in-out infinite}.cape{animation:cp 1.3s ease-in-out infinite alternate}.hair{animation:fk .55s ease-in-out infinite alternate}
-.flex{animation:fx 1.6s ease-in-out infinite}.wave{animation:wv .8s ease-in-out infinite alternate}.wave.b{animation-direction:alternate-reverse}.blink{animation:bl 3.6s linear infinite}.puls{animation:pu .9s ease-in-out infinite alternate}
-.spin{animation:rot 5s linear infinite}.float{animation:ft 2.8s linear infinite}.float.b{animation-delay:-1.3s}.rise{animation:ri 2.2s linear infinite}.r1{animation-delay:-.6s}.r2{animation-delay:-1.2s}.r3{animation-delay:-1.7s}
-.zap{animation:zp 1.1s steps(1) infinite}.z1{animation-delay:-.5s}.glint,.puff{animation:pu 1.2s ease-in-out infinite alternate}.tear{animation:td 1.6s ease-in infinite}}
-@keyframes rot{to{transform:rotate(360deg)}}@keyframes fk{from{transform:scale(1,1)}to{transform:scale(.97,1.07) skewX(.8deg)}}@keyframes bob{50%{transform:translateY(-7px) scaleY(1.012)}}@keyframes br{50%{transform:scale(1.012,1.022)}}@keyframes hv{50%{transform:translateY(-13px)}}@keyframes cp{from{transform:skewX(-3deg)}to{transform:skewX(4deg) scaleX(1.04)}}
-@keyframes fx{40%,60%{transform:scale(1.1)}}@keyframes wv{from{transform:rotate(-5deg)}to{transform:rotate(6deg)}}@keyframes bl{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}@keyframes pu{from{opacity:.55;transform:scale(.94)}to{opacity:1;transform:scale(1.05)}}@keyframes ft{0%{opacity:0;transform:translateY(10px)}30%{opacity:1}100%{opacity:0;transform:translateY(-22px)}}@keyframes ri{0%{opacity:0;transform:translateY(24px)}25%{opacity:1}100%{opacity:0;transform:translateY(-46px)}}@keyframes zp{0%,18%,40%{opacity:1}10%,28%,60%{opacity:0}}@keyframes td{0%{transform:none;opacity:0}20%{opacity:1}100%{transform:translateY(34px);opacity:0}}
+.e-fs{animation:xFs .55s backwards}.z5 .e-fs,.z6 .e-fs,.z7 .e-fs{animation:xFsB .9s backwards}.z0 .e-fs{animation:none}
+.t3 .t-in{animation:xPunch .6s backwards}.z4 .t-in{animation:xQuake .9s backwards,xStomp 2.4s 1s infinite}.z6 .t-in{animation:xQuake 1.1s backwards}.z7 .t-in{animation:xQuake 1.3s backwards,xRumble 3.2s 1.4s infinite}.z0 .t-in{animation:none}
+.e-spin{animation:xSp 40s linear infinite}.e-spin.b{animation:xSp 26s linear infinite reverse}.z7 .e-spin{animation-duration:70s}
+.e-fl{animation:xFl .42s ease-in-out infinite alternate}.e-f1{animation:xFl2 .34s ease-in-out infinite alternate}.e-f2{animation:xFl .27s ease-in-out infinite alternate-reverse}.z6 .e-fl{animation-duration:.6s}.z7 .e-fl{animation-duration:.5s}
+.e-zap{animation:xZap 1.5s steps(1) infinite}.e-zap.b{animation-delay:.55s}.z7 .e-zap{animation-duration:1.1s}
+.e-ri{animation:xRi 1.6s ease-in-out infinite alternate}.e-em{animation:xEm 1.9s linear infinite}.e-r1{animation-delay:-.5s}.e-r2{animation-delay:-1s}.e-r3{animation-delay:-1.5s}
+.e-pu{animation:xPu 2.2s ease-in-out infinite alternate}.e-pu.b{animation-delay:-1.1s}.z4 .e-pu{animation:xSteam 1.2s ease-out infinite}.z4 .e-pu.b{animation-delay:.18s}
+.e-tw{animation:xTw 1.1s infinite}.e-tw.b{animation-delay:.4s}.e-dr{animation:xDr .7s cubic-bezier(.1,.6,.6,1) infinite}.e-dr.b{animation-name:xDrB}.e-bl{animation:xBl .3s steps(2) infinite}
+.e-cam{animation:xCam 1.8s infinite}.e-cam.e-r0{animation-delay:.1s}.e-cam.e-r1{animation-delay:.65s}.e-cam.e-r2{animation-delay:1.05s}.e-cam.e-r3{animation-delay:1.4s}.e-cam .e-tw{animation:none}
+.e-ring{animation:xSp 9s linear infinite}.e-gl{animation:xGl .55s ease-in-out infinite alternate}.e-pl{animation:xPl 1.3s ease-in-out infinite alternate}.e-tr{animation:xTr .16s linear infinite alternate}
+.e-bd{animation:xBd 1.7s ease-in-out infinite alternate}.e-bd.e-r1{animation-delay:-.4s}.e-bd.e-r2{animation-delay:-.8s}.e-bd.e-r3{animation-delay:-1.2s}
+.e-cl{animation:xCl 6s ease-in-out infinite alternate}.e-cl.b{animation-direction:alternate-reverse}.e-m1{animation:xM1 2.4s ease-in-out infinite alternate}.e-m2{animation:xM2 2.4s ease-in-out infinite alternate}.e-pn{animation:xPn 7s linear infinite}.e-pn.e-r1{animation-name:xPnB}
+.e-z{animation:zZ 2.4s infinite}.e-z.e-r2{animation-delay:.2s}.e-tv{animation:xTv 2.6s steps(1) infinite}.e-sp{animation:xSpd .35s linear infinite}
+.z0 .t-slump{animation:xLazy 2.4s infinite}.z0 .t-bob{animation:xLazy 1.4s infinite}.t-run{animation:xRun .42s infinite}
+.t-shk{animation:xShk .13s linear infinite}.z1 .t-noo{animation:tNoo .32s ease-in-out infinite alternate}.z1 .t-noo.b{animation-name:tNooB}.lv5 .t-shk{animation:xShk .1s linear infinite}
+.z2 .t-bob{animation:xLand .55s backwards,tBob 1.1s .55s infinite}.t-pump{animation:xPump 1.1s infinite}
+.t-heave{animation:xLand .6s backwards,xHeave 2.2s .6s infinite}.t-bend{animation:xBend 2.2s .6s infinite}
+.t-mass{animation:xLandB .75s backwards,tMass 1.35s .75s infinite}.z4 .t-lat{animation:tLat 1.35s infinite}.z4 .t-lat.b{animation-name:tLatB}
+.t-lev{animation:xLandC .8s backwards,xLev 2.8s .8s ease-in-out infinite}.t-cape{animation:xCape 1s ease-in-out infinite alternate}.z5 .t-flex{animation:tFlex 1.4s infinite}.z5 .t-flex.b{animation-name:tFlexB}.z5 .k-bw{animation:tBrow 1.4s infinite}
+.z6 .t-loom{animation:xBoss 1.1s backwards,tLoom 2.2s 1.1s ease-in-out infinite}.z6 .t-lat{animation:tLat 2.2s infinite}.z6 .t-lat.b{animation-name:tLatB}.z6 .t-axe{animation:none}
+.z7 .t-loom{animation:xRise 1.3s backwards,tLoom 3.2s 1.3s ease-in-out infinite}.z7 .t-lat{animation:tLat 3.2s infinite}.z7 .t-lat.b{animation-name:tLatB}.t-hold,.t-bar{animation:xHold 3.2s 1.4s infinite}
+.t3 .k-gl{animation:kgl 3.4s ease-in-out infinite}.chip,.chip *{animation:none!important}
+/* Fights and pictures: he is already there, so nothing arrives again. */
+.now .t-bob{animation:tBob 1.1s infinite}.now.z0 .t-bob{animation:xLazy 1.4s infinite}.now .t-heave{animation:xHeave 2.2s infinite}.now .t-bend{animation:xBend 2.2s infinite}.now .t-mass{animation:tMass 1.35s infinite}.now .t-lev{animation:xLev 2.8s ease-in-out infinite}.now.z6 .t-loom{animation:tLoom 2.2s ease-in-out infinite}.now.z7 .t-loom{animation:tLoom 3.2s ease-in-out infinite}
+/* Badges */
+.orb{animation:xSp 16s linear infinite reverse}.flick{animation:bFl .5s ease-in-out infinite alternate}.f3{animation-duration:.41s;animation-delay:-.2s}
+.sil *{animation:none!important}
+}
+@keyframes bFl{from{transform:scale(1,1)}to{transform:scale(.97,1.07) skewX(.8deg)}}
+@keyframes tBob{0%,100%{transform:scale(1.02,.97)}45%{transform:translateY(-7px) scale(.985,1.03)}}
+@keyframes tBrow{0%,30%{transform:none}38%{transform:translateY(-5px)}46%{transform:none}54%{transform:translateY(-5px)}62%,100%{transform:none}}
+@keyframes tFlex{0%,100%{transform:none}22%{transform:rotate(-10deg)}36%{transform:rotate(7deg) scale(1.1)}46%{transform:rotate(2deg) scale(1.04)}56%{transform:rotate(6deg) scale(1.09)}74%{transform:rotate(4deg) scale(1.05)}}
+@keyframes tFlexB{0%,100%{transform:none}22%{transform:rotate(10deg)}36%{transform:rotate(-7deg) scale(1.1)}46%{transform:rotate(-2deg) scale(1.04)}56%{transform:rotate(-6deg) scale(1.09)}74%{transform:rotate(-4deg) scale(1.05)}}
+@keyframes tLat{0%,100%{transform:none}38%{transform:rotate(5deg)}}
+@keyframes tLatB{0%,100%{transform:none}38%{transform:rotate(-5deg)}}
+@keyframes tLoom{0%,100%{transform:none}50%{transform:translateY(-4px) scale(1.018,1.022)}}
+@keyframes tMass{0%,100%{transform:none}30%{transform:scale(.985,.985)}42%{transform:scale(1.05,1.045)}50%{transform:translate(-2px,0) scale(1.045,1.04)}55%{transform:translate(2px,0) scale(1.045,1.04)}60%{transform:translate(-2px,0) scale(1.04,1.035)}66%{transform:scale(1.035,1.03)}}
+@keyframes tNoo{from{transform:rotate(-13deg)}to{transform:rotate(15deg) scale(1,1.08)}}
+@keyframes tNooB{from{transform:rotate(15deg) scale(1,1.08)}to{transform:rotate(-13deg)}}
+@keyframes xBd{from{transform:rotate(-5deg)}to{transform:rotate(6deg) scale(1.03)}}
+@keyframes xBend{0%,30%{transform:none}44%{transform:translateY(-5px)}52%{transform:translateY(6px)}60%{transform:translateY(-3px)}68%,100%{transform:none}}
+@keyframes xBl{50%{opacity:0}}
+@keyframes xBoss{0%{opacity:0;transform:scale(1.9) translateY(60px);animation-timing-function:cubic-bezier(.6,0,1,.5)}10%{opacity:1}36%{transform:scale(.97)}42%{transform:scale(1.05,.95)}60%,100%{transform:none}}
+@keyframes xCam{0%{opacity:0;transform:scale(.2)}5%{opacity:1;transform:scale(1.45)}14%{opacity:1;transform:scale(1)}26%,100%{opacity:0;transform:scale(.7)}}
+@keyframes xCape{from{transform:scale(.97,1) skewX(-2deg)}to{transform:scale(1.05,1.02) skewX(2deg)}}
+@keyframes xCl{from{transform:translateX(-14px)}to{transform:translateX(14px)}}
+@keyframes xDr{0%{opacity:0;transform:translate(-14px,8px) scale(.4)}25%{opacity:1}100%{opacity:0;transform:translate(26px,-6px)}}
+@keyframes xDrB{0%{opacity:0;transform:translate(14px,8px) scale(.4)}25%{opacity:1}100%{opacity:0;transform:translate(-26px,-6px)}}
+@keyframes xEm{0%{opacity:0;transform:translateY(46px) scale(.5)}20%{opacity:1}75%{opacity:1}100%{opacity:0;transform:translate(9px,-74px) scale(1.1) rotate(60deg)}}
+@keyframes xFl{from{transform:scale(1.02,.93) skewX(-2deg)}to{transform:scale(.97,1.07) skewX(2.500deg)}}
+@keyframes xFl2{from{transform:scale(.96,1.08) skewX(3deg)}to{transform:scale(1.04,.92) skewX(-2.500deg)}}
+@keyframes xFs{0%,24%{opacity:0}30%{opacity:.5}100%{opacity:0}}
+@keyframes xFsB{0%,32%{opacity:0}38%{opacity:.6}100%{opacity:0}}
+@keyframes xGl{from{opacity:.45}to{opacity:1}}
+@keyframes xHeave{0%,18%{transform:none}30%{transform:scale(1.04,.94)}44%{transform:translateY(-7px) scale(.985,1.03)}56%{transform:scale(1.03,.96)}68%,100%{transform:none}}
+@keyframes xHold{0%,20%,48%,100%{transform:none}26%{transform:translateY(14px)}34%{transform:translateY(-12px)}40%{transform:translateY(5px)}}
+@keyframes xLand{0%{transform:translateY(-440px) scale(.9,1.15);animation-timing-function:cubic-bezier(.7,0,1,.6)}30%{transform:scale(.94,1.08)}36%,42%{transform:scale(1.16,.78)}62%{transform:translateY(-10px) scale(.96,1.05)}80%{transform:scale(1.03,.97)}100%{transform:none}}
+@keyframes xLandB{0%{transform:translateY(-460px) scale(.9,1.15);animation-timing-function:cubic-bezier(.8,0,1,.6)}36%{transform:scale(.96,1.06)}41%,52%{transform:scale(1.2,.72)}72%{transform:scale(.97,1.04)}100%{transform:none}}
+@keyframes xLandC{0%{transform:translateY(-440px)}35%{transform:translateY(0) scale(.92,1.1)}41%,48%{transform:scale(1.14,.8)}70%{transform:translateY(-22px) scale(.97,1.05)}100%{transform:none}}
+@keyframes xLazy{0%,100%{transform:none}40%{transform:translateY(-3px) rotate(1.500deg)}60%{transform:scale(1.02,.97)}}
+@keyframes xLev{0%,100%{transform:none}50%{transform:translateY(-10px)}}
+@keyframes xM1{from{transform:none}to{transform:translate(-9px,3px) rotate(-2.500deg)}}
+@keyframes xM2{from{transform:none}to{transform:translate(9px,-3px) rotate(2.500deg)}}
+@keyframes xPl{from{transform:scale(.96)}to{transform:scale(1.05)}}
+@keyframes xPn{from{transform:translate(-110px,20px)}to{transform:translate(390px,-40px)}}
+@keyframes xPnB{from{transform:translate(110px,30px)}to{transform:translate(-390px,-20px)}}
+@keyframes xPu{from{transform:scale(.93)}to{transform:translateY(-6px) scale(1.08)}}
+@keyframes xPump{0%,100%{transform:none}26%{transform:rotate(9deg) scale(.96)}42%{transform:rotate(-7deg) scale(1.13)}54%{transform:rotate(-3deg) scale(1.05)}66%{transform:rotate(-6deg) scale(1.11)}}
+@keyframes xPunch{0%,26%{transform:none}32%{transform:scale(1.07)}42%{transform:scale(1.05) translate(-6px,5px)}52%{transform:scale(1.04) translate(6px,-4px)}64%{transform:scale(1.02) translate(-3px,2px)}100%{transform:none}}
+@keyframes xQuake{0%,30%{transform:none}35%{transform:scale(1.12) translate(0,14px)}42%{transform:scale(1.1) translate(-11px,-8px)}49%{transform:scale(1.08) translate(11px,7px)}56%{transform:scale(1.07) translate(-8px,-5px)}64%{transform:scale(1.05) translate(7px,4px)}74%{transform:scale(1.03) translate(-4px,-2px)}100%{transform:none}}
+@keyframes xRi{from{transform:translateY(7px) rotate(-7deg)}to{transform:translateY(-10px) rotate(9deg)}}
+@keyframes xRise{0%{transform:translateY(430px)}34%{transform:translateY(-18px)}40%{transform:translateY(6px)}100%{transform:none}}
+@keyframes xRumble{0%,24%,46%,100%{transform:none}28%{transform:scale(1.03) translate(-5px,4px)}32%{transform:scale(1.03) translate(5px,-4px)}36%{transform:scale(1.02) translate(-4px,2px)}40%{transform:scale(1.02) translate(3px,-2px)}}
+@keyframes xRun{0%,100%{transform:translateY(0) rotate(-2deg) scale(1.03,.96)}50%{transform:translateY(-12px) rotate(2.500deg) scale(.98,1.03)}}
+@keyframes xShk{0%,100%{transform:translate(-1.600px,.6px) rotate(-.6deg)}50%{transform:translate(1.600px,-.6px) rotate(.6deg)}}
+@keyframes xSp{to{transform:rotate(360deg)}}
+@keyframes xSpd{from{transform:translateX(30px)}to{transform:translateX(-40px)}}
+@keyframes xSteam{0%{opacity:0;transform:translateY(18px) scale(.35)}25%{opacity:1}60%{opacity:.95}100%{opacity:0;transform:translateY(-34px) scale(1.4)}}
+@keyframes xStomp{0%,38%,60%,100%{transform:none}42%{transform:scale(1.03) translateY(5px)}46%{transform:scale(1.03) translate(-3px,-3px)}51%{transform:scale(1.02) translate(3px,2px)}}
+@keyframes xTr{from{transform:scaleX(.94)}to{transform:scaleX(1.1) scaleY(1.12)}}
+@keyframes xTv{0%{opacity:1}20%{opacity:.6}28%{opacity:1}55%{opacity:.75}70%{opacity:1}84%{opacity:.5}90%{opacity:1}}
+@keyframes xTw{0%,100%{transform:scale(.35) rotate(-20deg)}45%{transform:scale(1.2) rotate(8deg)}65%{transform:scale(1)}}
+@keyframes xZap{0%{opacity:1;transform:none}5%{opacity:0}9%{opacity:1;transform:scaleX(-1)}16%{opacity:0}46%{opacity:1;transform:none}50%{opacity:.2}54%{opacity:1}62%{opacity:0}}
+@keyframes zZ{0%,50%{opacity:0;transform:scale(.2);animation-timing-function:cubic-bezier(.1,1.2,.4,1)}64%{opacity:1;transform:scale(1.15) rotate(8deg)}72%{transform:none}86%{opacity:1;transform:translate(3px,-4px)}100%{opacity:0;transform:translate(9px,-14px)}}

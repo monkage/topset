@@ -46,7 +46,7 @@ export function SettingsScreen() {
       <Switch label="Offer mobility on Today" on={showMob} onPress={() => set({ showMob: !showMob })} />
       <Switch label="Sound effects" on={sounds} onPress={() => { set({ sounds: !sounds }); if (!sounds) noise('level'); }} />
       <Switch label="Show the mascots" on={pals} onPress={() => set({ pals: !pals })} />
-      <Tap label="Meet the crew" onPress={() => nav.navigate('Crew')} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, justifyContent: 'flex-start', backgroundColor: t.panel, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8, marginTop: 8 }}><Crew always who="bumper" mood="hello" size={84} /><View style={{ flex: 1 }}><T w="b" size={18}>Meet the crew</T><T size={15} c={t.sub}>Bumper, Atlas and Bell, and all their moods</T></View><Icon name="next" c={t.sub} /></Tap>
+      <Tap label="Meet the crew" onPress={() => nav.navigate('Crew')} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, justifyContent: 'flex-start', backgroundColor: t.panel, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8, marginTop: 8 }}><Crew always who="bumper" mood="hello" size={76} /><View style={{ flex: 1 }}><T w="b" size={18}>Meet the crew</T><T size={15} c={t.sub}>Bumper, Hundo and Bell, and all their moods</T></View><Icon name="next" c={t.sub} /></Tap>
       <H>Your gym</H>
       <Field label="Gym name" value={gym} maxLength={14} placeholder="Gym name" onChangeText={(v) => set({ gymName: v })} />
       <T c={t.sub} style={{ marginTop: 12 }}>Turn on what it has. Only these show up in your workouts and swaps.</T>

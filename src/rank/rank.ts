@@ -2,7 +2,7 @@ import { BY_ID, type Pattern } from '../data/exercises';
 import { oneRepMax, type Session, type SetLog } from '../engine';
 
 /** Forty steps: eight tiers of five levels. */
-export const TIERS = ['Couch Escapee', 'Noodle Arms', 'Newbie Gains', 'Gym Rat', 'Absolute Unit', 'Certified Chad', 'Greek Statue', 'Titan'] as const;
+export const TIERS = ['Couch Escapee', 'Noodle Arms', 'Newbie Gains', 'Gym Rat', 'Absolute Unit', 'Certified Chad', 'Final Boss', 'Titan'] as const;
 export const LEVELS = [1, 2, 3, 4, 5] as const;
 export const tierOf = (i: number) => Math.floor(i / 5), levelOf = (i: number) => (i % 5) + 1;
 export const rankName = (i: number) => `${TIERS[tierOf(i)]} ${levelOf(i)}`;

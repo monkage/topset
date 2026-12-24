@@ -1,5 +1,6 @@
-- Training tips based on how you really lift, from published research. Find them on Progress
-- Get told when a friend starts a fight, even with the app closed. You can turn it off
-- After a break, weights start lower the longer you were away
-- No more easy weeks by the calendar. They come up when your lifts stop moving
-- Fixed the app sometimes closing right after you open it on newer Android phones
+- The crew is redrawn. Bumper and Bell are back in sunglasses, and Hundo the dumbbell joins them
+- Every mood has a new, much livelier move. Tap them and they go again
+- All 40 ranks are redrawn, from asleep on the couch to splitting the moon
+- Greek Statue is now Final Boss
+- Your rank, your friends' ranks, rank-ups and fights all move in full
+- New badges to match

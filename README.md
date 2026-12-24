@@ -20,7 +20,8 @@ Topset is a personal project, free and shared as it is, with no warranty of any 
 - `src/alerts.ts`: the check for new fights while the app is closed.
 - `src/online.ts`, `src/net.ts`, `src/lock.ts`: friends, the server, and locking the online backup.
 - `server/setup.sql`: everything the server does. Paste it into Supabase to set one up. `server/check.mjs` tests it.
-- `tools/show/`: the drawings, sounds, rank-ups and fights. Run `python3 tools/show/build.py` after changing them.
+- `src/crew/`: the three mascots. How they move is in `tools/crew/moves.css`. Run `node tools/crew/build.mjs` after changing it.
+- `tools/show/`: the ranks, badges, sounds, rank-ups and fights. Run `python3 tools/show/build.py` and `python3 tools/show/pictures.py` after changing them.
 - `site/`: the website.
 - `src/screens/`: one file per screen.
 - `src/data/legal.ts`: the privacy policy and terms. Run `npm run legal` after changing them, and raise `LEGAL_V` if the meaning changed.

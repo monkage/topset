@@ -11,7 +11,11 @@ appId: com.monkage.topset
 - tapOn: 'Meet the crew'
 - extendedWaitUntil: { visible: 'Show them around the app', timeout: 20000 }
 - takeScreenshot: 098-crew
-- tapOn: 'Happy'
-- takeScreenshot: 099-crew-happy
+- takeScreenshot: 098b-crew-moving
+- tapOn: 'Party'
+- takeScreenshot: 099-crew-party
+- takeScreenshot: 099b-crew-party-moving
+- scrollUntilVisible: { element: 'Goal', timeout: 30000, speed: 60 }
+- takeScreenshot: 0990-crew-hundo
 - scrollUntilVisible: { element: 'Bell', timeout: 30000, speed: 60 }
 - takeScreenshot: 0991-crew-bell

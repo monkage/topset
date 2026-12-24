@@ -14,13 +14,18 @@ appId: com.monkage.topset
 - extendedWaitUntil: { visible: '.*(of the way to|hit the mark for).*', timeout: 20000 }
 - waitForAnimationToEnd: { timeout: 2000 }
 - takeScreenshot: 092-ranks
-- scrollUntilVisible: { element: 'Greek Statue 5,.*', timeout: 60000, speed: 60 }
+- takeScreenshot: 092b-ranks-moving
+- scrollUntilVisible: { element: 'Final Boss 5,.*', timeout: 60000, speed: 60 }
 - takeScreenshot: 093-ladder
-- tapOn: 'Greek Statue 5,.*'
+- tapOn: 'Final Boss 5,.*'
 - extendedWaitUntil: { visible: 'Before', timeout: 10000 }
-- takeScreenshot: 094-crown
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 094-boss
+- takeScreenshot: 094b-boss-moving
 - tapOn: 'After'
-- takeScreenshot: 095-legend
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 095-titan
+- takeScreenshot: 095b-titan-moving
 - pressKey: back
 - scrollUntilVisible: { element: '.*Play it again.*', timeout: 60000, speed: 60 }
 - tapOn: { text: '.*Play it again.*', index: 0 }

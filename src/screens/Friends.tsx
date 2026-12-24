@@ -6,9 +6,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Bout, Card, Friend, Mate } from '../card';
 import { Crew } from '../crew/Crew';
 import { MUSCLE_LABEL } from '../data/exercises';
-import { Badge, Form, LOOK, lookOf, Rays } from '../form/Form';
-import { FORM } from '../form/pictures';
-import { Show } from '../form/Show';
+import { Badge, Form, LOOK, lookOf, onSky, Rays } from '../form/Form';
+import { HEAD } from '../form/pictures';
+import { Show, Stage } from '../form/Show';
 import { askLeave, canAlert, leave, type Leave } from '../lib/alerts';
 import { shareWords } from '../lib/files';
 import { pretty } from '../lock';
@@ -35,17 +35,17 @@ const Note = ({ text }: { text: string }) => (text ? <View style={{ backgroundCo
 /** One line for Today and Progress. Only there when this version has a server. */
 export function FriendsRow() {
   const nav = useNavigation<Nav>(), t = useTheme(), o = useApp((s) => s.online), news = useNews(), k = useRank(); if (!serverOn) return null; const c = lookOf(k.step);
-  return <Tap label={news.length ? `${news[0].name} started a fight with you` : 'Friends'} onPress={() => nav.navigate('Friends')} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, justifyContent: 'flex-start', backgroundColor: news.length ? c.bg : t.panel, borderRadius: 24, paddingVertical: 10, paddingLeft: 10, paddingRight: 16, marginTop: 12 }}><Image source={FORM[k.step ?? 0]} style={{ width: 62, height: 68 }} fadeDuration={0} /><View style={{ flex: 1 }}><T w="b" size={18} c={news.length ? c.ink : t.ink}>{news.length ? `${news[0].name} came for you` : 'Friends'}</T><T size={15} c={news.length ? c.ink : t.sub}>{news.length ? 'Tap to see how it went' : o ? (o.groups.length ? `${o.groups.length === 1 ? o.groups[0].name : `${o.groups.length} groups`}. ${o.wins} won, ${o.losses} lost.` : 'Start a group or join one') : 'Compare ranks, copy splits, settle it with a fight'}</T></View><Icon name="next" c={news.length ? c.ink : t.sub} /></Tap>;
+  return <Tap label={news.length ? `${news[0].name} started a fight with you` : 'Friends'} onPress={() => nav.navigate('Friends')} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, justifyContent: 'flex-start', backgroundColor: news.length ? c.bg : t.panel, borderRadius: 24, paddingVertical: 10, paddingLeft: 10, paddingRight: 16, marginTop: 12 }}><Image source={HEAD[tierOf(k.step ?? 0)]} style={{ width: 62, height: 62, borderRadius: 18 }} fadeDuration={0} /><View style={{ flex: 1 }}><T w="b" size={18} c={news.length ? c.ink : t.ink}>{news.length ? `${news[0].name} came for you` : 'Friends'}</T><T size={15} c={news.length ? c.ink : t.sub}>{news.length ? 'Tap to see how it went' : o ? (o.groups.length ? `${o.groups.length === 1 ? o.groups[0].name : `${o.groups.length} groups`}. ${o.wins} won, ${o.losses} lost.` : 'Start a group or join one') : 'Compare ranks, copy splits, settle it with a fight'}</T></View><Icon name="next" c={news.length ? c.ink : t.sub} /></Tap>;
 }
 
 /** Making an account: a name, and nothing else. */
 export function Join() {
   // Friends shows this page itself until there is an account, and then there is nowhere to go.
-  const nav = useNavigation<Nav>(), here = useRoute().name, t = useTheme(), k = useRank(), [name, setName] = useState(''), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false), [weights, setWeights] = useState(false), [split, setSplit] = useState(false), ok = /^[A-Za-z0-9_]{3,15}$/.test(name.trim());
+  const nav = useNavigation<Nav>(), here = useRoute().name, t = useTheme(), k = useRank(), wide = Math.min(useWindowDimensions().width, 600) - 40, [name, setName] = useState(''), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false), [weights, setWeights] = useState(false), [split, setSplit] = useState(false), ok = /^[A-Za-z0-9_]{3,15}$/.test(name.trim());
   const go = async () => { setBusy(true); setMsg(''); try { await join(name, { weights, split }); noise('level'); if (here === 'Join') nav.replace('Friends'); } catch (e) { setMsg(why(e)); } setBusy(false); };
   return (
     <Page title="Train with friends" onBack={() => nav.goBack()}>
-      <View style={{ backgroundColor: lookOf(k.step).bg, borderRadius: 26, overflow: 'hidden', alignItems: 'center', paddingTop: 6 }}><Rays step={k.step} at={0.6} /><Form step={k.step ?? 0} size={200} /></View>
+      <View style={{ borderRadius: 26, overflow: 'hidden' }}><Stage step={k.step ?? 0} w={wide} h={Math.min(300, wide * 0.8)} /></View>
       <T size={17} style={{ marginTop: 14 }}>Pick a name and your friends can see your rank and your workouts. You can see theirs, and start a fight. No email and no password.</T>
       <H>Your name</H>
       <Field label="Your name" value={name} onChangeText={(v) => { setName(v.replace(/\s/g, '_')); setMsg(''); }} maxLength={15} placeholder="iron_ihsan" autoCapitalize="none" autoCorrect={false} />
@@ -124,7 +124,7 @@ export function Friends() {
   const c = lookOf(k.step), open = (s: typeof sheet) => { setTold(''); setText(s === 'name' ? o.name : ''); setSheet(s); };
   return (
     <Page title="Friends" onBack={() => nav.goBack()} right={<Tap label="Your account" onPress={() => open('more')} style={{ width: 48, alignItems: 'center' }}><Icon name="gear" /></Tap>}>
-      {news.map((b) => { const f = LOOK[tierOf(b.theirs)]; return <Tap key={b.id} label={`${b.name} came for you. See the fight`} onPress={() => setPlay(b)} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 10, backgroundColor: f.bg, borderRadius: 22, padding: 12, marginBottom: 10 }}><Image source={FORM[b.theirs]} style={{ width: 66, height: 73 }} fadeDuration={0} /><View style={{ flex: 1 }}><T w="x" size={30} c={f.ink}>{b.name} came for you</T><T c={f.ink}>Tap to see how it went</T></View><Icon name="play" c={f.ink} /></Tap>; })}
+      {news.map((b) => { const f = LOOK[tierOf(b.theirs)]; return <Tap key={b.id} label={`${b.name} came for you. See the fight`} onPress={() => setPlay(b)} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 10, backgroundColor: f.bg, borderRadius: 22, padding: 12, marginBottom: 10 }}><Form step={b.theirs} size={70} /><View style={{ flex: 1 }}><T w="x" size={30} c={f.ink}>{b.name} came for you</T><T c={f.ink}>Tap to see how it went</T></View><Icon name="play" c={f.ink} /></Tap>; })}
       <Tap label={`${o.name}, ${k.step === null ? 'no rank yet' : rankName(k.step)}. See your profile`} onPress={() => nav.navigate('Friend', { id: o.id, name: o.name })} style={{ backgroundColor: c.bg, borderRadius: 26, height: 150, overflow: 'hidden', paddingLeft: 132, paddingRight: 14, justifyContent: 'center', alignItems: 'stretch' }}><Rays step={k.step} at={0.6} /><View style={{ position: 'absolute', left: 4, bottom: 2 }}><Form step={k.step ?? 0} size={124} /></View><T w="x" size={o.name.length > 10 ? 32 : 40} c={c.ink} numberOfLines={1}>{o.name}</T><T w="b" size={17} c={c.ink}>{k.step === null ? 'No rank yet' : rankName(k.step)}</T><T c={c.ink}>{o.wins} won, {o.losses} lost</T></Tap>
       {!o.noted && <CodeCard />}
       {o.groups.length > 0 ? <>
@@ -132,7 +132,7 @@ export function Friends() {
         <H right={<T c={t.sub}>{new Date().toLocaleDateString('en-CA', { month: 'long' })}</T>}>{group!.name}</H>
         {!list && !msg && <ActivityIndicator color={t.ink} style={{ marginVertical: 30 }} />}
         {list?.map((m, i) => { const q = lookOf(m.step); return <Tap key={m.id} label={`${i + 1}. ${m.name}, ${rankName(m.step)}, ${m.points} points`} onPress={() => nav.navigate('Friend', { id: m.id, name: m.name })} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, justifyContent: 'flex-start', paddingVertical: 7, borderTopWidth: i ? 1 : 0, borderColor: t.line }}>
-          <T w="x" size={30} style={{ width: 30 }} center c={i < 3 ? t.ink : t.sub}>{i + 1}</T><View style={{ width: 62, height: 62, borderRadius: 18, backgroundColor: q.bg, alignItems: 'center', justifyContent: 'flex-end', overflow: 'hidden' }}><Image source={FORM[m.step]} style={{ width: 60, height: 66, marginBottom: -4 }} fadeDuration={0} /></View>
+          <T w="x" size={30} style={{ width: 30 }} center c={i < 3 ? t.ink : t.sub}>{i + 1}</T><Image source={HEAD[tierOf(m.step)]} style={{ width: 62, height: 62, borderRadius: 18 }} fadeDuration={0} />
           <View style={{ flex: 1 }}><T w="b" size={18} numberOfLines={1}>{m.name}{m.me ? ' (you)' : ''}</T><T size={15} c={t.sub}>{rankName(m.step)}{m.streak > 1 ? `, ${m.streak} week streak` : ''}</T></View><View style={{ alignItems: 'flex-end' }}><T w="x" size={34}>{m.points}</T><T size={13} c={t.sub}>points</T></View></Tap>; })}
         <Note text={msg} />
         {list && list.length < 2 && <T c={t.sub} style={{ marginTop: 10 }}>Just you so far. Send the code around.</T>}
@@ -140,7 +140,7 @@ export function Friends() {
         <T size={15} c={t.sub} center style={{ marginTop: 8 }}>Or give them this code: <T w="b" size={17} selectable>{group!.code}</T></T>
         <T size={15} c={t.sub} style={{ marginTop: 16 }}>Points start over each month. 10 for a workout, 1 for every hard set, 5 for beating a best and 15 for a full week.</T>
         <Btn title={group!.mine && group!.size > 1 ? 'Leave this group. The next person takes over' : 'Leave this group'} h={48} style={{ marginTop: 12 }} onPress={() => act(async () => { await leaveGroup(group!.id); setAt(null); })} />
-      </> : <View style={{ marginTop: 18 }}><View style={{ alignItems: 'center' }}><Crew who="atlas" mood="cheer" size={150} /></View><T w="b" size={20} center style={{ marginTop: 8 }}>Start a group for your friends</T><T c={t.sub} center style={{ marginBottom: 14 }}>You get a code to share. Everyone with it lands on the same board.</T><Btn title="New group" icon="plus" bg={t.ink} c={t.bg} onPress={() => open('new')} /><Btn title="Join a group" style={{ marginTop: 10 }} onPress={() => open('join')} /></View>}
+      </> : <View style={{ marginTop: 18 }}><View style={{ alignItems: 'center' }}><Crew who="hundo" mood="cheer" size={150} /></View><T w="b" size={20} center style={{ marginTop: 8 }}>Start a group for your friends</T><T c={t.sub} center style={{ marginBottom: 14 }}>You get a code to share. Everyone with it lands on the same board.</T><Btn title="New group" icon="plus" bg={t.ink} c={t.bg} onPress={() => open('new')} /><Btn title="Join a group" style={{ marginTop: 10 }} onPress={() => open('join')} /></View>}
       <Btn title="Past fights" icon="repeat" h={52} style={{ marginTop: 10 }} onPress={async () => { open('past'); try { setPast(await pastFights()); } catch (e) { setTold(why(e)); } }} />
       {o.groups.length > 0 && <AlertOffer />}
 
@@ -169,10 +169,10 @@ export function FriendScreen() {
   const fight = async () => { setBusy(true); setSaid(''); noise('charge'); try { setPlay(await fightThem(id)); } catch (e) { setSaid(why(e)); } setBusy(false); };
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <TopBar bg={c.bg} c={c.ink} title={top.down ? w?.name ?? name : undefined} />
+      <TopBar bg={c.sky} c={onSky(w?.step ?? null)} title={top.down ? w?.name ?? name : undefined} />
       <ScrollView {...top.scroll} contentContainerStyle={{ paddingBottom: ins.bottom + 40 }}>
-        <View style={{ backgroundColor: c.bg, overflow: 'hidden', paddingBottom: 18 }}><Rays step={w?.step ?? null} at={0.36} /><View style={{ width: '100%', maxWidth: 600, alignSelf: 'center', paddingHorizontal: 20 }}>
-          <View style={{ alignItems: 'center', minHeight: 200 }}>{w && <Form step={w.step} size={Math.min(270, wide * 0.64)} />}</View>
+        <View style={{ height: Math.min(win.width * 1.02, win.height * 0.42), backgroundColor: c.sky }}>{w && <Stage step={w.step} w={win.width} h={Math.min(win.width * 1.02, win.height * 0.42)} />}</View>
+        <View style={{ backgroundColor: c.bg, overflow: 'hidden', paddingBottom: 18, paddingTop: 8, borderTopWidth: 5, borderColor: '#14151A' }}><Rays step={w?.step ?? null} at={0} /><View style={{ width: '100%', maxWidth: 600, alignSelf: 'center', paddingHorizontal: 20 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>{w && <View style={{ marginLeft: -8 }}><Badge step={w.step} size={92} /></View>}<View style={{ flex: 1 }}><T w="x" size={(w?.name ?? name).length > 11 ? 42 : 56} c={c.ink} numberOfLines={1} accessibilityRole="header">{w?.name ?? name}</T>{w && <T w="b" size={18} c={c.ink}>{card && card.n ? rankName(w.step) : 'No rank yet'}</T>}</View></View>
           {w && <View style={{ flexDirection: 'row', marginTop: 12, backgroundColor: 'rgba(0,0,0,0.14)', borderRadius: 20, paddingVertical: 12 }}><Big n={`${w.wins} to ${w.losses}`} label="fights" c={c.ink} /><Big n={card?.streak ?? w.streak} label="week streak" c={c.ink} /><Big n={card?.n ?? 0} label="workouts" c={c.ink} /><Big n={card?.medals ?? 0} label="medals" c={c.ink} /></View>}
         </View></View>

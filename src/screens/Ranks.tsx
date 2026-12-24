@@ -1,12 +1,11 @@
 import { useNavigation } from '@react-navigation/native';
 import React, { useMemo, useState } from 'react';
-import { Image, ScrollView, useWindowDimensions, View } from 'react-native';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BY_ID } from '../data/exercises';
 import { perHand, stepOf as jumpOf } from '../engine';
-import { ADDS, Badge, Form, LOOK, lookOf, Rays } from '../form/Form';
-import { FORM } from '../form/pictures';
-import { Show } from '../form/Show';
+import { ADDS, Badge, Form, LOOK, lookOf, onSky, Rays } from '../form/Form';
+import { Show, Stage } from '../form/Show';
 import type { Nav } from '../nav';
 import { AREAS, LEVELS, MARK, TIERS, levelOf, rankName, rankOf, tierOf, waysUp, type LiftRank, type Rank, type RankUp, type Who } from '../rank/rank';
 import { useApp } from '../store';
@@ -54,15 +53,15 @@ export function AreaTiles({ areas }: { areas: { id: string; name: string; step: 
 const LADDER = TIERS.map((_, i) => 7 - i);
 export function Ranks() {
   const nav = useNavigation<Nav>(), t = useTheme(), ins = useSafeAreaInsets(), k = useRank(), who = useWho(), top = useTop(), ways = useNext(k), win = useWindowDimensions(), [look, setLook] = useState<number | null>(null), [play, setPlay] = useState<RankUp | null>(null), [all, setAll] = useState(false);
-  const c = lookOf(k.step), size = Math.min(330, win.width * 0.78, win.height * 0.42), noBody = !who.sex || !who.body.length, w5 = (Math.min(600, win.width) - 24) / 5;
+  const c = lookOf(k.step), tall = Math.min(win.width * 1.06, win.height * 0.46), noBody = !who.sex || !who.body.length, w5 = (Math.min(600, win.width) - 24) / 5, wide = Math.min(win.width, 600) - 40;
   const lifts = all ? k.lifts : k.lifts.slice(0, 6), first = k.ups[0], seen = look === null ? null : LOOK[tierOf(look)];
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <TopBar bg={c.bg} c={c.ink} title={top.down ? (k.step === null ? 'Rank' : rankName(k.step)) : undefined} />
+      <TopBar bg={c.sky} c={onSky(k.step)} title={top.down ? (k.step === null ? 'Rank' : rankName(k.step)) : undefined} />
       <ScrollView {...top.scroll} contentContainerStyle={{ paddingBottom: ins.bottom + 40 }}>
-        <View style={{ backgroundColor: c.bg, paddingBottom: 26, overflow: 'hidden' }}><Rays step={k.step} at={0.3} /><View style={{ paddingHorizontal: 20, width: '100%', maxWidth: 600, alignSelf: 'center' }}>
-          <View style={{ alignItems: 'center', opacity: k.step === null ? 0.6 : 1 }}><Form step={k.step ?? 0} size={size} still={k.step === null} /></View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
+        <View style={{ backgroundColor: c.sky }}><View style={{ opacity: k.step === null ? 0.6 : 1 }}><Stage step={k.step ?? 0} w={win.width} h={tall} still={k.step === null} /></View></View>
+        <View style={{ backgroundColor: c.bg, paddingBottom: 26, overflow: 'hidden', borderTopWidth: 5, borderColor: '#14151A' }}><Rays step={k.step} at={0} /><View style={{ paddingHorizontal: 20, width: '100%', maxWidth: 600, alignSelf: 'center' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 }}>
             {k.step !== null && <View style={{ marginLeft: -10 }}><Badge step={k.step} size={118} /></View>}
             <View style={{ flex: 1 }}><T w="x" size={k.step !== null && rankName(k.step).length > 12 ? 44 : 58} c={c.ink} accessibilityRole="header" style={{ letterSpacing: -0.5 }}>{k.step === null ? 'No rank yet' : rankName(k.step)}</T>{k.step !== null && <View style={{ alignSelf: 'flex-start', backgroundColor: '#14151A', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6, marginTop: 8 }}><T w="b" size={15} c="#FFFFFF">{ADDS[k.step]}</T></View>}</View>
           </View>
@@ -82,22 +81,23 @@ export function Ranks() {
           {k.lifts.length > 0 && <><H>Every lift has a rank</H>{lifts.map((l, i) => <LiftItem key={l.ex} l={l} first={i === 0} />)}{k.lifts.length > 6 && <Btn title={all ? 'Show fewer' : `Show all ${k.lifts.length}`} h={48} style={{ marginTop: 10 }} onPress={() => setAll(!all)} />}</>}
         </View>
         <View style={{ width: '100%', maxWidth: 600, alignSelf: 'center' }}>
-          <View style={{ paddingHorizontal: 20 }}><H>The whole ladder</H><T size={16} c={t.sub} style={{ marginBottom: 14 }}>Eight forms, five levels in each. Every level adds something. Tap one to see it up close.</T></View>
+          <View style={{ paddingHorizontal: 20 }}><H>The whole ladder</H><T size={16} c={t.sub} style={{ marginBottom: 14 }}>Eight ranks, five levels in each. Every level adds something. Tap one to see it move.</T></View>
           {LADDER.map((q) => { const m = LOOK[q]; return <View key={q} style={{ backgroundColor: m.bg, paddingVertical: 14, paddingHorizontal: 12 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, gap: 8 }}><T w="x" size={34} c={m.ink} style={{ flex: 1 }}>{TIERS[q]}</T>{k.step !== null && tierOf(k.step) === q && <T w="b" size={16} c={m.ink}>You are here</T>}{k.step !== null && q < tierOf(k.step) && <Icon name="check" size={22} w={3.4} c={m.ink} />}</View>
-            <View style={{ flexDirection: 'row', marginTop: 4 }}>{LEVELS.map((r, i) => { const n = q * 5 + i, got = k.step !== null && n <= k.step; return <Tap key={r} label={`${rankName(n)}, ${ADDS[n]}, ${got ? 'reached' : 'not yet'}`} onPress={() => setLook(n)} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-start', borderRadius: 16, paddingVertical: 6, backgroundColor: n === k.step ? 'rgba(255,255,255,0.35)' : 'transparent' }}><Image source={FORM[n]} style={{ width: w5, height: w5 * 1.105 }} fadeDuration={0} /><Badge step={n} size={w5 * 0.72} /><T w={n === k.step ? 'b' : 's'} size={16} c={m.ink}>{r}</T></Tap>; })}</View>
+            <View style={{ flexDirection: 'row', marginTop: 4 }}>{LEVELS.map((r, i) => { const n = q * 5 + i, got = k.step !== null && n <= k.step; return <Tap key={r} label={`${rankName(n)}, ${ADDS[n]}, ${got ? 'reached' : 'not yet'}`} onPress={() => setLook(n)} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-start', borderRadius: 16, paddingVertical: 6, backgroundColor: n === k.step ? 'rgba(255,255,255,0.35)' : 'transparent' }}><Form step={n} size={w5} still /><Badge step={n} size={w5 * 0.72} /><T w={n === k.step ? 'b' : 's'} size={16} c={m.ink}>{r}</T></Tap>; })}</View>
           </View>; })}
         </View>
         <View style={{ paddingHorizontal: 20, width: '100%', maxWidth: 600, alignSelf: 'center' }}>
           {k.ups.length > 0 && <><H>Your climb</H>{[...k.ups].reverse().slice(0, 12).map((u, i) => <Tap key={`${u.t}${u.to}`} label={`${rankName(u.to)}. Play it again`} onPress={() => setPlay(u)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, justifyContent: 'flex-start', borderTopWidth: i ? 1 : 0, borderColor: t.line, minHeight: 62 }}><Badge step={u.to} size={52} /><View style={{ flex: 1 }}><T w="b" size={17}>{rankName(u.to)}</T><T size={15} c={t.sub}>{new Date(u.t).toLocaleDateString('en-CA', { month: 'long', day: 'numeric', year: 'numeric' })}{u === first ? ', your first rank' : ''}</T></View><Icon name="play" size={20} c={t.sub} /></Tap>)}</>}
           <H>How it works</H>
-          {['Your best sets are turned into an estimated one-rep max. Anything over 12 reps counts as 12, so you never need to test a single heavy rep.', 'That is compared with typical lifters of your size, using published averages. Machines differ from gym to gym, so treat those as rough.', 'Your first workout gives you a rank. For the first three it can jump more than one form at a time, while it finds out how strong you are.', 'After that, a new form takes two workouts at that level. Inside a form, one is enough.', 'Your rank never drops. Not for a missed week, an injury, or a holiday. Losing weight does not lift it either.', 'Push-ups and bodyweight leg work count up to a point. Pull-ups count all the way.'].map((q) => <View key={q} style={{ flexDirection: 'row', gap: 12, paddingVertical: 7 }}><Icon name="check" size={20} w={3} c={t.green} /><T size={16} style={{ flex: 1 }}>{q}</T></View>)}
+          {['Your best sets are turned into an estimated one-rep max. Anything over 12 reps counts as 12, so you never need to test a single heavy rep.', 'That is compared with typical lifters of your size, using published averages. Machines differ from gym to gym, so treat those as rough.', 'Your first workout gives you a rank. For the first three it can jump more than one rank at a time, while it finds out how strong you are.', 'After that, a new rank takes two workouts at that level. Inside a rank, one is enough.', 'Your rank never drops. Not for a missed week, an injury, or a holiday. Losing weight does not lift it either.', 'Push-ups and bodyweight leg work count up to a point. Pull-ups count all the way.'].map((q) => <View key={q} style={{ flexDirection: 'row', gap: 12, paddingVertical: 7 }}><Icon name="check" size={20} w={3} c={t.green} /><T size={16} style={{ flex: 1 }}>{q}</T></View>)}
         </View>
       </ScrollView>
       <ActiveBar inset={ins.bottom} />
       <Sheet open={look !== null} onClose={() => setLook(null)} title={look === null ? '' : rankName(look)}>{look !== null && seen && <View style={{ paddingBottom: 6 }}>
-        <View style={{ backgroundColor: seen.bg, borderRadius: 26, alignItems: 'center', paddingVertical: 8, overflow: 'hidden' }}><Rays step={look} /><Form key={look} step={look} size={Math.min(270, win.width - 90, win.height * 0.34)} /><View style={{ position: 'absolute', right: 4, top: 4 }}><Badge step={look} size={84} /></View></View>
-        <T w="b" size={19} center style={{ marginTop: 14 }}>{ADDS[look]}</T>
+        <View style={{ borderRadius: 26, alignItems: 'center', overflow: 'hidden' }}><Stage step={look} w={wide} h={Math.min(wide * 0.98, win.height * 0.4)} /></View>
+        <View style={{ alignItems: 'center', marginTop: -46 }} pointerEvents="none"><Badge step={look} size={92} /></View>
+        <T w="b" size={19} center style={{ marginTop: 6 }}>{ADDS[look]}</T>
         <T size={16} c={t.sub} center style={{ marginTop: 4 }}>{k.step !== null && look <= k.step ? 'You have this one.' : look === 0 ? 'Where everyone starts.' : `Reached when your lifts average ${Math.round(MARK[look] * 100)}% of a solid intermediate lifter your size.`}</T>
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}><Btn title="Before" icon="back" style={{ flex: 1 }} disabled={look === 0} onPress={() => setLook(Math.max(0, look - 1))} /><Btn title="After" icon="next" style={{ flex: 1 }} disabled={look === 39} onPress={() => setLook(Math.min(39, look + 1))} /></View>
       </View>}</Sheet>
@@ -111,7 +111,7 @@ function LiftItem({ l, first }: { l: LiftRank; first: boolean }) {
 }
 /** The moment you move up. */
 export function RankUpShow({ up, onClose }: { up: Pick<RankUp, 'from' | 'to' | 'first'>; onClose: () => void }) {
-  // More than one new form at once plays as one big jump.
+  // More than one new rank at once plays as one big jump.
   const jump = tierOf(up.to) - tierOf(up.from) > 1;
   return <Show q={{ kind: 'climb', from: up.first ? 0 : up.from, to: up.to, first: up.first || jump }} onClose={onClose} />;
 }

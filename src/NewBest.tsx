@@ -16,7 +16,7 @@ export function NewBest({ q }: { q: Best | null }) {
   return (
     <Animated.View pointerEvents="none" accessibilityLiveRegion="polite" style={[{ position: 'absolute', left: 12, right: 12, top: top + 6, zIndex: 20, maxWidth: 560, alignSelf: 'center' }, st]}>
       <View style={{ backgroundColor: '#2B1E06', borderRadius: 26, borderWidth: 3, borderColor: '#FFC61A', flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 14 }}>
-        <Crew key={q.n} who="atlas" mood="lift" on="dark" size={104} />
+        <Crew key={q.n} who="hundo" mood="lift" on="dark" size={104} />
         <View style={{ flex: 1 }}><T w="x" size={40} c="#FFC61A">New best</T><T w="b" size={18} c="#FFFFFF">{q.set}</T><T size={15} c="#FFFFFF" numberOfLines={1}>{q.name}</T></View>
       </View>
     </Animated.View>
