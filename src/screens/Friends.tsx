@@ -39,8 +39,9 @@ export function FriendsRow() {
 
 /** Making an account: a name, and nothing else. */
 export function Join() {
-  const nav = useNavigation<Nav>(), t = useTheme(), k = useRank(), [name, setName] = useState(''), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false), ok = /^[A-Za-z0-9_]{3,15}$/.test(name.trim());
-  const go = async () => { setBusy(true); setMsg(''); try { await join(name); noise('level'); nav.goBack(); nav.navigate('Friends'); } catch (e) { setMsg(why(e)); } setBusy(false); };
+  // Friends shows this page itself until there is an account, and then there is nowhere to go.
+  const nav = useNavigation<Nav>(), here = useRoute().name, t = useTheme(), k = useRank(), [name, setName] = useState(''), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false), ok = /^[A-Za-z0-9_]{3,15}$/.test(name.trim());
+  const go = async () => { setBusy(true); setMsg(''); try { await join(name); noise('level'); if (here === 'Join') nav.replace('Friends'); } catch (e) { setMsg(why(e)); } setBusy(false); };
   return (
     <Page title="Train with friends" onBack={() => nav.goBack()}>
       <View style={{ backgroundColor: lookOf(k.step).bg, borderRadius: 26, overflow: 'hidden', alignItems: 'center', paddingTop: 6 }}><Rays step={k.step} at={0.6} /><Form step={k.step ?? 0} size={200} /></View>

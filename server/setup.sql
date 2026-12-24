@@ -62,7 +62,11 @@ create or replace function public.t_self(p_id uuid) returns jsonb language sql s
 
 -- ---------- what the app can call
 -- Called once a day so the free project stays awake. It also clears the try counters, which hold internet addresses, after two days.
-create or replace function public.ping() returns text language plpgsql security definer set search_path = '' as $$ begin delete from public.hits where day < current_date - 1; return 'ok'; end $$;
+create or replace function public.ping() returns text language plpgsql security definer set search_path = '' as $$ begin
+  delete from public.hits where day < current_date - 1;
+  -- Empty accounts left behind by server/live.mjs, if a check was cut short.
+  delete from public.profiles p where p.name ~ '^check_[0-9a-z]{6,8}$' and p.created < now() - interval '1 day' and coalesce(p.card ->> 'n', '0') = '0';
+  return 'ok'; end $$;
 
 create or replace function public.sign_up(p_key text, p_name text) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare v uuid; n text := public.t_name(p_name); begin
