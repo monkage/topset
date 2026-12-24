@@ -1,6 +1,7 @@
 import { strFromU8, unzipSync } from 'fflate';
 import { BY_ID, EXERCISES, type Color, type Exercise, type Gear, type Muscle, type Pattern, type Slot } from './data/exercises';
 import type { Item, Left, Session, SetLog, Split } from './engine';
+import type { Cardio, CardioKind } from './health';
 
 // Reads workouts that were logged somewhere else: Hevy, Strong, any spreadsheet, or what an AI chat made out of notes.
 
@@ -22,21 +23,34 @@ export function rowsOf(text: string): string[][] {
   return out.slice(0, 100000);
 }
 const plain = (s: string) => s.replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&');
+/** Every <tag>…</tag> in order. A plain search, because one pattern run over a whole sheet took minutes on a phone. */
+function* parts(s: string, tag: string): Generator<string> {
+  const open = `<${tag}`, close = `</${tag}>`;
+  for (let p = s.indexOf(open); p >= 0; p = s.indexOf(open, p)) {
+    const n = s[p + open.length], gt = s.indexOf('>', p); if (gt < 0) return;
+    if (n !== '>' && n !== ' ' && n !== '/' && n !== '\n' && n !== '\r' && n !== '\t') { p = gt; continue; }
+    if (s[gt - 1] === '/') { yield ''; p = gt; continue; }
+    const end = s.indexOf(close, gt); if (end < 0) return; yield s.slice(gt + 1, end); p = end + close.length;
+  }
+}
 /** The first sheet of an Excel or Google Sheets file that has anything in it. */
 export function sheetOf(file: Uint8Array): string[][] {
   let size = 0; const z = unzipSync(file, { filter: (f) => { if (!/^xl\/(sharedStrings\.xml|worksheets\/sheet\d+\.xml)$/.test(f.name)) return false; size += f.originalSize; if (size > 60e6) throw new Error('That file is too big.'); return true; } });
-  const words = z['xl/sharedStrings.xml'] ? [...strFromU8(z['xl/sharedStrings.xml']).matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) => plain([...m[1].replace(/<rPh[\s\S]*?<\/rPh>/g, '').matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map((k) => k[1]).join(''))) : [];
+  const words = z['xl/sharedStrings.xml'] ? [...parts(strFromU8(z['xl/sharedStrings.xml']), 'si')].map((m) => plain([...parts(m.replace(/<rPh[\s\S]*?<\/rPh>/g, ''), 't')].join(''))) : [];
   const sheets = Object.keys(z).filter((k) => k.includes('worksheets')).sort((a, b) => parseInt(a.replace(/\D/g, ''), 10) - parseInt(b.replace(/\D/g, ''), 10)); let best: string[][] = [];
   for (const k of sheets) {
     const rows: string[][] = [];
-    for (const r of strFromU8(z[k]).matchAll(/<row[^>]*>([\s\S]*?)<\/row>/g)) {
+    for (const r of parts(strFromU8(z[k]), 'row')) {
+      // Excel keeps thousands of coloured but empty lines under a table.
+      if (!r.includes('<v') && !r.includes('<is')) continue;
       const row: string[] = [];
-      for (const c of r[1].matchAll(/<c([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
-        const at = /r="([A-Z]+)\d+"/.exec(c[1])?.[1], i = at ? [...at].reduce((a, q) => a * 26 + q.charCodeAt(0) - 64, 0) - 1 : row.length; if (i > 60) continue;
-        const v = /<v[^>]*>([\s\S]*?)<\/v>/.exec(c[2] ?? '')?.[1], t = /t="(\w+)"/.exec(c[1])?.[1]; while (row.length < i) row.push('');
-        row[i] = (t === 's' ? words[Number(v)] ?? '' : t === 'inlineStr' ? plain(c[2] ?? '') : plain(v ?? '')).trim();
+      for (let p = r.indexOf('<c'); p >= 0; p = r.indexOf('<c', p)) {
+        const gt = r.indexOf('>', p); if (gt < 0) break; const head = r.slice(p, gt), shut = head.endsWith('/'), end = shut ? gt : r.indexOf('</c>', gt); if (end < 0) break; p = end + 1;
+        const a = head.indexOf(' r="'); let i = 0; if (a < 0) i = row.length; else { for (let q = a + 4; ; q++) { const n = head.charCodeAt(q) - 64; if (!(n >= 1 && n <= 26)) break; i = i * 26 + n; } i--; } if (i > 60) break;
+        if (shut || i < 0) continue; const b = head.indexOf(' t="'), t = b < 0 ? '' : head.slice(b + 4, head.indexOf('"', b + 4)), v0 = r.indexOf('<v', gt), v1 = v0 < 0 || v0 > end ? -1 : r.indexOf('>', v0), v = v1 < 0 || v1 > end ? '' : r.slice(v1 + 1, r.indexOf('<', v1));
+        while (row.length < i) row.push(''); row[i] = (t === 's' ? words[Number(v)] ?? '' : t === 'inlineStr' ? plain(r.slice(gt + 1, end)) : t ? plain(v) : v).trim();
       }
-      if (row.some(Boolean)) rows.push(row);
+      if (row.some(Boolean)) rows.push(row); if (rows.length >= 100000) break;
     }
     if (rows.length > best.length) best = rows;
   }
@@ -44,9 +58,9 @@ export function sheetOf(file: Uint8Array): string[][] {
 }
 
 // ---------- Columns
-type Col = 'date' | 'end' | 'title' | 'ex' | 'w' | 'reps' | 'sets' | 'secs' | 'rpe' | 'kind' | 'left';
+type Col = 'date' | 'end' | 'long' | 'title' | 'ex' | 'w' | 'reps' | 'sets' | 'secs' | 'rpe' | 'kind' | 'left';
 const NAMES: Record<Col, RegExp> = {
-  date: /^(date|day|when|start[_ ]?time|start|datum|workout date|timestamp)$/, end: /^(end[_ ]?time|end)$/, title: /^(title|workout|workout[_ ]?name|routine|session|split|program)$/,
+  date: /^(date|day|when|start[_ ]?time|start|datum|workout date|timestamp)$/, end: /^(end[_ ]?time|end)$/, long: /^(duration|workout[_ ]?duration)$/, title: /^(title|workout|workout[_ ]?name|routine|session|split|program)$/,
   ex: /^(exercise|exercise[_ ]?(title|name)|lift|movement|name)$/, w: /^(weight|load|wt|lbs?|kgs?|kilos|pounds|weight[_ ]?\(?(lbs?|kgs?)\)?)$/i, reps: /^(reps?|repetitions|reps or seconds)$/, sets: /^(sets|number of sets|no\.? of sets)$/,
   secs: /^(seconds|duration[_ ]?seconds|time)$/, rpe: /^rpe$/, kind: /^(set[_ ]?type|set order)$/, left: /^(reps left|rir)$/,
 };
@@ -70,8 +84,20 @@ export function dateOf(text: string, dmy: boolean): number | null {
 }
 const numOf = (s: string | undefined) => { const q = /-?\d+(?:[.,]\d+)?/.exec((s ?? '').replace(/(\d),(\d{3})(?!\d)/g, '$1$2')); return q ? parseFloat(q[0].replace(',', '.')) : 0; };
 
+/** "1h 5m", "02 hours 22 minutes 27 seconds" or "1:05:00", in milliseconds. */
+export const longOf = (s: string) => { const c = /^(\d+):(\d{2}):(\d{2})$/.exec(s.trim()), n = (q: RegExp) => Number(q.exec(s)?.[1] ?? 0); return (c ? +c[1] * 3600 + +c[2] * 60 + +c[3] : n(/(\d+)\s*h/i) * 3600 + n(/(\d+)\s*m/i) * 60 + n(/(\d+)\s*s/i)) * 1000; };
+/** Cardio that some apps file as an exercise. */
+const RUNS: [RegExp, CardioKind][] = [[/treadmill|\brun|jog|sprint/i, 'run'], [/^walk(ing)?$|hik(e|ing)/i, 'walk'], [/bike|biking|cycling|\bspin/i, 'bike'], [/rowing|rower|\berg\b/i, 'row'], [/stair/i, 'stairs'], [/elliptical|cross ?trainer/i, 'cross'], [/swim|jump rope|skipping/i, 'sport']];
+const PER = 2.20462;
+/** What the numbers themselves say. 52.9109 is 24 kilos turned into pounds, so the column is in pounds. */
+export function guessUnit(ws: number[]): 'lb' | 'kg' | null {
+  const odd = [...new Set(ws.filter((w) => w > 0 && Math.abs(w * 4 - Math.round(w * 4)) > 0.03))]; if (odd.length < 4) return null;
+  const near = (x: number, step: number) => Math.abs(x / step - Math.round(x / step)) * step < 0.03, share = (f: (w: number) => boolean) => odd.filter(f).length / odd.length;
+  return share((w) => near(w / PER, 0.5)) >= 0.8 ? 'lb' : share((w) => near(w * PER, 2.5)) >= 0.8 ? 'kg' : null;
+}
+
 export interface Row { t: number; end?: number; title: string; ex: string; w: number; unit: 'lb' | 'kg' | null; r: number; left: Left; time: boolean }
-export interface Found { app: 'Hevy' | 'Strong' | 'a file'; rows: Row[]; /** Null when the file does not say. */ unit: 'lb' | 'kg' | null; /** Lines that made no sense. */ skipped: number; /** The dates could be read two ways. */ twoWays: boolean; /** A plan without dates: which exercises on which day. */ plan: { day: string; ex: string; sets: number }[] }
+export interface Found { app: 'Hevy' | 'Strong' | 'a file'; rows: Row[]; /** Null when the file does not say. */ unit: 'lb' | 'kg' | null; /** Only a guess, so it still gets asked. */ guess?: 'lb' | 'kg' | null; cardio?: Cardio[]; /** Lines that made no sense. */ skipped: number; /** The dates could be read two ways. */ twoWays: boolean; /** A plan without dates: which exercises on which day. */ plan: { day: string; ex: string; sets: number }[] }
 /** Finds the columns, whatever they are called and whatever order they are in. */
 export function readTable(table: string[][], dmy?: boolean): Found | null {
   let at = -1; const col: Partial<Record<Col, number>> = {};
@@ -91,19 +117,21 @@ export function readTable(table: string[][], dmy?: boolean): Found | null {
     body.forEach((r) => { day = cell(r, 'title') || cell(r, 'date') || day; ex = cell(r, 'ex'); if (!ex) return; const n = col.sets !== undefined ? numOf(cell(r, 'sets')) : 0, old = plan.find((q) => q.day === day && q.ex === ex); if (old && !n) old.sets++; else if (!old) plan.push({ day: day || 'Workout', ex, sets: Math.max(1, Math.min(10, Math.round(n || (col.sets === undefined && col.reps !== undefined ? 1 : 3)))) }); });
     return plan.length ? { app, rows: [], unit, skipped: 0, twoWays: false, plan } : null;
   }
-  const known = dayFirst(body.map((r) => cell(r, 'date'))), order = known ?? dmy ?? false, rows: Row[] = []; let skipped = 0, date = '', title = '', ex = '';
+  const known = dayFirst(body.map((r) => cell(r, 'date'))), order = known ?? dmy ?? false, rows: Row[] = [], cardio: Cardio[] = []; let skipped = 0, date = '', title = '', ex = '';
   for (const r of body) {
     // A merged or empty cell means the same as the line above.
     if (cell(r, 'date')) { if (cell(r, 'date') !== date) title = ''; date = cell(r, 'date'); } if (cell(r, 'title')) title = cell(r, 'title'); if (cell(r, 'ex')) ex = cell(r, 'ex');
     const kind = nice(cell(r, 'kind')); if (/rest timer|note/.test(kind)) continue;
     const t = dateOf(date, order), wt = cell(r, 'w'), both = /(\d+)\s*[x×]\s*(\d+)/i.exec(cell(r, 'reps')), reps = both ? +both[2] : numOf(cell(r, 'reps')), secs = numOf(cell(r, 'secs')), n = Math.max(1, Math.min(20, both ? +both[1] : col.sets !== undefined ? numOf(cell(r, 'sets')) || 1 : 1));
+    const run = t !== null && ex && !(reps > 0) && secs >= 60 && secs < 43200 && !(numOf(wt) > 0) ? RUNS.find(([q]) => q.test(ex)) : undefined;
+    if (run) { cardio.push({ id: `in${t!.toString(36)}${run[1]}${cardio.length}`, t: t!, kind: run[1], min: Math.max(1, Math.round(secs / 60)) }); continue; }
     if (t === null || !ex || !(reps > 0 || secs > 0) || reps > 1000 || numOf(wt) > 2500 || t > Date.now() + 86400000) { if (r.some(Boolean)) skipped++; continue; }
     if (/^(warm|w$|d$|drop)/.test(kind) || /warm.?up/i.test(ex)) { if (!/^d/.test(kind)) continue; }
     const rpe = numOf(cell(r, 'rpe')), rir = cell(r, 'left'), left: Left = rir ? (numOf(rir) >= 3 ? 3 : numOf(rir) >= 1 ? 1 : 0) : rpe ? (rpe >= 9.5 ? 0 : rpe >= 7.5 ? 1 : 3) : 1;
-    const own = /kg/i.test(wt) ? 'kg' as const : /lb|#/i.test(wt) ? 'lb' as const : unit, end = col.end !== undefined ? dateOf(cell(r, 'end'), order) ?? undefined : undefined;
+    const own = /kg/i.test(wt) ? 'kg' as const : /lb|#/i.test(wt) ? 'lb' as const : unit, end = col.end !== undefined ? dateOf(cell(r, 'end'), order) ?? undefined : t !== null && longOf(cell(r, 'long')) > 0 ? t + longOf(cell(r, 'long')) : undefined;
     for (let k = 0; k < n; k++) rows.push({ t, end, title, ex, w: Math.max(0, numOf(wt)), unit: own, r: reps > 0 ? Math.round(reps) : Math.round(secs), left, time: !(reps > 0) });
   }
-  return rows.length ? { app, rows, unit: rows.every((q) => q.unit) ? rows[0].unit : null, skipped, twoWays: known === null && rows.some((_, i) => i < 1) && body.some((r) => /^(\d{1,2})[/.-](\d{1,2})[/.-]\d{2,4}/.test(cell(r, 'date'))), plan: [] } : null;
+  return rows.length ? { app, rows, unit: rows.every((q) => q.unit) ? rows[0].unit : null, guess: guessUnit(rows.map((q) => q.w)), cardio, skipped, twoWays: known === null && rows.some((_, i) => i < 1) && body.some((r) => /^(\d{1,2})[/.-](\d{1,2})[/.-]\d{2,4}/.test(cell(r, 'date'))), plan: [] } : null;
 }
 /** Anything pasted or opened. AI chats like to put their answer in a code block. */
 export const readText = (text: string, dmy?: boolean) => readTable(rowsOf(/```[a-z]*\n([\s\S]*?)```/i.exec(text)?.[1] ?? text), dmy);
@@ -118,7 +146,7 @@ export function wordsOf(name: string): string[] { return [...new Set(name.toLowe
 const key = (name: string) => wordsOf(name).join(' ');
 also('bb-bench', 'Bench Press (Barbell)', 'Bench Press', 'Flat Bench', 'Bench', 'Flat Bench Press', 'Barbell Bench'); also('db-bench', 'Bench Press (Dumbbell)', 'Flat Dumbbell Press', 'Dumbbell Press', 'Dumbbell Chest Press', 'Flat Dumbbell Bench Press'); also('smith-bench', 'Bench Press (Smith Machine)', 'Smith Bench Press', 'Smith Bench');
 also('machine-press', 'Chest Press (Machine)', 'Chest Press', 'Seated Chest Press', 'Machine Press'); also('incline-db', 'Incline Bench Press (Dumbbell)', 'Incline Dumbbell Bench Press', 'Incline Press (Dumbbell)', 'Incline Dumbbell'); also('incline-bb', 'Incline Bench Press (Barbell)', 'Incline Bench Press', 'Incline Bench', 'Incline Press'); also('incline-machine', 'Incline Chest Press (Machine)', 'Incline Machine Press', 'Incline Bench Press (Smith Machine)', 'Incline Smith Press', 'Smith Machine Incline Press');
-also('pec-deck', 'Butterfly (Pec Deck)', 'Chest Fly (Machine)', 'Chest Fly', 'Pec Fly', 'Machine Fly', 'Pec Deck Fly', 'Butterfly', 'Seated Chest Fly'); also('crossover', 'Cable Fly Crossovers', 'Cable Fly', 'Cable Crossover', 'Chest Fly (Cable)', 'Low Cable Fly Crossovers', 'Cable Chest Fly', 'Seated Chest Flys (Cable)');
+also('pec-deck', 'Butterfly (Pec Deck)', 'Chest Fly (Machine)', 'Chest Fly', 'Pec Fly', 'Machine Fly', 'Pec Deck Fly', 'Butterfly', 'Seated Chest Fly'); also('crossover', 'Cable Fly Crossovers', 'Cable Fly', 'Cable Crossover', 'Chest Fly (Cable)', 'Low Cable Fly Crossovers', 'High to Low Cable Fly', 'Cable Chest Fly', 'Seated Chest Flys (Cable)');
 also('pulldown', 'Lat Pulldown (Cable)', 'Lat Pulldown (Machine)', 'Lat Pulldown', 'Pulldown', 'Wide Grip Lat Pulldown', 'Lat Pulldown Wide Grip (Cable)', 'Pull Down'); also('underhand-pulldown', 'Reverse Grip Lat Pulldown (Cable)', 'Lat Pulldown Underhand (Cable)', 'Underhand Lat Pulldown'); also('close-pulldown', 'Lat Pulldown Close Grip (Cable)', 'Close Grip Lat Pulldown', 'V Bar Lat Pulldown', 'Neutral Grip Lat Pulldown');
 also('pull-up', 'Pull Up', 'Pull Up (Bodyweight)', 'Wide Pull Up', 'Pull Up (Weighted)', 'Weighted Pull Up'); also('chin-up', 'Chin Up', 'Chin Up (Weighted)', 'Weighted Chin Up'); also('cable-row', 'Seated Cable Row V Grip (Cable)', 'Seated Row (Cable)', 'Seated Row', 'Cable Row', 'Seated Cable Row Bar Grip', 'Seated Cable Row', 'Low Row', 'Seated Cable Row - V Grip (Cable)', 'Seated Cable Row - Bar Grip'); also('machine-row', 'Seated Row (Machine)', 'Iso Lateral Row (Machine)', 'Machine Row', 'Row Machine', 'Chest Supported Row', 'Chest Supported Row (Machine)', 'High Row', 'Iso-Lateral High Row (Machine)');
 also('db-row', 'Dumbbell Row', 'Bent Over One Arm Row (Dumbbell)', 'Single Arm Dumbbell Row', 'One Arm Dumbbell Row', 'Bent Over Row (Dumbbell)', 'Bent Over Row - Dumbbell'); also('bb-row', 'Bent Over Row (Barbell)', 'Barbell Row', 'Bent Over Row', 'Bent Over Barbell Row', 'Pendlay Row (Barbell)', 'Pendlay Row'); also('tbar-row', 'T Bar Row', 'T-Bar Row (Machine)');
@@ -163,7 +191,10 @@ export function madeUp(name: string, id: string, rows: Row[]): Exercise {
 }
 
 // ---------- Into Topset
-export const toLb = (kg: number) => { const lb = kg * 2.20462, near = Math.round(lb / 2.5) * 2.5; return Math.abs(lb - near) <= 0.7 ? near : Math.round(lb * 10) / 10; };
+export const toLb = (kg: number) => tidy(kg * PER);
+/** Pounds that came from kilos have long tails. A quarter pound or better is left alone. */
+const neat = (w: number) => (Math.abs(w * 4 - Math.round(w * 4)) < 0.001 ? w : tidy(w));
+const tidy = (lb: number) => { const near = Math.round(lb / 2.5) * 2.5; return Math.abs(lb - near) <= 0.7 ? near : Math.round(lb * 10) / 10; };
 const HUE: Color[] = ['blue', 'red', 'green', 'yellow', 'pink', 'black'];
 export const hue = (name: string): Color => (/push|chest/i.test(name) ? 'red' : /pull|back/i.test(name) ? 'green' : /leg|lower/i.test(name) ? 'yellow' : /upper|full/i.test(name) ? 'blue' : /arm|shoulder/i.test(name) ? 'pink' : HUE[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % 6]);
 /** Emoji and dates out, so the same workout has the same name every time. */
@@ -179,9 +210,9 @@ export function build(found: Found, unit: 'lb' | 'kg', pick: Record<string, stri
   const sessions: Session[] = []; let twice = 0;
   for (const [k, rows] of [...groups].sort((a, b) => a[1][0].t - b[1][0].t)) {
     const items: Item[] = [];
-    for (const r of rows) { const ex = ids.get(r.ex)!, w = (r.unit ?? unit) === 'kg' ? toLb(r.w) : r.w, kind = kinds.get(ex) ?? BY_ID[ex]?.kind, q: SetLog = { w: kind === 'weight' ? w : r.w > 0 && kind === 'reps' ? w : 0, r: r.r, left: r.left }; if (kind === 'weight' && !(w > 0)) q.w = 0; const it = items.find((i) => i.ex === ex); if (it) it.sets.push(q); else items.push({ ex, target: 0, sets: [q] }); }
+    for (const r of rows) { const ex = ids.get(r.ex)!, w = (r.unit ?? unit) === 'kg' ? toLb(r.w) : neat(r.w), kind = kinds.get(ex) ?? BY_ID[ex]?.kind, q: SetLog = { w: kind === 'weight' ? w : r.w > 0 && kind === 'reps' ? w : 0, r: r.r, left: r.left }; if (kind === 'weight' && !(w > 0)) q.w = 0; const it = items.find((i) => i.ex === ex); if (it) it.sets.push(q); else items.push({ ex, target: 0, sets: [q] }); }
     items.forEach((i) => { i.target = i.sets.length; });
-    const start = rows[0].t, n = items.reduce((a, i) => a + i.sets.length, 0), last = rows[0].end, end = last && last > start && last - start < 6 * 3600000 ? last : start + Math.min(120, 10 + n * 3) * 60000, names = new Set(items.map((i) => i.ex));
+    const start = rows[0].t, n = items.reduce((a, i) => a + i.sets.length, 0), last = rows[0].end, end = last && last > start && last - start < 6 * 3600000 && last - start > n * 20000 ? last : start + Math.min(120, 10 + n * 3) * 60000, names = new Set(items.map((i) => i.ex));
     // The same day with mostly the same exercises is the same workout.
     const day = new Date(start).toDateString(); if (have.some((s) => new Date(s.start).toDateString() === day && s.items.filter((i) => names.has(i.ex)).length >= Math.min(names.size, s.items.length) * 0.5)) { twice++; continue; }
     const title = cleanTitle(rows[0].title), name = VAGUE.test(title) ? nameFor(items, custom) : title;

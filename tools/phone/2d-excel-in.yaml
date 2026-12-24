@@ -1,0 +1,16 @@
+appId: com.monkage.topset
+---
+- extendedWaitUntil: { visible: 'Check it first', timeout: 60000 }
+- takeScreenshot: 60-excel-check
+- runFlow:
+    when: { notVisible: 'Bring in 140 workouts' }
+    commands:
+      - scrollUntilVisible: { element: 'Bring in 140 workouts', timeout: 60000, speed: 70 }
+- takeScreenshot: 61-excel-end
+- runFlow:
+    when: { visible: 'Men' }
+    commands:
+      - tapOn: 'Men'
+- tapOn: 'Bring in 140 workouts'
+- extendedWaitUntil: { visible: '140 workouts are in.*', timeout: 60000 }
+- takeScreenshot: 62-excel-done

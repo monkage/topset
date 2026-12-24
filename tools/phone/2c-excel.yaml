@@ -1,0 +1,15 @@
+appId: com.monkage.topset
+---
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: 'Settings', timeout: 60000 }
+- repeat:
+    times: 4
+    while: { notVisible: 'Reps per set' }
+    commands:
+      - tapOn: 'Settings'
+- tapOn: 'Bring workouts from another app'
+- extendedWaitUntil: { visible: 'Bring it over', timeout: 15000 }
+- tapOn: 'Spreadsheet'
+- scrollUntilVisible: { element: 'Choose the file', timeout: 20000, speed: 60 }
+- tapOn: 'Choose the file'
+- extendedWaitUntil: { visible: '.*workouts.xlsx.*', timeout: 30000 }

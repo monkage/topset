@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { zipSync, strToU8 } from 'fflate';
 import { test } from 'node:test';
-import { build, dateOf, habitOf, madeUp, matches, matchOf, planToHabit, customFor, readTable, readText, rowsOf, sheetOf, toLb } from './bring';
+import { build, dateOf, guessUnit, habitOf, longOf, madeUp, matches, matchOf, planToHabit, customFor, readTable, readText, rowsOf, sheetOf, toLb } from './bring';
 import { BY_ID } from './data/exercises';
 
 const HEVY = `"title","start_time","end_time","description","exercise_title","superset_id","exercise_notes","set_index","set_type","weight_kg","reps","distance_km","duration_seconds","rpe"
@@ -47,3 +47,26 @@ test('the split hiding in a history', () => {
 });
 test('a split without dates', () => { const f = readText('day,exercise,sets\nMonday Push,Bench press,4\nMonday Push,Zercher carry,3\nWednesday,Lat pulldown,3\nLegs,Squat,5')!; assert.equal(f.rows.length, 0); const pick = Object.fromEntries(matches(f.plan).map((q) => [q.name, q.ex])), c = customFor(f.plan, pick), h = planToHabit(f.plan, pick, c); assert.equal(h.workouts[0].name, 'Push'); assert.equal(h.workouts[1].name, 'Pull'); assert.equal(h.workouts[2].name, 'Legs'); assert.equal(h.days[0], 0); assert.equal(h.days[2], 1); assert.equal(h.workouts[0].slots.length, 2); assert.equal(h.workouts[0].slots[0].sets, 4); });
 test('quotes and line breaks inside a cell', () => assert.deepEqual(rowsOf('a,b\r\n"x, ""y""\nz",2\n'), [['a', 'b'], ['x, "y"\nz', '2']]));
+const LOG = `Date,Duration,Workout Name,Exercise Name,Set Order,Weight,Reps,Distance,Seconds,RPE,Notes
+13/10/2025 15:08,00 hours 00 minutes 24 seconds,,Push Ups,0,0,30,0,0,,
+14/11/2025 18:08,02 hours 22 minutes 27 seconds,,Incline Dumbbell Bench Press,0,52.9109,10,0,0,,
+14/11/2025 18:08,02 hours 22 minutes 27 seconds,,Incline Dumbbell Bench Press,1,52.9109,8,0,0,,
+14/11/2025 18:08,02 hours 22 minutes 27 seconds,,Tricep Pushdown,0,110.231,15,0,0,,
+14/11/2025 18:08,02 hours 22 minutes 27 seconds,,Tricep Pushdown,1,119.05,12,0,0,,"15 sec break, then more"
+14/11/2025 18:08,02 hours 22 minutes 27 seconds,,Cable Lateral Raise,0,19.8416,12,0,0,,
+14/11/2025 18:08,02 hours 22 minutes 27 seconds,,Hammer Curl,0,35.274,12,0,0,,
+14/11/2025 18:08,02 hours 22 minutes 27 seconds,,Treadmill,0,0,0,2.9451,1210,,
+16/11/2025 22:05,46 hours 33 minutes 51 seconds,,Bench Press,2,132.277,4,0,0,,
+16/11/2025 22:05,46 hours 33 minutes 51 seconds,,Bench Press,0,88.1849,15,0,0,,`;
+test('an export with long pounds, a forgotten timer and a treadmill', () => {
+  const f = readText(LOG)!; assert.equal(f.rows.length, 9); assert.equal(f.unit, null); assert.equal(f.guess, 'lb'); assert.equal(f.twoWays, false); assert.equal(f.skipped, 0);
+  assert.deepEqual(f.cardio!.map((q) => [q.kind, q.min]), [['run', 20]]);
+  const b = build(f, 'lb', Object.fromEntries(matches(f.rows).map((q) => [q.name, q.ex])), []); assert.equal(b.sessions.length, 3); assert.equal(b.custom.length, 0);
+  assert.equal(b.sessions[1].end - b.sessions[1].start, 8547000); assert.ok(b.sessions[2].end - b.sessions[2].start < 3600000); assert.deepEqual(b.sessions[1].items[0].sets.map((q) => q.w), [52.5, 52.5]);
+});
+test('pounds or kilos, from the numbers', () => { assert.equal(guessUnit([52.9109, 88.1849, 110.231, 19.8416, 35.274]), 'lb'); assert.equal(guessUnit([61.235, 83.915, 102.058, 20.412]), 'kg'); assert.equal(guessUnit([60, 80, 22.5, 100, 17.5]), null); });
+test('how long it took', () => { assert.equal(longOf('55m'), 3300000); assert.equal(longOf('1h 5m'), 3900000); assert.equal(longOf('1:05:00'), 3900000); assert.equal(longOf(''), 0); });
+test('a big Excel file with empty coloured lines under it is quick', () => {
+  const L = ['<worksheet><sheetData>']; for (let r = 1; r <= 8000; r++) { L.push(`<row r="${r}" spans="1:26">`); for (let c = 0; c < 26; c++) { const at = String.fromCharCode(65 + c) + r; L.push(r <= 5000 && c < 4 ? `<c r="${at}" t="inlineStr"><is><t>${r === 1 ? ['date', 'exercise', 'weight', 'reps'][c] : ['2025-11-02', 'Bench Press', '135', '8'][c]}</t></is></c>` : `<c r="${at}" s="2"/>`); } L.push('</row>'); } L.push('</sheetData></worksheet>');
+  const z = zipSync({ 'xl/worksheets/sheet1.xml': strToU8(L.join('')) }), t0 = performance.now(), t = sheetOf(z); assert.equal(t.length, 5000); assert.deepEqual(t[4999], ['2025-11-02', 'Bench Press', '135', '8']); assert.ok(performance.now() - t0 < 3000);
+});

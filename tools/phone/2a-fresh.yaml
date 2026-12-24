@@ -1,0 +1,9 @@
+appId: com.monkage.topset
+---
+- launchApp
+- extendedWaitUntil: { visible: 'Start', timeout: 60000 }
+- tapOn: 'I am 16 or older.*'
+- tapOn: 'Start'
+- extendedWaitUntil: { visible: 'Skip all of this', timeout: 30000 }
+- tapOn: 'Skip all of this'
+- extendedWaitUntil: { visible: 'Settings', timeout: 30000 }

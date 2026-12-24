@@ -23,8 +23,10 @@ export async function wipeFiles() { for (const f of ['clips', 'photos']) { const
 export function dropFile(p: string) { try { new File(Paths.document, p).delete(); } catch { /* already gone */ } }
 
 /** Opens any file for reading. */
-export async function openAny(): Promise<{ name: string; bytes: Uint8Array } | null> {
+/** `onPick` runs once a file is chosen, so the screen can say what is happening. */
+export async function openAny(onPick?: (name: string) => void): Promise<{ name: string; bytes: Uint8Array } | null> {
   const r = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true }); if (r.canceled) return null;
+  onPick?.(r.assets[0].name); await new Promise((ok) => setTimeout(ok, 80));
   const f = new File(r.assets[0].uri); if (f.size > 40 * 1024 * 1024) throw new Error('That file is too big.');
   const bytes = await f.bytes(); try { f.delete(); } catch { /* Android clears it later */ }
   return { name: r.assets[0].name, bytes };

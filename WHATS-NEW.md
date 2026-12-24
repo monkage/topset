@@ -1,3 +1,4 @@
-- Put your workout on your story. Four styles: your rank, the muscles you trained, your best set, or your own photo
-- The button is right there when you finish, and it works on iPhone now too
-- You can still share old workouts from your history
+- Bringing workouts in from an Excel file takes seconds now, not minutes
+- You can see which file is being read, and a clear message if it cannot be
+- Treadmill, bike and other cardio in your old history goes to Cardio
+- Weights that were turned from kilos into pounds come in as round numbers

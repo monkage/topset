@@ -6,7 +6,9 @@ async function run<T>(mode: IDBTransactionMode, f: (s: IDBObjectStore) => IDBReq
 const live = new Map<string, string>();
 const pick = (accept: string) => new Promise<globalThis.File | null>((done) => {
   const i = document.createElement('input');
-  i.type = 'file'; i.accept = accept; i.onchange = () => done(i.files?.[0] ?? null); i.oncancel = () => done(null); i.click();
+  // Safari can forget an input that is not on the page, and then the file never arrives.
+  const end = (f: globalThis.File | null) => { i.remove(); done(f); };
+  i.type = 'file'; i.accept = accept; i.style.display = 'none'; document.body.appendChild(i); i.onchange = () => end(i.files?.[0] ?? null); i.oncancel = () => end(null); i.click();
 });
 async function keep(accept: string, name: string) {
   const f = await pick(accept); if (!f) return null;
@@ -36,7 +38,7 @@ export async function shareText(text: string, name: string, mime: string): Promi
   try { if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f], title: name }); return 'shared'; } } catch (e) { if (e instanceof DOMException && e.name === 'AbortError') throw e; }
   await navigator.clipboard.writeText(text); return 'copied';
 }
-export async function openAny(): Promise<{ name: string; bytes: Uint8Array } | null> { const f = await pick('.csv,.xlsx,.tsv,.txt,text/csv,text/plain'); if (!f) return null; if (f.size > 40 * 1024 * 1024) throw new Error('That file is too big.'); return { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }; }
+export async function openAny(onPick?: (name: string) => void): Promise<{ name: string; bytes: Uint8Array } | null> { const f = await pick('.csv,.xlsx,.tsv,.txt,text/csv,text/plain'); if (!f) return null; onPick?.(f.name); await new Promise((ok) => setTimeout(ok, 80)); if (f.size > 40 * 1024 * 1024) throw new Error('That file is too big.'); return { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }; }
 export async function shareWords(text: string): Promise<'shared' | 'copied'> { try { if (navigator.share) { await navigator.share({ text }); return 'shared'; } } catch (e) { if (e instanceof DOMException && e.name === 'AbortError') return 'shared'; } await navigator.clipboard.writeText(text); return 'copied'; }
 export async function openText(): Promise<string | null> { const f = await pick('.json,.txt'); return f ? f.text() : null; }
 export async function photoOnce(): Promise<string | null> { const f = await pick('image/*'); if (!f) return null; if (f.size > 30 * 1024 * 1024) throw new Error('That photo is too big.'); return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => no(r.error); r.readAsDataURL(f); }); }
