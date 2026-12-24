@@ -20,7 +20,7 @@ appId: com.monkage.topset
 - takeScreenshot: 094-crown
 - tapOn: 'After'
 - takeScreenshot: 095-legend
-- tapOn: { text: 'Close', index: 0 }
+- pressKey: back
 - scrollUntilVisible: { element: '.*Play it again.*', timeout: 60000, speed: 60 }
 - tapOn: { text: '.*Play it again.*', index: 0 }
 - takeScreenshot: 096-rank-up

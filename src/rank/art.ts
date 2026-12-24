@@ -72,7 +72,7 @@ export function badge(tier: number, level: number): Layers {
   let rays = '', wings = '', orbit = '';
 
   // Light behind it: more beams the higher the tier, all of them at level five.
-  const beams = tier < 2 ? 0 : level === 5 ? 16 : level >= 3 && tier >= 3 ? 8 : 0;
+  const beams = legend ? 16 : tier < 2 ? 0 : level === 5 ? 16 : level >= 3 && tier >= 3 ? 8 : 0;
   for (let i = 0; i < beams; i++) { const a = (i * 360) / beams, long = i % 2 ? 118 : 146; rays += poly([[0, 0], polar(long, a - 5), polar(long, a + 5)], 'url(#ray)', `opacity="${i % 2 ? 0.6 : 0.95}"`); }
 
   if (rays) rays = `<defs><radialGradient id="ray" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="146"><stop offset=".3" stop-color="${glow}" stop-opacity=".85"/><stop offset="1" stop-color="${glow}" stop-opacity="0"/></radialGradient></defs>${rays}`;
@@ -80,8 +80,11 @@ export function badge(tier: number, level: number): Layers {
   // Wings: swept blades that grow in number with the level and in length with the tier.
   const n = [0, 0, 1, 1, 2, 2, 3, 3][tier] + (level >= 3 ? 1 : 0) + (level >= 5 ? 1 : 0) + (level >= 4 && tier >= 4 ? 1 : 0);
   for (let i = 0; i < n; i++) { const deg = (tier >= 5 ? -58 : -44) + i * (tier >= 5 ? 19 : 21), len = 56 + tier * 4 - i * 9 + (level - 1) * 3; wings += pair(deg, 44, Math.max(26, len), 9.5 - i * 0.7, legend || (i % 2 && tier >= 5) ? trim : m); }
-  if (level >= 2) wings = barbell(-38, m, plate, level >= 4 ? 2 : 1) + (level >= 4 || tier >= 4 ? barbell(38, m, plate, level >= 4 ? 2 : 1) : '') + wings;
-  if (legend) { let fire = ''; for (let i = 0; i < 9 + level * 2; i++) { const a = -168 + (i * 156) / (8 + level * 2); fire += flame(a, 56, 44 + (i % 3) * 15 + level * 5, 13, i % 2 ? '#C5102B' : '#FF7A1F'); } for (let i = 0; i < 9; i++) fire += flame(-150 + i * 15, 54, 32 + (i % 2) * 12 + level * 3, 8, '#FFD23F'); wings = fire + wings; }
+  if (level >= 2 || legend) wings = barbell(-38, m, plate, level >= 4 ? 2 : 1) + (level >= 4 || tier >= 4 ? barbell(38, m, plate, level >= 4 ? 2 : 1) : '') + wings;
+  if (legend) { let fire = ''; for (let i = 0; i < 9 + level * 2; i++) { const a = -168 + (i * 156) / (8 + level * 2); fire += flame(a, 56, 44 + (i % 3) * 15 + level * 5, 13, i % 2 ? '#C5102B' : '#FF7A1F'); } for (let i = 0; i < 9; i++) fire += flame(-150 + i * 15, 54, 32 + (i % 2) * 12 + level * 3, 8, '#FFD23F'); wings = fire + wings;
+    // A sun of golden blades from level three, a second row in white gold at five.
+    if (level >= 3) { let sun = ''; const n = level === 5 ? 28 : level === 4 ? 24 : 18; for (let i = 0; i < n; i++) sun += blade((i * 360) / n + 360 / n / 2, 62, (i % 2 ? 40 : 54) + level * 2, 5, level === 5 && i % 2 ? { hi: '#FFFFFF', mid: '#FFF1B8', lo: '#FFC61A', deep: '#8A1500' } : LOOKS[3].metal, '#5A0E10'); wings = sun + wings; }
+  }
 
   // The badge itself: frame, inner frame, dark face, plate, stone and numeral.
   let body = poly(out.map(([x, y]): P => [x * 1.07, y * 1.07 + 2]), m.deep, `stroke="${m.deep}" stroke-width="4" stroke-linejoin="round"`) + bevel(out, 0.84, m);
@@ -95,12 +98,13 @@ export function badge(tier: number, level: number): Layers {
   if (level >= 2 && tier < 2) body += inner.filter((_, i) => i % (tier ? 1 : 2) === 0).map(([x, y]) => `<circle cx="${f(x * 0.98)}" cy="${f(y * 0.98)}" r="3.600" fill="${m.deep}"/><circle cx="${f(x * 0.98) - 0.6}" cy="${f(y * 0.98) - 0.8}" r="2.500" fill="${m.hi}"/>`).join('');
   const topY = Math.min(...out.filter(([x]) => Math.abs(x) < 28).map((q) => q[1]));
   if (royal) body += crownTop(topY + 4, LOOKS[3].metal, LOOKS[3].gem, 0.8 + level * 0.09);
-  else if (legend && level >= 3) body += crownTop(topY + 16, LOOKS[3].metal, LOOKS[6].metal, 0.85 + level * 0.08);
+  else if (legend) body += crownTop(topY + 16, LOOKS[3].metal, level >= 4 ? LOOKS[4].gem : LOOKS[6].metal, 0.72 + level * 0.11);
   else if (level >= 4) body += [-1, 1].map((s) => poly([[s * 8, topY + 8], [s * 26, topY + 4], [s * 20, topY - 14 - tier * 1.5]], s < 0 ? trim.hi : trim.lo, `stroke="${m.deep}" stroke-width="2.4" stroke-linejoin="round"`)).join('') + poly([[-10, topY + 8], [0, topY - 24 - tier * 2.5], [10, topY + 8]], trim.mid, `stroke="${m.deep}" stroke-width="2.4" stroke-linejoin="round"`) + poly([[-10, topY + 8], [0, topY - 24 - tier * 2.5], [0, topY + 8]], trim.hi);
   if (level >= 5 && !royal && !legend) body += stone(0, topY + 6, 8, g);
-  if (level >= 3) { const low = Math.max(...out.map((q) => q[1])); body += [-1, 1].map((s) => poly([[s * 6, low - 4], [s * 30, low - 20], [s * 16, low + 12 + tier]], s < 0 ? trim.mid : trim.lo, `stroke="${m.deep}" stroke-width="2.4" stroke-linejoin="round"`)).join('') + stone(0, low - 2, 7 + tier * 0.4, g, 4); }
+  if (level >= 3 || legend) { const low = Math.max(...out.map((q) => q[1])); body += [-1, 1].map((s) => poly([[s * 6, low - 4], [s * 30, low - 20], [s * 16, low + 12 + tier]], s < 0 ? trim.mid : trim.lo, `stroke="${m.deep}" stroke-width="2.4" stroke-linejoin="round"`)).join('') + stone(0, low - 2, 7 + tier * 0.4, g, 4); }
 
   // Level five wears a ring of little plates. Legend always does.
-  if (level === 5 || (legend && level >= 2)) { const k = legend ? 12 : 8, r = 112; orbit = `<circle r="${r}" fill="none" stroke="${trim.mid}" stroke-width="1.600" opacity=".55"/>` + Array.from({ length: k }, (_, i) => { const [x, y] = polar(r, (i * 360) / k); return i % 2 ? `<circle cx="${f(x)}" cy="${f(y)}" r="2.600" fill="${trim.hi}"/>` : `<circle cx="${f(x)}" cy="${f(y)}" r="7" fill="${m.deep}"/><circle cx="${f(x)}" cy="${f(y)}" r="5.600" fill="${g.mid}"/><circle cx="${f(x)}" cy="${f(y)}" r="2" fill="${g.deep}"/>`; }).join(''); }
+  if (level === 5 || legend) { const k = legend ? 12 : 8, r = 112; orbit = `<circle r="${r}" fill="none" stroke="${trim.mid}" stroke-width="1.600" opacity=".55"/>` + Array.from({ length: k }, (_, i) => { const [x, y] = polar(r, (i * 360) / k); return i % 2 ? `<circle cx="${f(x)}" cy="${f(y)}" r="2.600" fill="${trim.hi}"/>` : `<circle cx="${f(x)}" cy="${f(y)}" r="7" fill="${m.deep}"/><circle cx="${f(x)}" cy="${f(y)}" r="5.600" fill="${g.mid}"/><circle cx="${f(x)}" cy="${f(y)}" r="2" fill="${g.deep}"/>`; }).join(''); }
+  if (legend && level >= 4) orbit += `<circle r="124" fill="none" stroke="${LOOKS[3].metal.mid}" stroke-width="${level === 5 ? 5 : 2.5}" stroke-dasharray="${level === 5 ? '26 12.950' : '4 9'}" opacity=".85"/>`;
   return { rays, wings, body, orbit, outline: pts(out) };
 }
