@@ -26,8 +26,9 @@ await no(call('board', C, g.id, M), /not in group/); await no(call('profile_of',
 const p = await call('profile_of', A, b.id); assert.equal(p.card.stats.strength, 68); assert.ok(!JSON.stringify(p).includes('key'));
 const f = await call('fight', A, b.id); assert.equal(f.won, true); assert.equal(f.rounds.length, 4); assert.equal(f.rounds[3].k, 'effort'); assert.equal(f.rounds.filter((r) => r.a > r.b).length, 3);
 await no(call('fight', A, b.id), /already fought/); console.log(f.rounds);
+const w8 = async () => (await call('waiting', B)).map((q) => [q.name, q.won]); assert.deepEqual(await w8(), [['monkage', false]]); assert.deepEqual(await w8(), [['monkage', false]]); assert.deepEqual(await call('waiting', A), []); await no(call('waiting', key('z')), /not signed in/);
 let n = await call('put_card', B, card(9, 82, 4, 68), 312, M, 22, 3, false); assert.equal(n.news.length, 1); assert.equal(n.news[0].won, false); assert.equal(n.news[0].name, 'monkage'); assert.equal(n.losses, 1); assert.equal(n.news[0].rounds[3].a, 82);
-n = await call('put_card', B, card(9, 82, 4, 68), 312, M, 22, 3, false); assert.equal(n.news.length, 0);
+n = await call('put_card', B, card(9, 82, 4, 68), 312, M, 22, 3, false); assert.equal(n.news.length, 0); assert.deepEqual(await w8(), []);
 assert.equal((await call('past_fights', A))[0].won, true); assert.equal((await call('past_fights', B))[0].won, false);
 await call('join_group', C, g.code); await no(call('fight', C, b.id), /not fighting/);
 await call('put_card', C, card(9999, -5, 'x', 1e9), 999999, M, 99, 9, true); bd = await call('board', A, g.id, M); const c = bd.find((q) => q.name === 'Stranger'); assert.equal(c.points, (await most(M, new Date().toISOString()))); assert.equal(c.step, 39);

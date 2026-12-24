@@ -241,6 +241,12 @@ declare v uuid := public.t_me(p_key); begin
   perform public.t_limit('get:' || v, 60);
   return (select jsonb_build_object('data', data, 'n', n, 'at', at, 'old_data', old_data, 'old_n', old_n, 'old_at', old_at) from public.backups where profile_id = v);
 end $$;
+/* Fights that others started and this person has not seen in the app yet. Looking does not mark them as seen. For the phone to check now and then. */
+create or replace function public.waiting(p_key text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v uuid := public.t_me(p_key); begin
+  perform public.t_limit('wait:' || v, 60);
+  return (select coalesce(jsonb_agg(jsonb_build_object('id', t.id, 'name', t.name, 'won', not t.a_won) order by t.created), '[]'::jsonb) from (select f.id, p.name, f.a_won, f.created from public.fights f join public.profiles p on p.id = f.a where f.b = v and not f.told order by f.created desc limit 20) t);
+end $$;
 create or replace function public.delete_me(p_key text) returns text language plpgsql security definer set search_path = '' as $$
 declare v uuid := public.t_me(p_key); g uuid; begin
   for g in select id from public.groups where owner = v loop perform public.leave_group(p_key, g, null); end loop;
@@ -248,7 +254,7 @@ declare v uuid := public.t_me(p_key); g uuid; begin
 end $$;
 
 grant usage on schema public to anon;
-do $$ declare f record; open_ones constant text[] := array['ping','sign_up','me','rename_me','put_card','new_group','join_group','leave_group','board','profile_of','fight','past_fights','share_split','read_split','put_backup','get_backup','delete_me']; begin
+do $$ declare f record; open_ones constant text[] := array['ping','sign_up','me','rename_me','put_card','new_group','join_group','leave_group','board','profile_of','fight','past_fights','share_split','read_split','put_backup','get_backup','waiting','delete_me']; begin
   for f in select p.oid::regprocedure as sig, p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and (p.proname like 't\_%' or p.proname = any (open_ones)) loop
     execute format('revoke all on function %s from public, anon, authenticated', f.sig);
     if f.proname = any (open_ones) then execute format('grant execute on function %s to anon', f.sig); end if;
