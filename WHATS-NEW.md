@@ -1,4 +1,5 @@
-- Bringing workouts in from an Excel file takes seconds now, not minutes
-- You can see which file is being read, and a clear message if it cannot be
+- Bringing workouts in from an Excel file takes seconds now, not minutes, and you can see which file is being read
+- Rank way too high after an import? It asks about pounds and kilos in a clearer way, shows your best lift both ways, and warns you when it looks wrong
+- Take out: remove everything you brought in and try again
+- 47 more exercises: dips, diamond push-ups, wrist curls, reverse curls, captain’s chair, front squat, flys, machines and more
 - Treadmill, bike and other cardio in your old history goes to Cardio
-- Weights that were turned from kilos into pounds come in as round numbers

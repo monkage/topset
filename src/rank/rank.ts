@@ -24,11 +24,12 @@ export const NORM: Record<string, number> = {
   'db-shoulder': 64, 'machine-shoulder': 165, arnold: 57, pulldown: 180, 'underhand-pulldown': 182, 'close-pulldown': 182, 'cable-row': 185, 'db-row': 97, 'bag-row': 150,
   'back-squat': 287, 'smith-squat': 280, 'leg-press': 430, 'hack-squat': 290, 'goblet-squat': 100, 'db-squat': 78, lunge: 64, 'db-rdl': 92, 'bb-rdl': 270, 'bag-goodmorning': 150,
   deadlift: 336, 'bb-ohp': 140, 'bb-row': 190, 'tbar-row': 180, 'machine-row': 190, 'incline-bb': 188,
+  'front-squat': 231, 'trap-deadlift': 366, 'bb-lunge': 178, 'decline-bb': 232, 'decline-db': 82,
 };
 /** Moves with no weight on them: reps an intermediate lifter gets, how much each rep is worth, and the best score they can give. */
 const REPS: Record<string, { man: number; woman: number; top: number }> = {
   'pull-up': { man: 14, woman: 6, top: 1.85 }, 'chin-up': { man: 14, woman: 7, top: 1.85 }, 'push-up': { man: 41, woman: 19, top: 0.89 }, 'decline-pushup': { man: 32, woman: 14, top: 0.89 }, 'incline-pushup': { man: 55, woman: 30, top: 0.71 }, 'pike-pushup': { man: 22, woman: 10, top: 0.89 },
-  'air-squat': { man: 75, woman: 60, top: 0.53 }, 'reverse-lunge': { man: 40, woman: 34, top: 0.71 }, 'split-squat': { man: 26, woman: 21, top: 0.71 },
+  dips: { man: 20, woman: 9, top: 1.5 }, 'air-squat': { man: 75, woman: 60, top: 0.53 }, 'reverse-lunge': { man: 40, woman: 34, top: 0.71 }, 'split-squat': { man: 26, woman: 21, top: 0.71 },
 };
 export const ranked = (ex: string) => !!BY_ID[ex] && (!!NORM[ex] || !!REPS[ex]) && !!AREA[BY_ID[ex].pattern];
 export const areaOf = (ex: string): Area | undefined => (ranked(ex) ? AREA[BY_ID[ex].pattern] : undefined);

@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { zipSync, strToU8 } from 'fflate';
 import { test } from 'node:test';
-import { build, dateOf, guessUnit, habitOf, longOf, madeUp, matches, matchOf, planToHabit, customFor, readTable, readText, rowsOf, sheetOf, toLb } from './bring';
+import { bestOf, build, dateOf, guessUnit, habitOf, longOf, madeUp, matches, matchOf, planToHabit, customFor, readTable, readText, rowsOf, sheetOf, toLb } from './bring';
 import { BY_ID } from './data/exercises';
 
 const HEVY = `"title","start_time","end_time","description","exercise_title","superset_id","exercise_notes","set_index","set_type","weight_kg","reps","distance_km","duration_seconds","rpe"
 "Push 💪","1 Dec 2025, 18:04","1 Dec 2025, 19:10","","Bench Press (Barbell)",,"felt ""good"", really",0,"warmup",40,10,,,
 "Push 💪","1 Dec 2025, 18:04","1 Dec 2025, 19:10","","Bench Press (Barbell)",,"",1,"normal",80,8,,,8.5
 "Push 💪","1 Dec 2025, 18:04","1 Dec 2025, 19:10","","Bench Press (Barbell)",,"",2,"failure",80,7,,,10
-"Push 💪","1 Dec 2025, 18:04","1 Dec 2025, 19:10","","Lateral Raise (Machine)",,"",0,"normal",30,12,,,
+"Push 💪","1 Dec 2025, 18:04","1 Dec 2025, 19:10","","Cuban Lateral Thing (Machine)",,"",0,"normal",30,12,,,
 "Pull","3 Dec 2025, 07:30","3 Dec 2025, 08:20","","Lat Pulldown (Cable)",,"",0,"normal",60,10,,,
 "Pull","3 Dec 2025, 07:30","3 Dec 2025, 08:20","","Plank",,"",0,"normal",,,,60,`;
 const STRONG = `Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Distance,Seconds,Notes,Workout Notes,RPE
@@ -19,7 +19,7 @@ const STRONG = `Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,D
 
 test('Hevy: names, kilos, warm-ups and effort', () => {
   const f = readText(HEVY)!; assert.equal(f.app, 'Hevy'); assert.equal(f.unit, 'kg'); assert.equal(f.rows.length, 5); assert.equal(f.twoWays, false);
-  const m = matches(f.rows), pick = Object.fromEntries(m.map((q) => [q.name, q.ex])); assert.equal(pick['Bench Press (Barbell)'], 'bb-bench'); assert.equal(pick['Lat Pulldown (Cable)'], 'pulldown'); assert.equal(pick['Lateral Raise (Machine)'], null);
+  const m = matches(f.rows), pick = Object.fromEntries(m.map((q) => [q.name, q.ex])); assert.equal(pick['Bench Press (Barbell)'], 'bb-bench'); assert.equal(pick['Lat Pulldown (Cable)'], 'pulldown'); assert.equal(pick['Cuban Lateral Thing (Machine)'], null);
   const b = build(f, 'kg', pick, []); assert.equal(b.sessions.length, 2); const p = b.sessions[0]; assert.equal(p.name, 'Push'); assert.equal(p.from, 'Hevy'); assert.equal(p.end - p.start, 66 * 60000);
   assert.deepEqual(p.items[0].sets, [{ w: 176.4, r: 8, left: 1 }, { w: 176.4, r: 7, left: 0 }]); assert.equal(b.custom.length, 1); assert.equal(b.custom[0].gear, 'machine'); assert.equal(b.custom[0].pattern, 'side delts');
   assert.deepEqual(b.sessions[1].items[1].sets, [{ w: 0, r: 60, left: 1 }]);
@@ -34,7 +34,7 @@ test('a sheet someone made themselves', () => {
 });
 test('dates in every shape', () => { const d = (s: string, x = false) => { const t = dateOf(s, x); return t === null ? null : new Date(t).toLocaleDateString('en-CA'); }; assert.equal(d('2025-12-03'), '2025-12-03'); assert.equal(d('03/12/2025', true), '2025-12-03'); assert.equal(d('12/3/25'), '2025-12-03'); assert.equal(d('3 Dec 2025, 18:04'), '2025-12-03'); assert.equal(d('Dec 3, 2025'), '2025-12-03'); assert.equal(d('45994'), '2025-12-03'); assert.equal(d('Wed, December 3 2025'), '2025-12-03'); assert.equal(d('banana'), null); assert.equal(d('31/02/2025', true), null); assert.equal(new Date(dateOf('3 Dec 2025, 6:04 pm', false)!).getHours(), 18); });
 test('kilos turn into weights that exist', () => { assert.equal(toLb(60), 132.5); assert.equal(toLb(100), 220); assert.equal(toLb(20), 44.1); assert.equal(toLb(0), 0); });
-test('machines never pass for dumbbells', () => { for (const n of ['Lateral Raise (Machine)', 'Overhead Triceps Extension (Cable)', 'Incline Bench Press (Smith Machine)', 'Standing Calf Raise (Dumbbell)', 'Rear Delt Reverse Fly (Machine)']) assert.equal(matchOf(n).ex, null, n); for (const [n, id] of [['Bench Press - Dumbbell', 'db-bench'], ['Seated Cable Row - V Grip (Cable)', 'cable-row'], ['Triceps Rope Pushdown', 'pushdown'], ['Bent Over Row (Barbell)', 'bb-row'], ['Deadlift (Barbell)', 'deadlift'], ['Lat pull down', 'pulldown'], ['Leg curls', 'seated-curl'], ['pull ups', 'pull-up'], ['Romanian Deadlift (Dumbbell)', 'db-rdl']]) assert.equal(matchOf(n).ex, id, n); assert.ok(BY_ID[matchOf('Squat').ex!]); assert.equal(matchOf('Zercher carry').ex, null); assert.equal(madeUp('Zercher squat', 'x', []).pattern, 'squat'); });
+test('machines never pass for dumbbells', () => { for (const n of ['Incline Bench Press (Smith Machine)', 'Standing Calf Raise (Dumbbell)', 'Preacher Curl (Barbell)']) assert.equal(matchOf(n).ex, null, n); for (const [n, id] of [['Lateral Raise (Machine)', 'machine-lateral'], ['Overhead Triceps Extension (Cable)', 'cable-overhead'], ['Rear Delt Reverse Fly (Machine)', 'rear-machine'], ['Dips', 'dips'], ['Bench Dip', 'dip'], ['Diamond Push Ups', 'close-pushup'], ['Wrist Curl', 'wrist-curl'], ['Reverse Barbell Curl', 'reverse-curl'], ["Captain's Chair Leg Raise", 'chair-raise'], ['Iso-Lateral Shoulder Press', 'plate-shoulder'], ['Low to High Cable Fly', 'low-fly'], ['High to Low Cable Fly', 'crossover']]) assert.deepEqual(matchOf(n), { ex: id, sure: true }, n); for (const [n, id] of [['Bench Press - Dumbbell', 'db-bench'], ['Seated Cable Row - V Grip (Cable)', 'cable-row'], ['Triceps Rope Pushdown', 'pushdown'], ['Bent Over Row (Barbell)', 'bb-row'], ['Deadlift (Barbell)', 'deadlift'], ['Lat pull down', 'pulldown'], ['Leg curls', 'seated-curl'], ['pull ups', 'pull-up'], ['Romanian Deadlift (Dumbbell)', 'db-rdl']]) assert.equal(matchOf(n).ex, id, n); assert.ok(BY_ID[matchOf('Squat').ex!]); assert.equal(matchOf('Zercher carry').ex, null); assert.equal(madeUp('Zercher squat', 'x', []).pattern, 'squat'); });
 test('an Excel file', () => {
   const xml = (rows: string) => strToU8(`<worksheet><sheetData>${rows}</sheetData></worksheet>`), f = zipSync({ 'xl/sharedStrings.xml': strToU8('<sst><si><t>Date</t></si><si><t>Exercise</t></si><si><r><t>Wei</t></r><r><t>ght</t></r></si><si><t>Reps</t></si><si><t>Bench &amp; press</t></si></sst>'), 'xl/worksheets/sheet1.xml': xml('<row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c><c r="C1" t="s"><v>2</v></c><c r="D1" t="s"><v>3</v></c></row><row r="2"><c r="A2" s="1"><v>45994</v></c><c r="B2" t="s"><v>4</v></c><c r="D2"><v>8</v></c></row>') });
   const t = sheetOf(f); assert.deepEqual(t, [['Date', 'Exercise', 'Weight', 'Reps'], ['45994', 'Bench & press', '', '8']]); assert.equal(readTable(t)!.rows.length, 1);
@@ -70,3 +70,4 @@ test('a big Excel file with empty coloured lines under it is quick', () => {
   const L = ['<worksheet><sheetData>']; for (let r = 1; r <= 8000; r++) { L.push(`<row r="${r}" spans="1:26">`); for (let c = 0; c < 26; c++) { const at = String.fromCharCode(65 + c) + r; L.push(r <= 5000 && c < 4 ? `<c r="${at}" t="inlineStr"><is><t>${r === 1 ? ['date', 'exercise', 'weight', 'reps'][c] : ['2025-11-02', 'Bench Press', '135', '8'][c]}</t></is></c>` : `<c r="${at}" s="2"/>`); } L.push('</row>'); } L.push('</sheetData></worksheet>');
   const z = zipSync({ 'xl/worksheets/sheet1.xml': strToU8(L.join('')) }), t0 = performance.now(), t = sheetOf(z); assert.equal(t.length, 5000); assert.deepEqual(t[4999], ['2025-11-02', 'Bench Press', '135', '8']); assert.ok(performance.now() - t0 < 3000);
 });
+test('the best lift is shown in both units, so a wrong answer stands out', () => { const f = readText(LOG)!; assert.deepEqual(bestOf(f, 'lb'), { name: 'Bench Press', lb: 132, kg: 60 }); assert.deepEqual(bestOf(f, 'kg'), { name: 'Bench Press', lb: 292, kg: 132 }); });

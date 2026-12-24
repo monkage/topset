@@ -28,3 +28,10 @@ test('changing splits never breaks a streak', async () => {
   S.addSplit('Six', ['A', 'A', 'A', 'A', 'A', 'A', null]); assert.equal(S.get().weekGoal, 6); assert.equal(E.weekStreak(l, 6, now, S.get().aims.map((a) => ({ ...a, t: a.t && now }))), 4); assert.equal(E.weekStreak(l, 6, now, []), 0);
   S.pickSplit(null); S.addSplit('Two', ['A', null, 'A', null, null, null, null]); const two = S.get().splitId!; S.pickSplit(S.get().splits[0].id); S.planSplit(two); assert.equal(S.get().splitId, S.get().splits[0].id); S.turnWeek(); assert.equal(S.get().splitId, S.get().splits[0].id); S.turnWeek(Date.now() + 8 * D); assert.equal(S.get().splitId, two); assert.equal(S.get().nextSplit, null);
 });
+test('a wrong import comes out again, and nothing else does', () => {
+  const x = { id: 'my-dip9', name: 'Odd lift', gear: 'machine' as const, pattern: 'core' as const, main: [], also: [], size: 'small' as const, kind: 'weight' as const, step: 5, start: 5, home: false, cues: [] };
+  S.set({ sessions: [ses(1, T0)], custom: [], cardio: [{ id: 'c1', t: T0, kind: 'walk', min: 20 }] });
+  S.bringIn([{ ...ses(5, T0 + D), from: 'your file', items: [{ ex: 'my-dip9', target: 1, sets: [{ w: 20, r: 8, left: 1 as const }] }] }], [x], null, [{ id: 'in1', t: T0 + D, kind: 'run', min: 20 }]); assert.equal(S.get().sessions.length, 2); assert.equal(S.get().cardio.length, 2);
+  assert.equal(S.takeOut(), 1); assert.deepEqual(S.get().sessions.map((q) => q.id), ['s1']); assert.equal(S.get().custom.length, 0); assert.deepEqual(S.get().cardio.map((q) => q.id), ['c1']);
+  S.undoRestore(); assert.equal(S.get().sessions.length, 2); assert.equal(S.takeOut(), 1); assert.equal(S.takeOut(), 0);
+});

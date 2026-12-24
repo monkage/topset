@@ -321,6 +321,14 @@ export function bringIn(sessions: Session[], custom: Exercise[], split?: { split
   const gear = { ...state.settings.gear }; add.forEach((s) => s.items.forEach((i) => { const g = BY_ID[i.ex]?.gear; if (g && g !== 'bag' && g !== 'band') gear[g] = true; }));
   set((s) => ({ settings: { ...s.settings, gear }, example: false, custom: own, sessions: [...s.sessions, ...add].sort((a, b) => a.start - b.start), cardio: runs.length ? [...s.cardio, ...runs.filter((q) => !s.cardio.some((c) => c.t === q.t && c.kind === q.kind))].sort((a, b) => a.t - b.t) : s.cardio, ...(split ? { splits: split.splits, workouts: split.workouts } : {}) }));
 }
+/** Workouts that came from another app or a file. */
+export const broughtIn = (s: { sessions: Session[] }) => s.sessions.filter((q) => q.from);
+/** Takes out everything that was brought in, in case it was the wrong file or the wrong unit. What was logged here stays. */
+export function takeOut() {
+  const gone = broughtIn(state), used = new Set(gone.flatMap((q) => q.items.map((i) => i.ex))), sessions = state.sessions.filter((q) => !q.from); if (!gone.length) return 0; before = state;
+  const kept = new Set([...sessions.flatMap((q) => q.items.map((i) => i.ex)), ...state.workouts.flatMap((w) => w.slots.map((q) => q.ex))]), custom = state.custom.filter((x) => !used.has(x.id) || kept.has(x.id));
+  registerCustom(custom); set((s) => ({ sessions, custom, cardio: s.cardio.filter((q) => !q.id.startsWith('in')) })); return gone.length;
+}
 /** Puts back what the last restore replaced. Works until the app is closed. */
 export function undoRestore() { if (!before) return; const { keep, agreed, online } = state; registerCustom(before.custom); set({ ...before, keep, agreed, online }); before = null; }
 

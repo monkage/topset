@@ -3,7 +3,7 @@ import * as Clipboard from 'expo-clipboard';
 import { strFromU8 } from 'fflate';
 import React, { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { ASK_LOG, ASK_SPLIT, build, customFor, habitOf, matches, planToHabit, readTable, readText, sheetOf, type Found, type Habit, type Match } from '../bring';
+import { ASK_LOG, ASK_SPLIT, bestOf, build, customFor, habitOf, matches, planToHabit, readTable, readText, sheetOf, type Found, type Habit, type Match } from '../bring';
 import { Crew } from '../crew/Crew';
 import { BY_ID, EXERCISES } from '../data/exercises';
 import { openAny } from '../lib/files';
@@ -11,8 +11,8 @@ import type { Nav, Routes } from '../nav';
 import { NetError, serverOn } from '../net';
 import { splitBy } from '../online';
 import { addShare, codeFrom, shareFrom, type ShareSplit } from '../pack';
-import { rankOf, type Rank } from '../rank/rank';
-import { bringIn, get, pickSplit, planSplit, set, undoRestore, useApp } from '../store';
+import { rankOf, tierOf, type Rank } from '../rank/rank';
+import { bringIn, broughtIn, get, pickSplit, planSplit, set, takeOut, undoRestore, useApp } from '../store';
 import { FIELD, useTheme } from '../theme';
 import { Btn, Choice, Icon, Sheet, Stepper, T, Tap } from '../ui';
 import { BLANK } from '../plan';
@@ -60,6 +60,9 @@ export function Bring() {
   const look = list.filter((m) => !m.sure), set1 = (i: number, ex: string | null) => { setList(list.map((m, k) => (k === i ? { ...m, ex, sure: true } : m))); setFix(null); setQ(''); };
   const pick = useMemo(() => Object.fromEntries(list.map((m) => [m.name, m.ex])), [list]);
   const made = useMemo(() => (found?.rows.length ? build(found, unit ?? 'lb', pick, get().sessions) : null), [found, unit, pick]);
+  const old = useApp((s) => broughtIn(s).length), [sureOut, setSureOut] = useState(false), best = found && unit && found.rows.length ? bestOf(found, unit) : null, wrong = !!found?.guess && !!unit && unit !== found.guess;
+  // Nearly nobody is this strong. A wrong unit is much more likely.
+  const wild = useMemo(() => { if (!made?.sessions.length || !unit) return false; const k = rankOf(made.sessions, { sex: who0.sex ?? sex, body: who0.body.length ? who0.body : [{ t: 0, lb }] }); return k.step !== null && tierOf(k.step) >= 6; }, [made, unit, sex, lb]);
   const save = () => {
     if (!found || !made) return;
     if (noBody && sex) { const at = made.sessions[0]?.start ?? Date.now(); set((s) => ({ about: { ...BLANK, ...s.about, sex, lb }, body: s.body.length ? s.body : [{ t: Math.min(at, Date.now() - 1000), lb }] })); }
@@ -89,7 +92,9 @@ export function Bring() {
     <Page title={found.rows.length ? 'Check it first' : 'Check the names'} onBack={() => { setFound(null); setMsg(''); }}>
       <T c={t.sub}>Nothing is saved yet.</T>
       {found.rows.length > 0 && <>
-        {found.unit === null && <><H>Were the weights in pounds or kilos?</H><Choice value={unit ?? 'none'} onChange={(v) => setUnit(v as 'lb' | 'kg')} options={[{ v: 'lb', t: 'Pounds' }, { v: 'kg', t: 'Kilos' }]} /></>}
+        {found.unit === null && <><H>Are the numbers in this file pounds or kilos?</H><T c={t.sub} style={{ marginBottom: 10 }}>Go by the file, not by what you lift in. Some apps change it.</T><Choice value={unit ?? 'none'} onChange={(v) => setUnit(v as 'lb' | 'kg')} options={[{ v: 'lb', t: 'Pounds' }, { v: 'kg', t: 'Kilos' }]} /></>}
+        {best && <T w="b" style={{ marginTop: 12 }}>{`That makes your best ${best.name} ${best.lb} lb, or ${best.kg} kg.`}</T>}
+        {(wrong || wild) && <View style={{ backgroundColor: FIELD.yellow.bg, borderRadius: 16, padding: 14, marginTop: 12 }}><T w="b" c="#101114" accessibilityLiveRegion="polite">{wrong ? `These numbers look like ${found.guess === 'lb' ? 'pounds' : 'kilos'}. Read the other way, everything comes out ${found.guess === 'lb' ? 'more than twice as heavy' : 'less than half as heavy'}.` : 'That is as strong as a top competitor. If it is not you, check the unit and the names below.'}</T></View>}
         {found.twoWays && <><H>{`Is ${(typeof table === 'string' ? /\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}/.exec(table)?.[0] : table?.flat().find((c) => /^\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}/.test(c))) ?? 'the date'} the day first or the month first?`}</H><Choice value={dmy === null ? 'none' : dmy ? 'd' : 'm'} onChange={(v) => flip(v === 'd')} options={[{ v: 'd', t: 'Day first' }, { v: 'm', t: 'Month first' }]} /></>}
         <View style={{ backgroundColor: FIELD.blue.bg, borderRadius: 24, padding: 18, marginTop: 18 }}><T w="x" size={70} c="#FFFFFF">{n}</T><T w="b" size={18} c="#FFFFFF">{n === 1 ? 'workout' : 'workouts'}{s0 && s1 ? `, ${day(s0.start)}${n > 1 ? ` to ${day(s1.start)}` : ''}` : ''}</T><T c="#FFFFFF">{found.rows.length} sets of {list.length} exercises{made && made.twice ? `. ${made.twice} already in Topset.` : '.'}</T>{!!found.cardio?.length && <T c="#FFFFFF">{found.cardio.length} cardio {found.cardio.length === 1 ? 'session' : 'sessions'} too.</T>}{found.skipped > 0 && <T c="#FFFFFF" style={{ marginTop: 6 }}>{found.skipped} {found.skipped === 1 ? 'line' : 'lines'} made no sense and will be left out.</T>}</View>
       </>}
@@ -109,6 +114,8 @@ export function Bring() {
   ); }
   return (
     <Page title="Bring it over" onBack={() => nav.goBack()}>
+      {old > 0 && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: t.panel, borderRadius: 18, padding: 14, marginBottom: 14 }}><View style={{ flex: 1 }}><T w="b">{old} {old === 1 ? 'workout' : 'workouts'} brought in</T><T size={15} c={t.sub}>Looks wrong? Take them out and try again.</T></View><Btn title="Take out" h={44} onPress={() => setSureOut(true)} /></View>}
+      <Sheet open={sureOut} onClose={() => setSureOut(false)} title={`Take out ${old} ${old === 1 ? 'workout' : 'workouts'}?`}><T c={t.sub}>Only what you brought in from another app or a file. Workouts you logged in Topset stay.</T><Btn title="Take them out" bg={t.red} c="#FFFFFF" style={{ marginTop: 16 }} onPress={() => { const n = takeOut(); setSureOut(false); setMsg(`${n} ${n === 1 ? 'workout is' : 'workouts are'} out. You can bring them in again now.`); }} /><Btn title="Keep them" style={{ marginTop: 8 }} onPress={() => setSureOut(false)} /></Sheet>
       <Choice value={what} onChange={(v) => { setWhat(v); setMsg(''); setText(''); }} options={[{ v: 'log', t: 'My workouts' }, { v: 'split', t: 'A split' }]} />
       {what === 'log' ? <>
         <H>Where are they now?</H>

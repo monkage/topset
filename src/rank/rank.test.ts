@@ -11,9 +11,11 @@ const day = (at: number, k: number, who = me): Session => ({ id: `s${n++}`, day:
 const days = (ks: number[], who = me) => ks.map((k, i) => day(i * 2, k, who));
 
 test('forty steps that always get harder to reach', () => { assert.equal(MARK.length, 40); MARK.forEach((m, i) => { if (i) assert.ok(m > MARK[i - 1]); assert.equal(stepOf(m), i); }); assert.equal(rankName(0), 'Couch Escapee 1'); assert.equal(rankName(39), 'Titan 5'); });
+/** Too different from gym to gym, or too small, to compare people by. */
+const LOOSE = ['plate-press', 'plate-row', 'plate-shoulder', 'high-row', 'one-arm-row', 'pullover', 'straight-pulldown', 'db-step-up'];
 test('every heavy lift in the gym counts, and nothing else does', () => {
-  EXERCISES.filter((x) => x.kind === 'weight' && ['press', 'incline', 'overhead', 'row', 'pulldown', 'squat'].includes(x.pattern) && !x.id.startsWith('band')).forEach((x) => assert.ok(ranked(x.id), x.id));
-  Object.keys(NORM).forEach((id) => assert.ok(areaOf(id), id)); assert.ok(!ranked('curl')); assert.ok(!ranked('plank'));
+  EXERCISES.filter((x) => x.kind === 'weight' && ['press', 'incline', 'overhead', 'row', 'pulldown', 'squat'].includes(x.pattern) && !x.id.startsWith('band') && !LOOSE.includes(x.id)).forEach((x) => assert.ok(ranked(x.id), x.id));
+  Object.keys(NORM).forEach((id) => assert.ok(areaOf(id), id)); LOOSE.forEach((id) => assert.ok(!ranked(id), id)); assert.ok(!ranked('curl')); assert.ok(!ranked('plank'));
 });
 test('one real workout is enough for a rank, and it settles fast', () => {
   assert.equal(rankOf([], me).step, null);

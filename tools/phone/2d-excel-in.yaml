@@ -12,5 +12,23 @@ appId: com.monkage.topset
     commands:
       - tapOn: 'Men'
 - tapOn: 'Bring in 140 workouts'
-- extendedWaitUntil: { visible: '140 workouts are in.*', timeout: 60000 }
+- extendedWaitUntil: { visible: 'Keep climbing', timeout: 60000 }
+- tapOn: 'Keep climbing'
+- extendedWaitUntil: { visible: '140 workouts are in.*', timeout: 30000 }
 - takeScreenshot: 62-excel-done
+- scrollUntilVisible: { element: 'Done', timeout: 20000, speed: 60 }
+- tapOn: 'Done'
+- extendedWaitUntil: { visible: 'Settings', timeout: 30000 }
+- repeat:
+    times: 4
+    while: { notVisible: 'Reps per set' }
+    commands:
+      - tapOn: 'Settings'
+- tapOn: 'Bring workouts from another app'
+- extendedWaitUntil: { visible: '140 workouts brought in', timeout: 15000 }
+- takeScreenshot: 63-excel-out
+- tapOn: 'Take out'
+- extendedWaitUntil: { visible: 'Take them out', timeout: 10000 }
+- tapOn: 'Take them out'
+- extendedWaitUntil: { visible: '140 workouts are out.*', timeout: 20000 }
+- takeScreenshot: 64-excel-gone
