@@ -2,3 +2,4 @@
 - Get told when a friend starts a fight, even with the app closed. You can turn it off
 - After a break, weights start lower the longer you were away
 - No more easy weeks by the calendar. They come up when your lifts stop moving
+- Fixed the app sometimes closing right after you open it on newer Android phones

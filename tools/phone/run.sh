@@ -71,6 +71,6 @@ flow 5-empty.yaml "without a screen lock nothing is sent to the cloud"
 flow 6-set-up.yaml "a new person can set it up"
 flow 7-tabs.yaml "every tap on a tab works the first time"
 adb logcat -d -s AndroidRuntime:E ReactNativeJS:V ExpoModulesCore:V DocumentsUI:W BackupManagerService:V FullBackup:V BackupXmlParserLogging:V > "$OUT/logcat.txt"
-! grep -q "FATAL EXCEPTION" "$OUT/logcat.txt"; ok $? "no crashes"
+adb logcat -d -b crash > "$OUT/crashes.txt"; ! grep -q "$PKG" "$OUT/crashes.txt"; ok $? "no crashes"
 find ~/.maestro/tests -name '[01][0-9]*-*.png' -exec cp {} "$OUT" \; 2>/dev/null; ls ~/.maestro/tests/* | head -40
 exit $FAIL

@@ -52,6 +52,8 @@ module.exports = (config) => {
       'android:fullBackupContent': '@xml/backup_old',
       // Only the test build may talk to the test machine without HTTPS. The real app never can.
       'android:usesCleartextTraffic': process.env.TOPSET_TEST === '1' ? 'true' : 'false',
+      // Android 14 and later run a memory checker in about 1 of 100 app starts. It reads past the end of the JavaScript engine's own stacks and crashes the app.
+      'android:gwpAsanMode': 'never',
     });
     return c;
   });
