@@ -21,5 +21,6 @@ appId: com.monkage.topset
 - takeScreenshot: 063-share-menu
 - pressKey: back
 - extendedWaitUntil: { visible: 'Share picture', timeout: 20000 }
-- tapOn: 'Close'
+- pressKey: back
+- extendedWaitUntil: { notVisible: 'Share picture', timeout: 20000 }
 - scrollUntilVisible: { element: 'What you did', timeout: 20000 }
