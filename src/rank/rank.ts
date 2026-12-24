@@ -43,8 +43,9 @@ export function normFor(ex: string, sex: Who['sex'], lb: number): number {
 const HALF_YEAR = 182 * 86400000;
 /** The heaviest you were in the half year before, so losing weight never lifts a rank. */
 export function weightAt(who: Who, t: number): number {
-  const known = who.body.filter((b) => b.lb > 60), near = known.filter((b) => b.t <= t + 86400000 && b.t > t - HALF_YEAR);
-  if (near.length) return Math.max(...near.map((b) => b.lb));
+  let top = 0; for (const b of who.body) if (b.lb > 60 && b.lb > top && b.t <= t + 86400000 && b.t > t - HALF_YEAR) top = b.lb;
+  if (top) return top;
+  const known = who.body.filter((b) => b.lb > 60);
   const past = known.filter((b) => b.t <= t); if (past.length) return past.reduce((a, b) => (b.t > a.t ? b : a)).lb;
   return known.length ? known.reduce((a, b) => (b.t < a.t ? b : a)).lb : who.sex === 'f' ? 145 : who.sex === 'm' ? 175 : 160;
 }

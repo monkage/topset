@@ -10,7 +10,8 @@ appId: com.monkage.topset
       - extendedWaitUntil: { visible: '(Your total|Medals)', timeout: 9000 }
 - takeScreenshot: 091-progress-moving
 - tapOn: 'All ranks'
-- extendedWaitUntil: { visible: 'What it is made of', timeout: 20000 }
+- extendedWaitUntil: { visible: '.*(of the way to|hit the mark for).*', timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 2000 }
 - takeScreenshot: 092-ranks
 - scrollUntilVisible: { element: 'Crown V,.*', timeout: 60000, speed: 60 }
 - takeScreenshot: 093-ladder

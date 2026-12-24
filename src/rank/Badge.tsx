@@ -28,7 +28,7 @@ function Ember({ i, size, k, c }: { i: number; size: number; k: SharedValue<numb
   return <Animated.View style={[{ position: 'absolute', left: size * (0.16 + ((i * 0.137) % 0.68)), top: size * 0.52, width: size * 0.022, height: size * 0.022, borderRadius: size, backgroundColor: c }, st]} />;
 }
 /** The whole thing alive: light turning behind, wings breathing, plates circling, glints and, for the top tiers, embers. */
-export function RankBadge({ step, size, still }: { step: number; size: number; still?: boolean }) {
+export function RankBadge({ step, size, still, light }: { step: number; size: number; still?: boolean; /** Only the glints move. For pages that scroll. */ light?: boolean }) {
   const calm = useReducedMotion(), seen = useSeen(), run = seen && !calm && !still, k = useSharedValue(0), tier = tierOf(step), level = levelOf(step);
   useEffect(() => { if (!run) { cancelAnimation(k); return; } k.value = 0; k.value = withRepeat(withTiming(1, { duration: 12000, easing: Easing.linear }), -1); return () => cancelAnimation(k); }, [run, k]);
   const rays = useAnimatedStyle(() => ({ transform: [{ rotate: `${k.value * 45}deg` }, { scale: 1.08 }] })), orbit = useAnimatedStyle(() => ({ transform: [{ rotate: `${-k.value * 90}deg` }] }));
@@ -37,10 +37,10 @@ export function RankBadge({ step, size, still }: { step: number; size: number; s
   const layer = (src: number | undefined, st: object) => (src ? <Animated.View style={[StyleSheet.absoluteFill, st]}><Image source={src} style={full} fadeDuration={0} /></Animated.View> : null);
   return (
     <View style={{ width: size, height: size }} accessible accessibilityLabel={rankName(step)}>
-      {layer(PIC.rays[step], rays)}{layer(PIC.orbit[step], orbit)}{layer(PIC.wings[step], wings)}
-      {run && Array.from({ length: embers }, (_, i) => <Ember key={i} i={i} size={size} k={k} c={[LOOKS[tier].glow, LOOKS[3].glow, '#FFFFFF'][i % 3]} />)}
-      {layer(PIC.body[step], body)}
-      {run && Array.from({ length: glints }, (_, i) => <Glint key={i} i={i} size={size} k={k} />)}
+      {light ? <Image source={PIC.flat[step]} style={full} fadeDuration={0} /> : <>{layer(PIC.rays[step], rays)}{layer(PIC.orbit[step], orbit)}{layer(PIC.wings[step], wings)}</>}
+      {run && !light && Array.from({ length: embers }, (_, i) => <Ember key={i} i={i} size={size} k={k} c={[LOOKS[tier].glow, LOOKS[3].glow, '#FFFFFF'][i % 3]} />)}
+      {!light && layer(PIC.body[step], body)}
+      {run && Array.from({ length: light ? Math.min(3, glints) : glints }, (_, i) => <Glint key={i} i={i} size={size} k={k} />)}
     </View>
   );
 }

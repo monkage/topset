@@ -21,7 +21,9 @@ import { ActiveBar, H, TopBar, useTop } from './shared';
 export const STAGE = ['#1D2026', '#2A180E', '#18202E', '#2B1E06', '#0A2729', '#0B1240', '#210A33', '#32080E'];
 export const RING = LOOKS.map((q) => q.glow);
 export function useWho(): Who { const me = useApp((s) => s.me), about = useApp((s) => s.about), body = useApp((s) => s.body); return useMemo(() => ({ sex: me?.sex ?? about?.sex ?? null, body }), [me, about, body]); }
-export function useRank(): Rank { const s = useApp((q) => q.sessions), who = useWho(); return useMemo(() => rankOf(s, who), [s, who]); }
+let last: { s: unknown; body: unknown; sex: Who['sex']; k: Rank } | null = null;
+/** Worked out once and shared by every screen that shows it. */
+export function useRank(): Rank { const s = useApp((q) => q.sessions), who = useWho(); if (!last || last.s !== s || last.body !== who.body || last.sex !== who.sex) last = { s, body: who.body, sex: who.sex, k: rankOf(s, who) }; return last.k; }
 const setText = (ex: string, w: number, r: number) => (w > 0 ? `${w} lb${BY_ID[ex] && perHand(BY_ID[ex]) ? ' each' : ''} for ${r}` : `${r} reps`);
 const needText = (k: Rank) => { const a = k.need.areas, n = k.need.workouts, what = a.length === 3 ? 'a press, a pull and a leg lift' : a.map((q) => (q === 'legs' ? 'a leg lift' : q === 'push' ? 'a press' : 'a pull')).join(' and '); return a.length ? `${n > 1 ? `Log ${n} workouts` : 'Log a workout'} with ${what} to get your first rank.` : `${n} more ${n === 1 ? 'workout' : 'workouts'} and you get your first rank.`; };
 
@@ -33,7 +35,7 @@ export function RankRow() {
   const nav = useNavigation<Nav>(), k = useRank(), tier = k.step === null ? 0 : tierOf(k.step);
   return (
     <Tap label={k.step === null ? `No rank yet. ${needText(k)}` : `${rankName(k.step)}. ${nextLine(k)}`} onPress={() => nav.navigate('Ranks')} style={{ backgroundColor: STAGE[tier], borderRadius: 24, paddingVertical: 12, paddingLeft: 10, paddingRight: 18, flexDirection: 'row', alignItems: 'center', gap: 10, justifyContent: 'flex-start' }}>
-      {k.step === null ? <Chip step={0} size={96} dim /> : <RankBadge step={k.step} size={108} />}
+      {k.step === null ? <Chip step={0} size={96} dim /> : <RankBadge step={k.step} size={104} light />}
       <View style={{ flex: 1 }}>
         <T w="x" size={38} c="#FFFFFF">{k.step === null ? 'No rank yet' : rankName(k.step)}</T>
         <View style={{ marginVertical: 7 }}><Bar value={k.share} h={10} color={RING[tier]} bg="rgba(255,255,255,0.16)" /></View>
