@@ -1,6 +1,3 @@
-- Train with friends: groups, profiles, a monthly board, and fights with a proper knockout
-- New ranks: Bumper evolves from Couch Escapee to Titan, 40 levels, and your first workout already gets you one
-- Bring your workouts over from Hevy, Strong, a spreadsheet or your notes
-- Share your split with a code, or copy a friend's. Changing splits no longer breaks your streak
-- Food: your own numbers, recipes, packaged food by name, copying days, weekly charts and a plain number view
-- Sound effects, 15 more lifts, an online backup only you can open, and copies to go back to if anything goes wrong
+- Topset is now for people aged 16 and over, so it asks you to agree to the terms once more
+- New accounts keep weights and splits private. You choose what friends see when you join
+- The monthly board only counts points that are really possible by that day

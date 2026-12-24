@@ -5,6 +5,8 @@ create table if not exists public.profiles (
   id uuid primary key default gen_random_uuid(), name text not null, key_hash bytea not null unique,
   card jsonb not null default '{}', points int not null default 0, month text not null default '', step int not null default 0, streak int not null default 0,
   wins int not null default 0, losses int not null default 0, open_to_fights boolean not null default true, created timestamptz not null default now(), seen timestamptz not null default now());
+-- What each score may reach today, and when that was worked out. Added later, so older projects get it too.
+alter table public.profiles add column if not exists room jsonb;
 create unique index if not exists profiles_name on public.profiles (lower(name));
 create table if not exists public.groups (id uuid primary key default gen_random_uuid(), code text not null unique, name text not null, owner uuid not null references public.profiles on delete cascade, created timestamptz not null default now());
 create table if not exists public.members (group_id uuid not null references public.groups on delete cascade, profile_id uuid not null references public.profiles on delete cascade, joined timestamptz not null default now(), primary key (group_id, profile_id));
@@ -60,6 +62,43 @@ create or replace function public.t_self(p_id uuid) returns jsonb language sql s
     'backup', (select jsonb_build_object('n', b.n, 'at', b.at) from public.backups b where b.profile_id = p.id))
   from public.profiles p where p.id = p_id $$;
 
+/* The most points anyone can have by now. The app gives 50 a day at most (10 for training, 20 for hard sets, 20 for bests) and 15 for a full week.
+   Fourteen hours ahead covers every time zone. A month that is not going on anywhere right now is worth nothing. */
+create or replace function public.t_most(p_month text, p_now timestamptz) returns int language plpgsql immutable security definer set search_path = '' as $$
+declare late timestamp := (p_now at time zone 'UTC') + interval '14 hours'; early timestamp := (p_now at time zone 'UTC') - interval '12 hours'; first date; last date; begin
+  if p_month is null or p_month !~ '^\d{4}-(0[1-9]|1[0-2])$' or p_month not in (to_char(late, 'YYYY-MM'), to_char(early, 'YYYY-MM')) then return 0; end if;
+  first := (p_month || '-01')::date; last := least(late::date, (first + interval '1 month')::date - 1);
+  return 50 * (last - first + 1) + 15 * ((date_trunc('week', last::timestamp)::date - date_trunc('week', first::timestamp)::date) / 7 + 1);
+end $$;
+/* Holds scores to what can really happen. Nothing is refused: a number that jumps too far is held back and catches up over the next days.
+   Bringing years of history over is a real jump, so the first week is only held to the highest possible values.
+   A first heavy lift is a real jump too, so strength and rank are free until there has been one. */
+create or replace function public.t_fair(p_id uuid, p_new jsonb, p_now timestamptz) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  p public.profiles; had jsonb; best jsonb := '{}'; most jsonb := '{}'; o jsonb := '{}'; k text; i int; v numeric; days int; today date := (p_now at time zone 'UTC')::date; fresh boolean;
+  -- name, highest possible, most it can grow in a day
+  ks constant text[] := array['workouts','effort','gain','strength','step','streak']; tops constant numeric[] := array[28, 600, 60, 200, 39, 2000]; pace constant numeric[] := array[1, 60, 20, 5, 5, 0.15];
+begin
+  select * into p from public.profiles where id = p_id;
+  had := case when jsonb_typeof(p.card -> 'stats') = 'object' then p.card -> 'stats' else '{}'::jsonb end || jsonb_build_object('step', p.step, 'streak', p.streak);
+  -- room holds the day it was worked out, the best of each score so far, and the most each may reach that day.
+  fresh := p.room is null or (p.room ->> 'day')::date < today;
+  -- One extra day each time, because yesterday's workout may only arrive today.
+  days := case when p.room is null then 1 else least(60, greatest(0, today - (p.room ->> 'day')::date)) end + 1;
+  for i in 1..6 loop k := ks[i];
+    v := greatest(public.t_num(had, k, tops[i]), public.t_num(coalesce(p.room -> 'best', '{}'::jsonb), k, tops[i])); best := best || jsonb_build_object(k, v);
+    if not fresh then v := public.t_num(p.room -> 'most', k, tops[i]); elsif k in ('strength', 'step') and public.t_num(best, k, tops[i]) = 0 then v := tops[i]; else v := least(tops[i], v + ceil(pace[i] * days)); end if;
+    most := most || jsonb_build_object(k, v);
+    v := public.t_num(p_new, k, tops[i]); if p.created < p_now - interval '7 days' then v := least(v, public.t_num(most, k, tops[i])); end if;
+    o := o || jsonb_build_object(k, v);
+  end loop;
+  -- Nobody does more than sixty hard sets in a day.
+  o := o || jsonb_build_object('effort', least((o ->> 'effort')::numeric, 60 * (o ->> 'workouts')::numeric));
+  for i in 1..6 loop k := ks[i]; best := best || jsonb_build_object(k, greatest(public.t_num(best, k, tops[i]), public.t_num(o, k, tops[i]))); end loop;
+  update public.profiles set room = jsonb_build_object('day', case when fresh then today else (p.room ->> 'day')::date end, 'best', best, 'most', most) where id = p_id;
+  return o;
+end $$;
+
 -- ---------- what the app can call
 -- Called once a day so the free project stays awake. It also clears the try counters, which hold internet addresses, after two days.
 create or replace function public.ping() returns text language plpgsql security definer set search_path = '' as $$ begin
@@ -87,11 +126,14 @@ declare v uuid := public.t_me(p_key); n text := public.t_name(p_name); begin
 end $$;
 /* Sends the public card and brings back anything new. */
 create or replace function public.put_card(p_key text, p_card jsonb, p_points int, p_month text, p_step int, p_streak int, p_fights boolean) returns jsonb language plpgsql security definer set search_path = '' as $$
-declare v uuid := public.t_me(p_key); news jsonb; begin
+declare v uuid := public.t_me(p_key); news jsonb; f jsonb; c jsonb; begin
   perform public.t_limit('card:' || v, 400);
   if jsonb_typeof(p_card) <> 'object' or length(p_card::text) > 40000 then raise exception 'too big'; end if;
-  if p_month !~ '^\d{4}-\d{2}$' then raise exception 'bad month'; end if;
-  update public.profiles set card = p_card, points = greatest(0, least(2000, p_points)), month = p_month, step = greatest(0, least(39, p_step)), streak = greatest(0, least(2000, p_streak)), open_to_fights = p_fights, seen = now() where id = v;
+  if p_month is null or p_month !~ '^\d{4}-\d{2}$' then raise exception 'bad month'; end if;
+  c := case when jsonb_typeof(p_card -> 'stats') = 'object' then p_card -> 'stats' else '{}'::jsonb end;
+  f := public.t_fair(v, c || jsonb_build_object('step', coalesce(p_step, 0), 'streak', coalesce(p_streak, 0)), now());
+  c := p_card || jsonb_build_object('stats', jsonb_build_object('workouts', f -> 'workouts', 'effort', f -> 'effort', 'gain', f -> 'gain', 'strength', f -> 'strength'), 'streak', f -> 'streak');
+  update public.profiles set card = c, points = greatest(0, least(public.t_most(p_month, now()), coalesce(p_points, 0))), month = p_month, step = floor((f ->> 'step')::numeric)::int, streak = floor((f ->> 'streak')::numeric)::int, open_to_fights = coalesce(p_fights, false), seen = now() where id = v;
   with t as (update public.fights f set told = true where f.b = v and not f.told returning f.*)
   select coalesce(jsonb_agg(jsonb_build_object('id', t.id, 'name', p.name, 'with', t.a, 'rounds', (select jsonb_agg(jsonb_build_object('k', r ->> 'k', 'a', r -> 'b', 'b', r -> 'a')) from jsonb_array_elements(t.rounds) r), 'won', not t.a_won, 'mine', t.b_step, 'theirs', t.a_step, 'at', t.created) order by t.created), '[]'::jsonb) into news from t join public.profiles p on p.id = t.a;
   return public.t_self(v) || jsonb_build_object('news', news);

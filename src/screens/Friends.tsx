@@ -40,20 +40,24 @@ export function FriendsRow() {
 /** Making an account: a name, and nothing else. */
 export function Join() {
   // Friends shows this page itself until there is an account, and then there is nowhere to go.
-  const nav = useNavigation<Nav>(), here = useRoute().name, t = useTheme(), k = useRank(), [name, setName] = useState(''), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false), ok = /^[A-Za-z0-9_]{3,15}$/.test(name.trim());
-  const go = async () => { setBusy(true); setMsg(''); try { await join(name); noise('level'); if (here === 'Join') nav.replace('Friends'); } catch (e) { setMsg(why(e)); } setBusy(false); };
+  const nav = useNavigation<Nav>(), here = useRoute().name, t = useTheme(), k = useRank(), [name, setName] = useState(''), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false), [weights, setWeights] = useState(false), [split, setSplit] = useState(false), ok = /^[A-Za-z0-9_]{3,15}$/.test(name.trim());
+  const go = async () => { setBusy(true); setMsg(''); try { await join(name, { weights, split }); noise('level'); if (here === 'Join') nav.replace('Friends'); } catch (e) { setMsg(why(e)); } setBusy(false); };
   return (
     <Page title="Train with friends" onBack={() => nav.goBack()}>
       <View style={{ backgroundColor: lookOf(k.step).bg, borderRadius: 26, overflow: 'hidden', alignItems: 'center', paddingTop: 6 }}><Rays step={k.step} at={0.6} /><Form step={k.step ?? 0} size={200} /></View>
-      <T size={17} style={{ marginTop: 14 }}>Pick a name and your friends can see your rank, your workouts and your split. You can see theirs, copy their split, and start a fight. No email and no password.</T>
+      <T size={17} style={{ marginTop: 14 }}>Pick a name and your friends can see your rank and your workouts. You can see theirs, and start a fight. No email and no password.</T>
       <H>Your name</H>
       <Field label="Your name" value={name} onChangeText={(v) => { setName(v.replace(/\s/g, '_')); setMsg(''); }} maxLength={15} placeholder="iron_ihsan" autoCapitalize="none" autoCorrect={false} />
       <T size={15} c={t.sub} style={{ marginTop: 8 }}>3 to 15 letters, numbers or underscores. Your real name is not needed.</T>
+      <H>Do you want to show these too?</H>
+      <Switch first label="Show friends the weights I lift" on={weights} onPress={() => setWeights(!weights)} />
+      <Switch label="Let friends see and copy my split" on={split} onPress={() => setSplit(!split)} />
+      <T size={15} c={t.sub} style={{ marginTop: 8 }}>Both are off unless you turn them on. You can change this any time.</T>
       <Note text={msg} />
       <Btn title={busy ? 'One moment' : 'Join'} bg={t.ink} c={t.bg} disabled={!ok || busy} style={{ marginTop: 16 }} onPress={go} />
       <Btn title="I have a recovery code" h={50} style={{ marginTop: 10 }} onPress={() => nav.navigate('Recover')} />
       <H>What friends see</H>
-      {['Your rank, streak, medals and fights', 'Your last eight workouts and what you trained this week', 'Your split and the weights you lift. You can turn those off.'].map((q) => <View key={q} style={{ flexDirection: 'row', gap: 12, paddingVertical: 6 }}><Icon name="check" size={20} w={3} c={t.green} /><T style={{ flex: 1 }}>{q}</T></View>)}
+      {['Your rank, streak, medals and fights', 'Your last eight workouts, what you trained this week and which lifts are going up', 'The weights you lift and your split, only if you turn them on'].map((q) => <View key={q} style={{ flexDirection: 'row', gap: 12, paddingVertical: 6 }}><Icon name="check" size={20} w={3} c={t.green} /><T style={{ flex: 1 }}>{q}</T></View>)}
       {['Your body weight, age, food, notes and photos. Those are never shown to anyone.'].map((q) => <View key={q} style={{ flexDirection: 'row', gap: 12, paddingVertical: 6 }}><Icon name="close" size={20} w={3} c={t.red} /><T style={{ flex: 1 }}>{q}</T></View>)}
       <T size={15} c={t.sub} style={{ marginTop: 10 }}>Only people in a group with you can see it. Joining also turns on an online backup, locked so that only you can open it. You can delete all of it whenever you like.</T>
       <Btn title="Privacy policy" h={48} style={{ marginTop: 12 }} onPress={() => nav.navigate('Legal', { doc: 'privacy' })} />

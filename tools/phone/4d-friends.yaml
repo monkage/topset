@@ -10,10 +10,13 @@ appId: com.monkage.topset
 - tapOn: 'Friends'
 - extendedWaitUntil: { visible: 'Train with friends', timeout: 15000 }
 - takeScreenshot: 110-join
-- scrollUntilVisible: { element: 'I have a recovery code', timeout: 30000, speed: 60, centerElement: true }
+- scrollUntilVisible: { element: 'iron_ihsan', timeout: 30000, speed: 60, centerElement: true }
 - tapOn: 'iron_ihsan'
 - inputText: 'gym_tester'
 - hideKeyboard
+- scrollUntilVisible: { element: 'I have a recovery code', timeout: 30000, speed: 60 }
+- assertVisible: 'Do you want to show these too\?'
+- takeScreenshot: 110b-join-choices
 - tapOn: 'Join'
 - extendedWaitUntil: { visible: 'Save your recovery code', timeout: 30000 }
 - takeScreenshot: 111-joined

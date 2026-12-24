@@ -4,7 +4,7 @@ appId: com.monkage.topset
 - extendedWaitUntil: { visible: 'Carry on', timeout: 60000 }
 - assertVisible: 'Welcome back'
 - takeScreenshot: 08-welcome-back
-- tapOn: 'I am 13 or older.*'
+- tapOn: 'I am 16 or older.*'
 - tapOn: 'Carry on'
 - extendedWaitUntil: { visible: 'Progress', timeout: 20000 }
 - tapOn: 'Progress'

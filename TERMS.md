@@ -20,7 +20,7 @@ Calories, protein and other food numbers are estimates or come from databases th
 
 ## Who can use it
 
-You must be at least 13. If you are under the age of majority where you live, a parent or guardian must read these terms and agree to them for you.
+You must be at least 16. If you are 16 or older but under the age of majority where you live, a parent or guardian must read these terms and agree to them for you.
 
 ## Your data and backups
 

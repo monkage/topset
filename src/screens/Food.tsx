@@ -6,6 +6,7 @@ import { estimate, KINDS, type Kind } from '../data/guess';
 import { Cloth, DinnerPlate, FoodPic, Pic, MACRO, MiniPlate } from '../Plate';
 import { Ruler } from '../Ruler';
 import { activity, averageSteps, bmi, dayKey, floorFor, FOODS, ideas, mealNow, search, target, weightNow, withOwn, type Food as Item, type Me, type Meal, type Pick } from '../food';
+import { MIN_AGE, TOO_YOUNG } from '../age';
 import { lasted } from '../engine';
 import { CARDIO } from '../health';
 import { tick } from '../lib/haptic';
@@ -38,7 +39,7 @@ export { saveWeight };
 function Setup({ onDone }: { onDone: () => void }) {
   const t = useTheme(); const me = useApp((s) => s.me), body = useApp((s) => s.body);
   const [step, setStep] = useState(0), [sex, setSex] = useState<Me['sex']>(me?.sex ?? 'm'), [age, setAge] = useState(me?.age ?? 20), [inch, setInch] = useState(Math.round((me?.cm ?? get().healthCm ?? 178) / 2.54)), [lb, setLb] = useState(body[body.length - 1]?.lb ?? 170), [goal, setGoal] = useState<Me['goal']>(me?.goal ?? 'keep');
-  const cm = inch * 2.54, light = bmi(cm, lb) < 18.5, minor = age < 18;
+  const cm = inch * 2.54, light = bmi(cm, lb) < 18.5, minor = age < 18, young = age < MIN_AGE;
   const save = () => { set({ me: { sex, age, cm, goal: light && goal === 'lose' ? 'keep' : goal } }); if (body[body.length - 1]?.lb !== lb) saveWeight(lb); onDone(); };
   const last = minor ? 1 : 2;
   return (
@@ -51,8 +52,9 @@ function Setup({ onDone }: { onDone: () => void }) {
       </>}
       {step === 1 && <>
         <T w="x" size={40} center style={{ marginBottom: 14 }}>How tall, and how old?</T>
-        <View style={{ flexDirection: 'row', gap: 16 }}><View style={{ flex: 1 }}><T center c={t.sub}>{Math.floor(inch / 12)} ft {inch % 12} in</T><Stepper label="Height" unit="in" value={inch} step={1} min={48} max={90} onChange={setInch} /></View><View style={{ flex: 1 }}><T center c={t.sub}>Age</T><Stepper label="Age" value={age} step={1} min={13} max={100} onChange={setAge} /></View></View>
+        <View style={{ flexDirection: 'row', gap: 16 }}><View style={{ flex: 1 }}><T center c={t.sub}>{Math.floor(inch / 12)} ft {inch % 12} in</T><Stepper label="Height" unit="in" value={inch} step={1} min={48} max={90} onChange={setInch} /></View><View style={{ flex: 1 }}><T center c={t.sub}>Age</T><Stepper label="Age" value={age} step={1} min={MIN_AGE} max={100} onChange={setAge} /></View></View>
         <T c={t.sub} style={{ marginTop: 18, marginBottom: 8 }}>The formula differs for</T><Choice value={sex} onChange={setSex} options={[{ v: 'm', t: 'Men' }, { v: 'f', t: 'Women' }]} />
+        {young && <T w="b" style={{ marginTop: 16 }}>{TOO_YOUNG}</T>}
         {minor && <T style={{ marginTop: 16 }}>Calorie targets here are for adults. You can still track steps and water. For food, talk to a doctor or dietitian.</T>}
       </>}
       {step === 2 && <>
@@ -61,7 +63,7 @@ function Setup({ onDone }: { onDone: () => void }) {
         {light && goal === 'lose' && <T style={{ marginTop: 6 }}>Your weight is already on the low side for your height, so this will aim to hold it steady.</T>}
         <T size={14} c={t.sub} style={{ marginTop: 10 }}>These are estimates for healthy adults. If you are pregnant, have a health condition, or counting food stresses you out, skip this and ask a doctor or dietitian.</T>
       </>}
-      <View style={{ flexDirection: 'row', gap: 10, marginTop: 20 }}>{step > 0 && <Btn title="Back" onPress={() => setStep(step - 1)} />}<Btn title={step === last ? 'Set the table' : 'Next'} style={{ flex: 1 }} bg={t.ink} c={t.bg} onPress={() => (step === last ? save() : setStep(step + 1))} /></View>
+      <View style={{ flexDirection: 'row', gap: 10, marginTop: 20 }}>{step > 0 && <Btn title="Back" onPress={() => setStep(step - 1)} />}<Btn title={step === last ? 'Set the table' : 'Next'} style={{ flex: 1 }} bg={t.ink} c={t.bg} disabled={step > 0 && young} onPress={() => (step === last ? save() : setStep(step + 1))} /></View>
     </>
   );
 }

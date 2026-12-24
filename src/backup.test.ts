@@ -55,6 +55,8 @@ test('it knows when progress would be lost with the phone', () => {
   assert.equal(whereOf('com.google.android.apps.docs.storage'), 'drive'); assert.equal(whereOf('com.android.externalstorage.documents'), 'phone'); assert.equal(whereOf('com.android.providers.downloads.documents'), 'phone'); assert.equal(whereOf('com.microsoft.skydrive.content'), 'other');
 });
 test('the privacy policy and terms on the website match the ones in the app', async () => {
-  const { DOCS, toMarkdown } = await import('./data/legal');
+  const { DOCS, toMarkdown, LEGAL_V } = await import('./data/legal'), { MIN_AGE } = await import('./age');
+  assert.equal(MIN_AGE, 16); assert.ok(LEGAL_V >= 3); assert.ok(toMarkdown('terms').includes(`You must be at least ${MIN_AGE}.`)); assert.ok(toMarkdown('privacy').includes(`people aged ${MIN_AGE} and over`)); assert.ok(readFileSync('site/index.html', 'utf8').includes(`For people aged ${MIN_AGE} and over.`));
+  for (const f of ['site/index.html', 'README.md', DOCS.privacy.file, DOCS.terms.file]) assert.ok(!/\b13\b/.test(readFileSync(f, 'utf8').replace(/<(script|style|svg)[\s\S]*?<\/\1>/g, '').replace(/<[^>]*>/g, '')), `${f} still says 13`);
   for (const d of ['privacy', 'terms'] as const) assert.equal(readFileSync(DOCS[d].file, 'utf8'), toMarkdown(d), `${DOCS[d].file} is out of date. Run npm run legal.`);
 });

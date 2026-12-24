@@ -7,7 +7,7 @@ appId: com.monkage.topset
 - assertVisible: 'Terms of use'
 - takeScreenshot: 02-terms
 - tapOn: 'Close'
-- tapOn: 'I am 13 or older.*'
+- tapOn: 'I am 16 or older.*'
 - tapOn: 'I have a backup file'
 - extendedWaitUntil: { visible: '.*topset-test.*', timeout: 30000 }
 - waitForAnimationToEnd: { timeout: 6000 }

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Rect } from 'react-native-svg';
+import { MIN_AGE } from '../age';
 import { LEGAL_V, type Doc } from '../data/legal';
 import { bringBack } from '../keep';
 import { canKeep } from '../lib/keep';
@@ -44,9 +45,9 @@ export function Welcome({ restored }: { restored: boolean }) {
           <Point icon="bulb" h="Suggestions, not medical advice" p="You decide what to lift. Ask a doctor first if you have a health problem, and stop if something hurts." />
           <View style={{ flexGrow: 1, minHeight: 12 }} />
           <View style={{ backgroundColor: DEEP, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 6, marginTop: 6 }}>
-            <Tap role="checkbox" on={ok} label="I am 13 or older, and I agree to the terms and the privacy policy" onPress={() => setOk(!ok)} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 14, paddingVertical: 10 }}>
+            <Tap role="checkbox" on={ok} label={`I am ${MIN_AGE} or older, and I agree to the terms and the privacy policy`} onPress={() => setOk(!ok)} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 14, paddingVertical: 10 }}>
               <View style={{ width: 32, height: 32, borderRadius: 9, borderWidth: 3, borderColor: '#FFFFFF', backgroundColor: ok ? '#FFFFFF' : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{ok && <Icon name="check" size={22} c={DEEP} w={4} />}</View>
-              <T size={16} c="#FFFFFF" style={{ flex: 1 }}>I am 13 or older, and I agree to the terms and the privacy policy. If I am a minor, my parent or guardian agrees too.</T>
+              <T size={16} c="#FFFFFF" style={{ flex: 1 }}>I am {MIN_AGE} or older, and I agree to the terms and the privacy policy. If I am a minor, my parent or guardian agrees too.</T>
             </Tap>
             <View style={{ flexDirection: 'row', gap: 22, paddingLeft: 46 }}>
               {([['terms', 'Read the terms'], ['privacy', 'Privacy policy']] as const).map(([k, q]) => <Tap key={k} onPress={() => setDoc(k)}><T w="b" size={16} c="#FFFFFF" style={{ textDecorationLine: 'underline' }}>{q}</T></Tap>)}

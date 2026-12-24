@@ -5,6 +5,7 @@ import { BackHandler, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { setStatusBarStyle } from 'expo-status-bar';
 import { GEAR_LABEL, HOME_LABEL, TEMPLATES, type Color, type Gear, type HomeGear } from '../data/exercises';
+import { MIN_AGE, TOO_YOUNG } from '../age';
 import { tick } from '../lib/haptic';
 import { BLANK, bigStep, easyDays, fitTime, planFor, type Answers } from '../plan';
 import { addSplit, get, pickSplit, saveWeight, set, setSettings, useApp } from '../store';
@@ -52,6 +53,7 @@ export function SetUp({ onDone }: { onDone: () => void }) {
   const t = useTheme(), i = useSafeAreaInsets(), s = useApp((q) => q.settings), gym = useApp((q) => q.gymName), body = useApp((q) => q.body), old = useApp((q) => q.about), me0 = useApp((q) => q.me);
   const [a, setA] = useState<Answers>(() => ({ ...BLANK, place: get().place, ...old, ...(me0 ? { sex: me0.sex, age: me0.age, cm: me0.cm } : {}), lb: body[body.length - 1]?.lb ?? old?.lb ?? null }));
   const [at, setAt] = useState(0), [touched, setTouched] = useState(!!old), step = STEPS[at], ask = ASK[step], f = FIELD[ask.c], scroll = useRef<React.ComponentRef<typeof ScrollView>>(null), hop = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const young = a.age !== null && a.age < MIN_AGE;
   const put = (p: Partial<Answers>) => setA((q) => ({ ...q, ...p }));
   const go = (n: number) => {
     clearTimeout(hop.current);
@@ -116,9 +118,10 @@ export function SetUp({ onDone }: { onDone: () => void }) {
           <T w="b" size={18} style={{ marginBottom: 10 }}>The formulas differ for</T>
           <Choice<string> value={a.sex ?? ''} onChange={(v) => put({ sex: v as 'm' | 'f' })} options={[{ v: 'm', t: 'Men' }, { v: 'f', t: 'Women' }]} style={{ marginBottom: 20 }} />
           <View style={{ flexDirection: 'row', gap: 16 }}>
-            <View style={{ flex: 1 }}><T c={t.sub} center>Age</T><Stepper label="Age" type value={a.age ?? 20} step={1} min={13} max={100} big={50} onChange={(age) => put({ age })} /></View>
+            <View style={{ flex: 1 }}><T c={t.sub} center>Age</T><Stepper label="Age" type value={a.age ?? 20} step={1} min={MIN_AGE} max={100} big={50} onChange={(age) => put({ age })} /></View>
             <View style={{ flex: 1 }}><T c={t.sub} center>Weight</T><Stepper label="Weight" type unit="lb" value={Math.round(a.lb ?? 160)} step={1} min={60} max={600} big={50} onChange={(lb) => put({ lb })} /></View>
           </View>
+          {young && <T w="b" accessibilityLiveRegion="polite" style={{ marginTop: 12 }}>{TOO_YOUNG}</T>}
           <View style={{ marginTop: 18 }}><T c={t.sub} center>Height, {Math.floor(inch / 12)} ft {inch % 12} in</T><Stepper label="Height" unit="in" value={inch} step={1} min={48} max={90} big={50} onChange={(n) => put({ cm: n * 2.54 })} /></View>
           <T size={15} c={t.sub} style={{ marginTop: 16 }}>Rough numbers are fine. Skip this and everything still works, just without a calorie target. If you are pregnant, have a health condition, or counting food stresses you out, skipping it is a good idea.</T>
         </>}
@@ -130,7 +133,7 @@ export function SetUp({ onDone }: { onDone: () => void }) {
       <View style={{ padding: 16, paddingBottom: i.bottom + 10, borderTopWidth: 1, borderColor: t.line, width: '100%', maxWidth: 600, alignSelf: 'center' }}>
         {step === 'plan' ? <Btn title="Use this plan" h={62} bg={t.ink} c={t.bg} onPress={save} />
           : opts ? <Btn title={a[step as keyof Answers] === null ? 'Skip' : 'Next'} h={54} {...(a[step as keyof Answers] === null ? { bg: 'transparent', c: t.sub } : { bg: t.ink, c: t.bg })} onPress={() => (a[step as keyof Answers] === null ? skip() : go(at + 1))} />
-          : <View style={{ flexDirection: 'row', gap: 10 }}>{step === 'you' && <Btn title="Skip" h={58} onPress={skip} />}<Btn title="Next" h={58} style={{ flex: 1 }} bg={t.ink} c={t.bg} disabled={step === 'you' && !a.sex} onPress={() => { if (step === 'you') put({ age: a.age ?? 20, lb: a.lb ?? 160, cm: a.cm ?? 170 }); go(at + 1); }} /></View>}
+          : <View style={{ flexDirection: 'row', gap: 10 }}>{step === 'you' && <Btn title="Skip" h={58} onPress={skip} />}<Btn title="Next" h={58} style={{ flex: 1 }} bg={t.ink} c={t.bg} disabled={step === 'you' && (!a.sex || young)} onPress={() => { if (step === 'you') put({ age: a.age ?? 20, lb: a.lb ?? 160, cm: a.cm ?? 170 }); go(at + 1); }} /></View>}
       </View>
     </View>
   );

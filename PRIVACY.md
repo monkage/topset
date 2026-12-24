@@ -31,7 +31,8 @@ If you have not joined Friends, Topset sends nothing to its maker. These service
 Joining makes an account on the Topset server. It needs a name you make up, and no email, phone number or password. The server is run by the maker of Topset and hosted by Supabase, a company that may keep the data outside your province or country. These things are kept there:
 
 - Your name, your groups, and a scrambled form of a secret made on your phone, used to recognise you.
-- Your profile, which people in your groups can see: rank, streak, points, number of medals, results of fights, your last eight workouts with their times and exercises, which muscles you trained this week, your best lifts and how much they went up. The weights you lift and your split are shown too, unless you turn them off.
+- Your profile, which people in your groups can see: rank, streak, points, number of medals, results of fights, your last eight workouts with their times and exercises, which muscles you trained this week, your best lifts and how much they went up. The weights you lift and your split are only shown if you turn that on. Both are off when you join.
+- Limits worked out from your earlier results, such as the most points or workouts that are possible by now. They keep made-up numbers off the board.
 - Splits you share with a code. Anyone with the code can see that split and your name.
 - Your online backup, if it is on. It holds everything in a backup file, and it is locked on your phone with your recovery code before it is sent. The maker of Topset cannot open it.
 - Your internet address with a count of tries, to stop guessing and spam. It is deleted after about two days. Supabase may keep its own short-term logs.
@@ -63,9 +64,9 @@ Connecting is optional and Android asks you about each type of data. Topset read
 
 It stays until you delete it. In Settings, Backup and your data, you can export a copy, erase your history, or erase everything. Uninstalling also removes it from the phone. A backup file stays where you put it until you delete it yourself. Google backups can be deleted in your Google account, and workouts sent to Health Connect can be deleted there. If you joined Friends, open it, tap the settings button and delete your account. That removes your name, profile, fights, shared splits and online backup from the server right away. Copies in the hosting company's own backups disappear within about a month.
 
-## Children
+## Age
 
-Topset is not meant for anyone under 13. If you are under the age of majority where you live, ask a parent or guardian to read this with you.
+Topset is only for people aged 16 and over, and it is not meant for anyone younger. If you are 16 or older but under the age of majority where you live, ask a parent or guardian to read this with you. If you find out that someone under 16 has joined Friends, open an issue at the address below with only their Topset name, and the account will be removed.
 
 ## Changes
 

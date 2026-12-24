@@ -24,9 +24,11 @@ export const useNews = () => useSyncExternalStore((f) => { ears.add(f); return (
 export const seenNews = (id: string) => { news = news.filter((q) => q.id !== id); ring(); };
 
 // ---------- Account
-export async function join(name: string): Promise<void> {
+/** Weights and splits stay private until someone chooses to show them. */
+export const PRIVATE: Online['show'] = { weights: false, split: false, fights: true };
+export async function join(name: string, show: Pick<Online['show'], 'weights' | 'split'>): Promise<void> {
   const secret = newSecret(random), s = need(readSelf(await call('sign_up', { p_key: authKey(secret), p_name: name.trim() })));
-  set({ online: { key: secret, id: s.id, name: s.name, groups: s.groups, wins: s.wins, losses: s.losses, show: { weights: true, split: true, fights: true }, backup: true, saved: null } });
+  set({ online: { key: secret, id: s.id, name: s.name, groups: s.groups, wins: s.wins, losses: s.losses, show: { ...PRIVATE, ...show }, backup: true, saved: null } });
   await Promise.allSettled([send(true), backUp(true)]);
 }
 export interface Waiting { online: Online; now: { text: string; n: number; at: string } | null; old: { text: string; n: number; at: string } | null }
@@ -35,7 +37,9 @@ export async function find(code: string): Promise<Waiting> {
   const secret = tidy(code); if (!secret) throw new NetError('refused', 'That is not a full recovery code. It has 28 letters and numbers.');
   const p_key = authKey(secret), s = need(readSelf(await call('me', { p_key }))), b = s.backup ? ((await call('get_backup', { p_key })) as Record<string, unknown> | null) : null;
   const one = (d: unknown, at: unknown) => { if (typeof d !== 'string') return null; try { const text = unlock(secret, d), n = (openBackup(text).sessions as unknown[]).length; return { text, n, at: String(at) }; } catch { return null; } };
-  return { online: { key: secret, id: s.id, name: s.name, groups: s.groups, wins: s.wins, losses: s.losses, show: { weights: true, split: true, fights: true }, backup: true, saved: s.backup ? { at: Date.parse(s.backup.at) || Date.now(), n: s.backup.n } : null, noted: true }, now: one(b?.data, b?.at), old: one(b?.old_data, b?.old_at) };
+  // What was shown before stays the way it was. If that cannot be looked up, it stays private.
+  const show = await call('profile_of', { p_key, p_id: s.id }).then((r) => { const c = readCard((r as { card?: unknown }).card), f = readFriend(r); return { weights: !!c && [...c.lifts, ...c.recent.flatMap((q) => q.l)].some((l) => l.w !== undefined), split: !!c?.split, fights: f?.fights ?? true }; }).catch(() => PRIVATE);
+  return { online: { key: secret, id: s.id, name: s.name, groups: s.groups, wins: s.wins, losses: s.losses, show, backup: true, saved: s.backup ? { at: Date.parse(s.backup.at) || Date.now(), n: s.backup.n } : null, noted: true }, now: one(b?.data, b?.at), old: one(b?.old_data, b?.old_at) };
 }
 /** Signs in on this phone, and puts a backup in the app when one was chosen. */
 export function comeBack(w: Waiting, text: string | null): number { const n = text ? restore(text) : 0; set({ online: w.online }); void send(true); return n; }
@@ -47,7 +51,7 @@ export const signOut = () => { set({ online: null }); news = []; ring(); };
 
 // ---------- What friends see
 let sent = '', sentAt = 0, going: Promise<void> | null = null;
-export function myCard(now = Date.now()): Card { const s = get(); return cardOf(s, rankOf(s.sessions, { sex: s.me?.sex ?? s.about?.sex ?? null, body: s.body }), s.online?.show ?? { weights: true, split: true, fights: true }, now); }
+export function myCard(now = Date.now()): Card { const s = get(); return cardOf(s, rankOf(s.sessions, { sex: s.me?.sex ?? s.about?.sex ?? null, body: s.body }), s.online?.show ?? PRIVATE, now); }
 /** Sends your card if something changed, and picks up news. */
 export function send(force = false): Promise<void> {
   if (!serverOn || !get().online || get().example) return Promise.resolve();

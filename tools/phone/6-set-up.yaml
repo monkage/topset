@@ -1,6 +1,6 @@
 appId: com.monkage.topset
 ---
-- tapOn: 'I am 13 or older.*'
+- tapOn: 'I am 16 or older.*'
 - tapOn: 'Start'
 - extendedWaitUntil: { visible: 'What are you training for.*', timeout: 20000 }
 - tapOn: 'Build muscle.*'
