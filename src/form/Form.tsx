@@ -9,7 +9,7 @@ import { AURA, BADGE, FORM } from './pictures';
 /** One loud colour per rank, the lighter one for its rays, the text that reads on it, a colour for bars, and the sky in his own picture. */
 export const LOOK = [
   { bg: '#27355E', ray: '#2F3F6E', ink: '#FFFFFF', bar: '#5FD6A5', sky: '#27355E' }, { bg: '#FF4F93', ray: '#FF76AC', ink: '#14151A', bar: '#14151A', sky: '#FF4F93' }, { bg: '#FFC400', ray: '#FFD54A', ink: '#14151A', bar: '#1F63FF', sky: '#FFC400' }, { bg: '#A8FF1F', ray: '#BDFF57', ink: '#14151A', bar: '#6A35D6', sky: '#0F1A0A' },
-  { bg: '#FF7A1A', ray: '#FF9838', ink: '#14151A', bar: '#8F0B08', sky: '#FF7A1A' }, { bg: '#2A2106', ray: '#3D3009', ink: '#FFFFFF', bar: '#FFC814', sky: '#08080A' }, { bg: '#B3081F', ray: '#C91A33', ink: '#FFFFFF', bar: '#14151A', sky: '#0A0305' }, { bg: '#0B1E7A', ray: '#122A9C', ink: '#FFFFFF', bar: '#3CE6FF', sky: '#050B2E' },
+  { bg: '#FF7A1A', ray: '#FF9838', ink: '#14151A', bar: '#8F0B08', sky: '#FF7A1A' }, { bg: '#6A1FE0', ray: '#7C34F2', ink: '#FFFFFF', bar: '#FFC814', sky: '#5B1AD6' }, { bg: '#B3081F', ray: '#C91A33', ink: '#FFFFFF', bar: '#14151A', sky: '#0A0305' }, { bg: '#0B1E7A', ray: '#122A9C', ink: '#FFFFFF', bar: '#3CE6FF', sky: '#050B2E' },
 ];
 /** Text that reads on the sky. */
 export const onSky = (step: number | null) => { const c = LOOK[step === null ? 0 : tierOf(step)]; return c.sky === c.bg ? c.ink : '#FFFFFF'; };
