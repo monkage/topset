@@ -1,4 +1,5 @@
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import { LiftLine } from './Ranks';
 import React, { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -51,7 +52,8 @@ export function ExerciseScreen() {
             <T size={15} style={{ flex: 1 }}>{g.why}</T>
           </View>
           <Tap label="Change the reps" onPress={() => setTune(true)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 }}><T w="s" size={16} style={{ flex: 1 }}>{repsText(rangeFor(x, settings))} {x.kind === 'time' ? 'seconds' : 'reps'} a set</T><T w="s" c={t.blue}>Change</T></Tap>
-          {goal ? <View style={{ marginTop: 6 }}><GoalCard g={goal} onPress={() => setAim(true)} /></View> : x.kind === 'weight' && <Btn title="Set a goal" icon="star" h={48} style={{ marginTop: 4 }} onPress={() => setAim(true)} />}
+          <LiftLine ex={id} />
+          {goal ? <View style={{ marginTop: 14 }}><GoalCard g={goal} onPress={() => setAim(true)} /></View> : x.kind === 'weight' && <Btn title="Set a goal" icon="star" h={48} style={{ marginTop: 10 }} onPress={() => setAim(true)} />}
           {x.kind === 'weight' && <GoalSheet key={`${id}${goal?.t ?? 0}`} id={id} open={aim} onClose={() => setAim(false)} />}
           <TuneSheet id={id} open={tune} onClose={() => setTune(false)} />
           {x.cues.length > 0 && <H>How to do it</H>}

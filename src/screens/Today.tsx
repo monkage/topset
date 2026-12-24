@@ -7,6 +7,8 @@ import { startWorkout } from '../actions';
 import { BY_ID, MUSCLE_LABEL, type Muscle } from '../data/exercises';
 import { buildDay, homeGap, minutesFor, perHand, rangeFor, repsText, startOfWeek, suggest, wantsEasyWeek, weekStreak } from '../engine';
 import type { Nav } from '../nav';
+import { Crew } from '../crew/Crew';
+import { RankRow } from './Ranks';
 import { NO_HISTORY, letterOf, nextWorkout, set, setSettings, tagOf, useApp, weekKeys } from '../store';
 import { FIELD, MOB, useTheme } from '../theme';
 import { BodyMap, Btn, Choice, Icon, Pop, T, Tap } from '../ui';
@@ -81,7 +83,7 @@ export function Today() {
             </View>
           )}
           {!s.active && s.place === 'home' && <View style={{ marginBottom: 12 }}><GearStrip have={s.settings.home} bg={f.body} ink={f.ink} onPress={() => nav.navigate('Home')} /></View>}
-          {!s.active && tip && !pick && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 }}><Icon name={tip.kind === 'rest' ? 'pause' : tip.late ? 'repeat' : 'check'} c={f.ink} w={3} /><T w="b" size={16} c={f.ink} style={{ flex: 1 }}>{tip.why}</T></View>}
+          {!s.active && tip && !pick && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 }}>{tip.kind === 'rest' && s.pals ? <Crew who="bell" mood="sleep" on={f.ink === '#FFFFFF' ? 'dark' : 'light'} size={76} /> : <Icon name={tip.kind === 'rest' ? 'pause' : tip.late ? 'repeat' : 'check'} c={f.ink} w={3} />}<T w="b" size={16} c={f.ink} style={{ flex: 1 }}>{tip.why}</T></View>}
           <Btn title={s.active ? `Back to ${tagOf(s.active, s.workouts).name}` : tip?.kind === 'rest' && !pick ? 'Train anyway' : 'Start workout'} bg={f.btn} c={f.btnInk} h={62} disabled={!s.active && !slots.length} onPress={() => { if (!s.active) startWorkout(wk, slots); nav.navigate('Workout'); }} />
         </View>
       </View>
@@ -125,6 +127,7 @@ export function Today() {
           })}
         </View>
         <T size={15} c={t.sub} style={{ marginTop: 12 }}>{done} of {s.weekGoal} workouts done.{streak > 1 ? ` ${streak} full weeks in a row.` : ''}{s.split ? ' Rings are what is planned.' : ''}{anyMob ? ' Orange is mobility.' : ''}</T>
+        <View style={{ marginTop: 16 }}><RankRow /></View>
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}><Btn title="Log cardio" icon="heart" h={50} style={{ flex: 1 }} onPress={() => setCardio(true)} /><Btn title="History" icon="clock" h={50} style={{ flex: 1 }} onPress={() => nav.navigate('History')} /></View>
         <BackupNote />
         <CardioSheet open={cardio} onClose={() => setCardio(false)} />

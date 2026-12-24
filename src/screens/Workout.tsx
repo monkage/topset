@@ -1,5 +1,8 @@
 import { useNavigation } from '@react-navigation/native';
 import { useKeepAwake } from 'expo-keep-awake';
+import { Crew } from '../crew/Crew';
+import { missed } from '../words';
+import { NewBest, type Best } from '../NewBest';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -23,7 +26,7 @@ export function Workout() {
   const a = useApp((s) => s.active), settings = useApp((s) => s.settings), sessions = useApp((s) => s.sessions), clips = useApp((s) => s.clips), links = useApp((s) => s.links), notes = useApp((s) => s.notes), workouts = useApp((s) => s.workouts), showClock = useApp((s) => s.showClock);
   const [sheet, setSheet] = useState<'swap' | 'form' | 'list' | 'end' | 'tune' | null>(null);
   const [edit, setEdit] = useState<number | null>(null);
-  const [flash, setFlash] = useState(''), [pop, setPop] = useState(0);
+  const [flash, setFlash] = useState(''), [pop, setPop] = useState(0), [won, setWon] = useState<Best | null>(null);
   const now = useNow(!!a, 250);
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
@@ -59,8 +62,8 @@ export function Workout() {
     if (edit !== null) { setSets(at, item.sets.map((q, i) => (i === edit ? s : q))); setEdit(null); setW(tip.w); setR(tip.r); return; }
     const before = Math.max(bestMax(x.id, sessions), ...item.sets.filter((q) => q.w).map(oneRepMax), 0);
     const pb = x.kind === 'weight' && bestMax(x.id, sessions) > 0 && oneRepMax(s) > before * 1.002;
-    thump(); if (pb) { cheer(); setPop((n) => n + 1); }
-    setFlash(pb ? 'Best set yet on this lift.' : '');
+    thump(); if (pb) { cheer(); setPop((n) => n + 1); setWon({ n: Date.now(), name: x.name, set: amount(x.kind, w, r), up: Math.round(oneRepMax(s) - before) }); }
+    setFlash(pb ? 'Best set yet on this lift.' : x.kind !== 'time' && r < sug.lo && count > 0 ? missed(`${x.id}${count}`) : '');
     const sets = [...item.sets, s];
     setSets(at, sets);
     const to = afterSet(a.items.map((q, i) => (i === at ? { ...q, sets } : q)), at);
@@ -143,7 +146,7 @@ export function Workout() {
           <View style={{ height: 64 }}><View style={{ position: 'absolute', left: 0, right: 0 }}><Bar value={restLeft / Math.max(a.restFor ?? restTime, restLeft)} h={64} radius={0} color={f.restFill} bg={f.restBg} /></View>
           <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, height: 64 }}>
             <T w="x" size={44} c="#FFFFFF" style={{ width: 88 }}>{clock(restLeft)}</T>
-            <T w="s" size={16} c="#FFFFFF" style={{ flex: 1 }}>Rest</T>
+            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}><T w="s" size={16} c="#FFFFFF">Rest</T>{win.width >= 390 && <Crew who="bumper" mood="drink" color="yellow" on="dark" size={56} />}</View>
             <Tap label="15 seconds less" onPress={() => setRest(restLeft - 15)} style={{ width: 52, alignItems: 'center' }}><T w="b" size={18} c="#FFFFFF">−15</T></Tap>
             <Tap label="15 seconds more" onPress={() => setRest(restLeft + 15)} style={{ width: 52, alignItems: 'center' }}><T w="b" size={18} c="#FFFFFF">+15</T></Tap>
             <Tap onPress={() => setRest(0)} style={{ width: 52, alignItems: 'flex-end' }}><T w="b" size={18} c="#FFFFFF">Skip</T></Tap>
@@ -160,6 +163,7 @@ export function Workout() {
 
       </>}
 
+      {!off && <NewBest q={won && Date.now() - won.n < 4000 ? won : null} />}
       <TuneSheet id={x.id} open={sheet === 'tune'} onClose={() => setSheet(null)} />
       <Sheet open={sheet === 'swap'} onClose={() => setSheet(null)} title={`Instead of ${x.name.toLowerCase()}`}>
         {swapsFor(x, settings, place).filter((y) => !a.items.some((q) => q.ex === y.id)).map((y, i) => {
@@ -189,14 +193,14 @@ export function Workout() {
 
 /** Everything stops here: clock, rest timer and alerts. */
 function Paused({ auto, sets, left, time, f, bottom, onDrop }: { auto: boolean; sets: number; left: number; time: string; f: Field; bottom: number; onDrop: () => void }) {
-  const plate = { width: 44, height: 168, borderRadius: 14, backgroundColor: f.worked };
+  const pals = useApp((s) => s.pals), plate = { width: 44, height: 168, borderRadius: 14, backgroundColor: f.worked };
   return (
     <View style={{ flex: 1, backgroundColor: f.bg, paddingHorizontal: 20, paddingBottom: bottom + 14 }}>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-        <Tap label="Carry on" onPress={resumeWorkout} style={{ width: 250, height: 200, alignItems: 'center' }}>
+        {pals ? <Crew who="bumper" mood="drink" color={f.bg === FIELD.yellow.bg ? 'blue' : 'yellow'} on={f.ink === '#FFFFFF' ? 'dark' : 'light'} size={236} /> : <Tap label="Carry on" onPress={resumeWorkout} style={{ width: 250, height: 200, alignItems: 'center' }}>
           <View style={{ position: 'absolute', left: 0, right: 0, top: 93, height: 14, borderRadius: 7, backgroundColor: f.body }} />
           <Pop style={{ flexDirection: 'row', gap: 34 }}><View style={plate} /><View style={plate} /></Pop>
-        </Tap>
+        </Tap>}
         <T w="x" size={72} c={f.ink} accessibilityRole="header" style={{ marginTop: 14 }}>Paused</T>
         <T w="b" size={18} c={f.ink} center>{auto ? `Nothing happened for ${QUIET} minutes, so it paused itself at ${time}.` : `Stopped at ${time}${left > 1000 ? `, with ${clock(Math.ceil(left / 1000))} of rest left` : ''}.`}</T>
         <T size={16} c={f.ink} center style={{ marginTop: 6 }}>{sets ? `Your ${sets === 1 ? 'set is' : `${sets} sets are`} saved. Close the app if you like.` : 'Started by accident? Throw it away and nothing is saved.'}</T>

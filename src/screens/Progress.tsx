@@ -12,6 +12,9 @@ import { FIELD, PLATE, useTheme } from '../theme';
 import { Bar, BodyMap, Btn, Burst, Choice, Icon, Sheet, Pop, T, Tap, Thumb, amount, shortDate } from '../ui';
 import { Line } from './Chart';
 import { MedalSheet, useMedals } from './Rack';
+import { LiftChip, RankRow, RankUpShow, useRank } from './Ranks';
+import { Crew } from '../crew/Crew';
+import { afterWorkout } from '../words';
 import { PlateMedal, SpinMedal } from '../Medal';
 import { Ruler } from '../Ruler';
 import { useBody } from './Food';
@@ -99,6 +102,7 @@ export function Progress() {
         </View>
       </View>
       <View style={{ paddingHorizontal: 20, width: '100%', maxWidth: 600, alignSelf: 'center' }}>
+      <H right={<Tap onPress={() => nav.navigate('Ranks')} style={{ paddingHorizontal: 4 }}><T w="s" c={t.blue}>All ranks</T></Tap>}>Your rank</H><RankRow />
       <H right={<Tap onPress={() => nav.navigate('Rack')} style={{ paddingHorizontal: 4 }}><T w="s" c={t.blue}>See the rack</T></Tap>}>Medals</H>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ gap: 6, paddingHorizontal: 16 }}>{[...won.slice(0, 5), ...rack.filter((m) => !m.at).sort((a, b) => b.got / b.need - a.got / a.need).slice(0, 3)].map((m) => <Tap key={m.id} label={m.name} onPress={() => setMedal(m)} style={{ width: 104, alignItems: 'center' }}><PlateMedal m={m} size={98} /><T w={m.at ? 'b' : 'r'} size={14} center c={m.at ? t.ink : t.sub} style={{ marginTop: 4 }}>{m.name}</T></Tap>)}</ScrollView>
       {goals.length > 0 && <><H>Goals</H>{goals.map((g) => <GoalCard key={g.ex} g={g} pic onPress={() => nav.navigate('Exercise', { id: g.ex })} />)}</>}
@@ -133,7 +137,7 @@ export function Progress() {
       {best.length > 0 && (
         <>
           <H>Records</H>
-          {best.slice(0, more ? undefined : 4).map((b, i) => <ExRow key={b.ex} id={b.ex} first={i === 0} sub={shortDate(b.t)} onPress={() => nav.navigate('Exercise', { id: b.ex })} right={<T w="x" size={28}>{b.w} × {b.r}</T>} />)}
+          {best.slice(0, more ? undefined : 4).map((b, i) => <ExRow key={b.ex} id={b.ex} first={i === 0} sub={shortDate(b.t)} onPress={() => nav.navigate('Exercise', { id: b.ex })} right={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><T w="x" size={28}>{b.w} × {b.r}</T><LiftChip ex={b.ex} size={48} /></View>} />)}
           {best.length > 4 && <Btn title={more ? 'Show fewer' : `Show all ${best.length}`} h={48} style={{ marginTop: 6 }} onPress={() => setMore(!more)} />}
         </>
       )}
@@ -179,7 +183,7 @@ export function History() {
       </View>
       <H>{here.length === 1 ? '1 workout' : `${here.length} workouts`}</H>
       {[...here].reverse().map((q, i) => <SessionRow key={q.id} s={q} first={i === 0} />)}
-      {!here.length && <T c={t.sub}>Nothing logged this month.</T>}
+      {!here.length && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}><Crew who="bumper" mood="sleep" color="black" size={120} /><T c={t.sub} style={{ flex: 1 }}>Nothing logged this month.</T></View>}
       {runs.length > 0 && <><H>Cardio</H>{[...runs].reverse().map((q, i) => <CardioRow key={q.id} q={q} first={i === 0} />)}</>}
     </Page>
   );
@@ -192,10 +196,25 @@ function Summary({ s, next }: { s: Session; next: boolean }) {
     return <ExRow key={i} id={q.ex} first={i === 0} sub={q.sets.map((k) => amount(x.kind, k.w, k.r)).join(', ')} right={next ? <View style={{ alignItems: 'flex-end' }}><T size={14} c={t.sub}>Next time</T><View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>{g.dir === 'up' && <Icon name="up" size={16} w={3} c={t.green} />}<T w="x" size={26}>{x.kind === 'weight' ? `${g.w} lb` : `${g.aim} ${x.kind === 'time' ? 'sec' : 'reps'}`}</T></View>{x.kind === 'weight' && g.dir === 'same' && <T size={14} c={t.sub}>Aim for {g.aim}</T>}</View> : undefined} />;
   })}</>;
 }
+/** What the crew makes of it. The face and the words follow how you say it went. */
+function Reaction({ s }: { s: Session }) {
+  const t = useTheme(), all = useApp((q) => q.sessions), goal = useApp((q) => q.weekGoal), list = useApp((q) => q.workouts), say = useMemo(() => afterWorkout(s, all, goal), [s, all, goal]), wide = say.who === 'bumper' && (say.mood === 'strong' || say.mood === 'stress'), size = wide ? 176 : 146;
+  return (
+    <View style={{ backgroundColor: t.panel, borderRadius: 26, padding: 14, marginTop: 18 }}>
+      <Pop key={`${say.mood}${say.h}`} by="up" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        {say.who === 'bumper' ? <Crew who="bumper" mood={say.mood} color={tagOf(s, list).color} size={size} /> : say.who === 'atlas' ? <Crew who="atlas" mood={say.mood} size={size} /> : <Crew who="bell" mood={say.mood} size={size} />}
+        <View style={{ flex: 1 }}><T w="x" size={32}>{say.h}</T><T size={16} style={{ marginTop: 4 }}>{say.p}</T></View>
+      </Pop>
+      <T w="s" size={15} style={{ marginTop: 10, marginBottom: 6 }}>How did it go?</T>
+      <FeelPick s={s} bg={t.bg} />
+    </View>
+  );
+}
+function FeelPick({ s, bg }: { s: Session; bg?: string }) { return <Choice bg={bg} value={s.feel ?? 0} onChange={(v) => set((q) => ({ sessions: q.sessions.map((k) => (k.id === s.id ? { ...k, feel: v === s.feel ? undefined : (v as 1 | 2 | 3) } : k)) }))} options={[{ v: 1, t: 'Easy' }, { v: 2, t: 'Good' }, { v: 3, t: 'Hard' }]} />; }
 /** How it went, in your own words. */
-function Feel({ s }: { s: Session }) {
+function Feel({ s, asked }: { s: Session; asked?: boolean }) {
   const put = (p: Partial<Session>) => set((q) => ({ sessions: q.sessions.map((k) => (k.id === s.id ? { ...k, ...p } : k)) }));
-  return <><H>How did it go?</H><Choice value={s.feel ?? 0} onChange={(v) => put({ feel: v === s.feel ? undefined : (v as 1 | 2 | 3) })} options={[{ v: 1, t: 'Easy' }, { v: 2, t: 'Good' }, { v: 3, t: 'Hard' }]} /><View style={{ height: 10 }} /><Field label="Workout note" multiline value={s.note ?? ''} onChangeText={(note) => put({ note })} placeholder="Anything worth remembering" /></>;
+  return <>{asked ? <H>Notes</H> : <><H>How did it go?</H><FeelPick s={s} /><View style={{ height: 10 }} /></>}<Field label="Workout note" multiline value={s.note ?? ''} onChangeText={(note) => put({ note })} placeholder="Anything worth remembering" /></>;
 }
 export function Done() {
   const ins = useSafeAreaInsets();
@@ -209,6 +228,9 @@ export function Done() {
   // Muscles light up one after the other.
   useEffect(() => { if (lit >= full.length) return; const k = setTimeout(() => setLit(lit + 1), lit ? 85 : 350); return () => clearTimeout(k); }, [lit, full.length]);
   const fills = useMemo(() => Object.fromEntries(full.slice(0, lit)), [full, lit]);
+  const rank = useRank(), up = rank.ups.find((q) => q.id === s?.id), [show, setShow] = useState(false), after = lit >= full.length;
+  // The rank comes last, once the muscles have lit up.
+  useEffect(() => { if (!up || !after) return; const k = setTimeout(() => setShow(true), 900); return () => clearTimeout(k); }, [!!up, after]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!s) return null;
   const sets = s.items.reduce((n, q) => n + q.sets.length, 0);
   return (<>
@@ -217,9 +239,10 @@ export function Done() {
         <View style={{ flex: 1, paddingTop: 10 }}><View><T w="b" size={18} c={f.ink}>{sets} {sets === 1 ? 'set' : 'sets'}</T><T c={f.ink}>{minutes(s)}</T></View></View>
         <View style={{ flexDirection: 'row', marginRight: -10 }}><Burst fire={lit >= full.length ? 1 : 0} /><BodyMap side="front" height={210} fills={fills} base={f.body} /><View style={{ marginLeft: -20 }}><BodyMap side="back" height={210} fills={fills} base={f.body} /></View></View>
       </View></View>
-      <View style={{ paddingHorizontal: 20, width: '100%', maxWidth: 600, alignSelf: 'center' }}>{fresh.length > 0 && <><H>{fresh.length === 1 ? 'New plate for the rack' : 'New plates for the rack'}</H><View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 16 }}>{fresh.map((m, i) => <View key={m.id} style={{ alignItems: 'center' }}><SpinMedal m={m} size={fresh.length > 1 ? 130 : 190} wait={900 + i * 350} /><T w="b" size={17} style={{ marginTop: 6 }}>{m.name}</T></View>)}</View></>}<H>What you did</H>{hitGoals.map((g) => <View key={g.ex} style={{ marginTop: 10 }}><GoalCard g={g} pic onPress={() => nav.navigate('Exercise', { id: g.ex })} /></View>)}<Summary s={s} next /><Feel s={s} /><Btn title="Share it" icon="out" style={{ marginTop: 20 }} onPress={() => setPoster(true)} /><ShareSheet s={s} open={poster} onClose={() => setPoster(false)} /><Btn title="Back to Today" bg={t.ink} c={t.bg} style={{ marginTop: 10 }} onPress={() => nav.popToTop()} /></View>
+      <View style={{ paddingHorizontal: 20, width: '100%', maxWidth: 600, alignSelf: 'center' }}><Reaction s={s} />{fresh.length > 0 && <><H>{fresh.length === 1 ? 'New plate for the rack' : 'New plates for the rack'}</H><View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 16 }}>{fresh.map((m, i) => <View key={m.id} style={{ alignItems: 'center' }}><SpinMedal m={m} size={fresh.length > 1 ? 130 : 190} wait={900 + i * 350} /><T w="b" size={17} style={{ marginTop: 6 }}>{m.name}</T></View>)}</View></>}<H>Your rank</H><RankRow /><H>What you did</H>{hitGoals.map((g) => <View key={g.ex} style={{ marginTop: 10 }}><GoalCard g={g} pic onPress={() => nav.navigate('Exercise', { id: g.ex })} /></View>)}<Summary s={s} next /><Feel s={s} asked /><Btn title="Share it" icon="out" style={{ marginTop: 20 }} onPress={() => setPoster(true)} /><ShareSheet s={s} open={poster} onClose={() => setPoster(false)} /><Btn title="Back to Today" bg={t.ink} c={t.bg} style={{ marginTop: 10 }} onPress={() => nav.popToTop()} /></View>
     </ScrollView>
     <Roof bg={f.bg} c={f.ink} />
+    {show && up && <RankUpShow up={up} onClose={() => setShow(false)} />}
   </>);
 }
 export function Log() {

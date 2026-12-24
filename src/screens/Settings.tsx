@@ -5,7 +5,8 @@ import { View } from 'react-native';
 import { GEAR_LABEL, type Gear } from '../data/exercises';
 import { set, setSettings, useApp } from '../store';
 import { useTheme } from '../theme';
-import { Btn, Choice, Stepper, T } from '../ui';
+import { Crew } from '../crew/Crew';
+import { Btn, Choice, Icon, Stepper, T, Tap } from '../ui';
 import { BackupRow } from './Backup';
 import { Field } from './Edit';
 import { QUIET } from '../actions';
@@ -17,7 +18,7 @@ import { RangePick } from './Tune';
 export function SettingsScreen() {
   const t = useTheme(); const nav = useNavigation<Nav>(); const s = useApp((q) => q.settings), look = useApp((q) => q.appearance), gym = useApp((q) => q.gymName);
   const [looking, setLooking] = useState(false), [found, setFound] = useState('');
-  const asked = useApp((q) => !!q.about), showFood = useApp((q) => q.showFood), showMob = useApp((q) => q.showMob), healthOn = useApp((q) => q.health.on), showClock = useApp((q) => q.showClock), autoPause = useApp((q) => q.autoPause);
+  const asked = useApp((q) => !!q.about), showFood = useApp((q) => q.showFood), showMob = useApp((q) => q.showMob), pals = useApp((q) => q.pals), healthOn = useApp((q) => q.health.on), showClock = useApp((q) => q.showClock), autoPause = useApp((q) => q.autoPause);
   return (
     <Page title="Settings">
       <BackupRow />
@@ -39,6 +40,8 @@ export function SettingsScreen() {
       <H>What you see</H>
       <Switch first label="Show the Food tab" on={showFood} onPress={() => set({ showFood: !showFood })} />
       <Switch label="Offer mobility on Today" on={showMob} onPress={() => set({ showMob: !showMob })} />
+      <Switch label="Show the mascots" on={pals} onPress={() => set({ pals: !pals })} />
+      <Tap label="Meet the crew" onPress={() => nav.navigate('Crew')} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, justifyContent: 'flex-start', backgroundColor: t.panel, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8, marginTop: 8 }}><Crew always who="bumper" mood="hello" size={84} /><View style={{ flex: 1 }}><T w="b" size={18}>Meet the crew</T><T size={15} c={t.sub}>Bumper, Atlas and Bell, and all their moods</T></View><Icon name="next" c={t.sub} /></Tap>
       <H>Your gym</H>
       <Field label="Gym name" value={gym} maxLength={14} placeholder="Gym name" onChangeText={(v) => set({ gymName: v })} />
       <T c={t.sub} style={{ marginTop: 12 }}>Turn on what it has. Only these show up in your workouts and swaps.</T>

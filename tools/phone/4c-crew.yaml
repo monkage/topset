@@ -1,0 +1,16 @@
+appId: com.monkage.topset
+---
+- extendedWaitUntil: { visible: 'Settings', timeout: 20000 }
+- repeat:
+    times: 4
+    while: { notVisible: 'Reps per set' }
+    commands:
+      - tapOn: 'Settings'
+- scrollUntilVisible: { element: 'Meet the crew', timeout: 60000, speed: 60, centerElement: true }
+- tapOn: 'Meet the crew'
+- extendedWaitUntil: { visible: 'Show them around the app', timeout: 20000 }
+- takeScreenshot: 098-crew
+- tapOn: 'Happy'
+- takeScreenshot: 099-crew-happy
+- scrollUntilVisible: { element: 'Bell', timeout: 30000, speed: 60 }
+- takeScreenshot: 0991-crew-bell

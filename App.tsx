@@ -23,7 +23,9 @@ import { HealthScreen } from './src/screens/Health';
 import { HomeGearScreen } from './src/screens/Home';
 import { SplitScreen } from './src/screens/Split';
 import { MobilityScreen, RoutineScreen } from './src/screens/Mobility';
+import { CrewPage } from './src/screens/CrewPage';
 import { Rack } from './src/screens/Rack';
+import { Ranks } from './src/screens/Ranks';
 import { Scan } from './src/screens/Scan';
 import { Prep } from './src/screens/Prep';
 import { Today } from './src/screens/Today';
@@ -100,6 +102,8 @@ export default function App() {
           <Stack.Screen name="Home" component={HomeGearScreen} />
           <Stack.Screen name="Split" component={SplitScreen} />
           <Stack.Screen name="Rack" component={Rack} />
+          <Stack.Screen name="Ranks" component={Ranks} />
+          <Stack.Screen name="Crew" component={CrewPage} />
           <Stack.Screen name="Scan" component={Scan} options={{ animation: 'slide_from_bottom' }} />
           <Stack.Screen name="Month" component={MonthScreen} />
           <Stack.Screen name="Photos" component={Photos} />

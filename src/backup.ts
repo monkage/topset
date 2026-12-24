@@ -81,7 +81,7 @@ const shape = (known: (ex: string) => boolean): { [K in keyof Saved]-?: Check<Sa
     cardio: list(obj<Cardio>({ id, t: time, kind: one(...CARDIO), min: num(0, 2880) }, { km: num(0, 1000) })),
     goals: list(obj<Goal>({ ex, lb, reps, t: time, from: lb }, {}), 200),
     remind: obj<AppState['remind']>({ on: bool, hour: num(0, 23), minute: num(0, 59) }, {}),
-    myFoods: list(dish, 2000), scanned: map(dish), usual: list(obj<AppState['usual'][number]>({ id, name: str(80), items: list(dish, 100) }, {}), 500), showFood: bool,
+    myFoods: list(dish, 2000), scanned: map(dish), usual: list(obj<AppState['usual'][number]>({ id, name: str(80), items: list(dish, 100) }, {}), 500), showFood: bool, pals: bool,
     weekGoal: num(1, 7), split: orNull(week), splits: list(obj<SavedSplit>({ id, name: str(80), days: week }, {}), 200), splitId: orNull(id),
     warmStyle: one<WarmStyle>('stand', 'floor', 'sets', 'own'), warmOwn: list(id, 100), homeSet: bool, easyAsk: time, gymName: str(40),
     sessions: list(session), body: list(obj<Weigh>({ t: time, lb: num(20, 1500) }, { from: one('h' as const) })),
