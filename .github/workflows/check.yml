@@ -12,5 +12,5 @@ jobs:
       - run: node server/live.mjs
       - if: always()
         run: |
-          P=$(curl -fsSL https://monkage.github.io/topset/); echo "$P" | grep -o "For people aged [0-9]* and over" ; echo "$P" | grep -oE "Ages 16 and up|SOURCES.md"
-          A=$(curl -fsSL https://monkage.github.io/topset/app/ | grep -o '/topset/app/_expo[^"]*\.js' | head -1); echo "$A"; curl -fsSL "https://monkage.github.io$A" > a.js; for w in "Do you want to show these too?" "1.13.1" "1.14.0" "From your training" "Training tips" "Tell me when someone fights me"; do echo "$w: $(grep -cF "$w" a.js)"; done
+          P=$(curl -fsSL https://monkage.github.io/topset/); echo "$P" | grep -o "For people aged [0-9]* and over" ; echo "$P" | grep -oE "Ages 16 and up|SOURCES.md|to the moon|Version 1.15.0"; curl -fsSL https://monkage.github.io/topset/art.js | grep -c "Final Boss"; curl -fsSL https://monkage.github.io/topset/share.png | sha256sum
+          A=$(curl -fsSL https://monkage.github.io/topset/app/ | grep -o '/topset/app/_expo[^"]*\.js' | head -1); echo "$A"; curl -fsSL "https://monkage.github.io$A" > a.js; for w in "Do you want to show these too?" "1.14.0" "1.15.0" "Final Boss" "Greek Statue" "Hundo" "From your training" "Training tips" "Tell me when someone fights me"; do echo "$w: $(grep -cF "$w" a.js)"; done
