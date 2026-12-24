@@ -37,6 +37,9 @@ import { startKeeping } from './src/keep';
 import { asksPrivacy } from './src/lib/keep';
 import { afterRestore } from './src/restored';
 import { BackupScreen, CannotRead } from './src/screens/Backup';
+import { Bring } from './src/screens/Bring';
+import { Friends, FriendScreen, Join, Recover } from './src/screens/Friends';
+import { startOnline } from './src/online';
 import { LegalCover, LegalScreen } from './src/screens/Legal';
 import { SetUp, SetUpScreen } from './src/screens/SetUp';
 import { Welcome } from './src/screens/Welcome';
@@ -68,7 +71,7 @@ export default function App() {
   const [fonts, failed] = useFonts({ SofiaSans_400Regular, SofiaSans_600SemiBold, SofiaSans_800ExtraBold, SofiaSansExtraCondensed_800ExtraBold });
   const trouble = useApp((s) => s.trouble), fresh = useApp((s) => !s.setUp && !s.sessions.length && !s.active), agreed = useApp((s) => (s.agreed?.v ?? 0) >= LEGAL_V), [restored, setRestored] = useState(false), [policy, setPolicy] = useState(false);
   const start = () => load(PREVIEW ? () => exampleHistory() : undefined, VERSION).then(() => { if (afterRestore()) setRestored(true); });
-  useEffect(() => { if (ready && agreed) { syncHealth(); return startKeeping(); } }, [ready, agreed]);
+  useEffect(() => { if (ready && agreed) { syncHealth(); const a = startKeeping(), b = startOnline(); return () => { a(); b(); }; } }, [ready, agreed]);
   useEffect(() => {
     start(); if (asksPrivacy()) setPolicy(true);
     const sub = AppState.addEventListener('change', (s) => { if (s !== 'active') flush(); else { checkQuiet(); turnWeek(); syncHealth(); if (asksPrivacy()) setPolicy(true); } });
@@ -99,6 +102,11 @@ export default function App() {
           <Stack.Screen name="Health" component={HealthScreen} />
           <Stack.Screen name="SetUp" component={SetUpScreen} options={{ animation: 'slide_from_bottom' }} />
           <Stack.Screen name="Backup" component={BackupScreen} />
+          <Stack.Screen name="Bring" component={Bring} />
+          <Stack.Screen name="Friends" component={Friends} />
+          <Stack.Screen name="Friend" component={FriendScreen} />
+          <Stack.Screen name="Join" component={Join} />
+          <Stack.Screen name="Recover" component={Recover} />
           <Stack.Screen name="Legal" component={LegalScreen} />
           <Stack.Screen name="Home" component={HomeGearScreen} />
           <Stack.Screen name="Split" component={SplitScreen} />

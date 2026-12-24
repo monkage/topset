@@ -8,6 +8,7 @@ import { BY_ID, MUSCLE_LABEL, type Muscle } from '../data/exercises';
 import { buildDay, homeGap, minutesFor, perHand, rangeFor, repsText, startOfWeek, suggest, wantsEasyWeek, weekStreak } from '../engine';
 import type { Nav } from '../nav';
 import { Crew } from '../crew/Crew';
+import { FriendsRow } from './Friends';
 import { RankRow } from './Ranks';
 import { NO_HISTORY, letterOf, nextWorkout, set, setSettings, tagOf, useApp, weekKeys } from '../store';
 import { FIELD, MOB, useTheme } from '../theme';
@@ -127,7 +128,7 @@ export function Today() {
           })}
         </View>
         <T size={15} c={t.sub} style={{ marginTop: 12 }}>{done} of {s.weekGoal} workouts done.{streak > 1 ? ` ${streak} full weeks in a row.` : ''}{s.split ? ' Rings are what is planned.' : ''}{anyMob ? ' Orange is mobility.' : ''}</T>
-        <View style={{ marginTop: 16 }}><RankRow /></View>
+        <View style={{ marginTop: 16 }}><RankRow /><FriendsRow /></View>
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}><Btn title="Log cardio" icon="heart" h={50} style={{ flex: 1 }} onPress={() => setCardio(true)} /><Btn title="History" icon="clock" h={50} style={{ flex: 1 }} onPress={() => nav.navigate('History')} /></View>
         <BackupNote />
         <CardioSheet open={cardio} onClose={() => setCardio(false)} />

@@ -12,6 +12,7 @@ import { FIELD, PLATE, useTheme } from '../theme';
 import { Bar, BodyMap, Btn, Burst, Choice, Icon, Sheet, Pop, T, Tap, Thumb, amount, shortDate } from '../ui';
 import { Line } from './Chart';
 import { MedalSheet, useMedals } from './Rack';
+import { FriendsRow } from './Friends';
 import { LiftChip, RankRow, RankUpShow, useRank } from './Ranks';
 import { Crew } from '../crew/Crew';
 import { noise } from '../sound';
@@ -103,7 +104,7 @@ export function Progress() {
         </View>
       </View>
       <View style={{ paddingHorizontal: 20, width: '100%', maxWidth: 600, alignSelf: 'center' }}>
-      <H right={<Tap onPress={() => nav.navigate('Ranks')} style={{ paddingHorizontal: 4 }}><T w="s" c={t.blue}>All ranks</T></Tap>}>Your rank</H><RankRow />
+      <H right={<Tap onPress={() => nav.navigate('Ranks')} style={{ paddingHorizontal: 4 }}><T w="s" c={t.blue}>All ranks</T></Tap>}>Your rank</H><RankRow /><FriendsRow />
       <H right={<Tap onPress={() => nav.navigate('Rack')} style={{ paddingHorizontal: 4 }}><T w="s" c={t.blue}>See the rack</T></Tap>}>Medals</H>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ gap: 6, paddingHorizontal: 16 }}>{[...won.slice(0, 5), ...rack.filter((m) => !m.at).sort((a, b) => b.got / b.need - a.got / a.need).slice(0, 3)].map((m) => <Tap key={m.id} label={m.name} onPress={() => setMedal(m)} style={{ width: 104, alignItems: 'center' }}><PlateMedal m={m} size={98} /><T w={m.at ? 'b' : 'r'} size={14} center c={m.at ? t.ink : t.sub} style={{ marginTop: 4 }}>{m.name}</T></Tap>)}</ScrollView>
       {goals.length > 0 && <><H>Goals</H>{goals.map((g) => <GoalCard key={g.ex} g={g} pic onPress={() => nav.navigate('Exercise', { id: g.ex })} />)}</>}

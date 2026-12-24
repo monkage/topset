@@ -36,6 +36,8 @@ export async function shareText(text: string, name: string, mime: string): Promi
   try { if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f], title: name }); return 'shared'; } } catch (e) { if (e instanceof DOMException && e.name === 'AbortError') throw e; }
   await navigator.clipboard.writeText(text); return 'copied';
 }
+export async function openAny(): Promise<{ name: string; bytes: Uint8Array } | null> { const f = await pick('.csv,.xlsx,.tsv,.txt,text/csv,text/plain'); if (!f) return null; if (f.size > 40 * 1024 * 1024) throw new Error('That file is too big.'); return { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }; }
+export async function shareWords(text: string): Promise<'shared' | 'copied'> { try { if (navigator.share) { await navigator.share({ text }); return 'shared'; } } catch (e) { if (e instanceof DOMException && e.name === 'AbortError') return 'shared'; } await navigator.clipboard.writeText(text); return 'copied'; }
 export async function openText(): Promise<string | null> { const f = await pick('.json,.txt'); return f ? f.text() : null; }
 export const canShareImage = false;
 export async function shareImage(_png: string, _name: string): Promise<boolean> { return false; }

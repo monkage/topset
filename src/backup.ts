@@ -118,8 +118,9 @@ export interface Keep { file: KeepFile | null; /** The last copy saved by hand. 
 export const whereOf = (app: string): KeepFile['where'] => (/^com\.google\.android\.apps\.docs/.test(app) ? 'drive' : /^(com\.android\.(externalstorage|providers\.)|media$)/.test(app) ? 'phone' : 'other');
 const FRESH = 14 * 86400000;
 /** Would the progress survive losing this phone today? */
-export function safety(keep: Keep, workouts: number, cloud: number, now = Date.now()): 'google' | 'file' | 'copy' | null {
+export function safety(keep: Keep, workouts: number, cloud: number, now = Date.now(), online: { at: number; n: number } | null = null): 'online' | 'google' | 'file' | 'copy' | null {
   const f = keep.file;
+  if (online && workouts - online.n < 5) return 'online';
   if (f && !f.bad && f.at && f.where !== 'phone' && workouts - f.n < 5) return 'file';
   if (cloud && now - cloud < FRESH) return 'google';
   if (keep.copied.at && workouts - keep.copied.n < 5) return 'copy';

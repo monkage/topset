@@ -307,6 +307,13 @@ export function restore(text: string): number {
   set({ ...DEFAULTS, ...next, ready: true, setUp: true, clips, photos, health, later, agreed, keep, online });
   return next.sessions?.length ?? 0;
 }
+/** Adds workouts from somewhere else to what is already here. Nothing of yours is changed, and it can be undone. */
+export function bringIn(sessions: Session[], custom: Exercise[], split?: { splits: SavedSplit[]; workouts: Workout[]; id: string; days: Record<string, string> }) {
+  before = state; const own = [...state.custom, ...custom]; registerCustom(own);
+  // A workout that became part of the split carries on where it left off.
+  const add = split ? sessions.map((s) => ({ ...s, day: split.days[(s.name ?? '').toLowerCase()] ?? s.day })) : sessions;
+  set((s) => ({ example: false, custom: own, sessions: [...s.sessions, ...add].sort((a, b) => a.start - b.start), ...(split ? { splits: split.splits, workouts: split.workouts } : {}) }));
+}
 /** Puts back what the last restore replaced. Works until the app is closed. */
 export function undoRestore() { if (!before) return; const { keep, agreed, online } = state; registerCustom(before.custom); set({ ...before, keep, agreed, online }); before = null; }
 

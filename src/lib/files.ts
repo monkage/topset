@@ -1,6 +1,7 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { Directory, File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
+import { Share } from 'react-native';
 
 async function keep(type: string, folder: string, name: string, fallback: string): Promise<string | null> {
   const r = await DocumentPicker.getDocumentAsync({ type, copyToCacheDirectory: true });
@@ -21,6 +22,15 @@ export const hasFile = (p: string) => { try { return new File(Paths.document, p)
 export async function wipeFiles() { for (const f of ['clips', 'photos']) { const d = new Directory(Paths.document, f); try { if (d.exists) d.delete(); } catch { /* nothing there */ } } try { for (const q of Paths.cache.list()) q.delete(); } catch { /* Android clears this itself */ } }
 export function dropFile(p: string) { try { new File(Paths.document, p).delete(); } catch { /* already gone */ } }
 
+/** Opens any file for reading. */
+export async function openAny(): Promise<{ name: string; bytes: Uint8Array } | null> {
+  const r = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true }); if (r.canceled) return null;
+  const f = new File(r.assets[0].uri); if (f.size > 40 * 1024 * 1024) throw new Error('That file is too big.');
+  const bytes = await f.bytes(); try { f.delete(); } catch { /* Android clears it later */ }
+  return { name: r.assets[0].name, bytes };
+}
+/** Opens the share menu with a message. */
+export const shareWords = async (text: string): Promise<'shared' | 'copied'> => { await Share.share({ message: text }); return 'shared'; };
 /** Hands a text file to Android's share menu: Drive, Files, email. */
 export async function shareText(text: string, name: string, mime: string): Promise<'shared' | 'copied' | 'saved'> {
   const f = new File(Paths.cache, name);

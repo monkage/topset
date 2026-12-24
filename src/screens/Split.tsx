@@ -4,7 +4,11 @@ import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MUSCLE_LABEL, TEMPLATES, TRACKED, type Muscle, type Workout } from '../data/exercises';
 import { advise, buildDay, matchWeek, relay, setsPerMuscle, startOfWeek, type Advice, type Split } from '../engine';
+import { shareWords } from '../lib/files';
 import type { Nav } from '../nav';
+import { serverOn } from '../net';
+import { shareCode } from '../online';
+import { makeShare, shareText } from '../pack';
 import { addSplit, aimNow, planSplit, dropSplit, flipMobDay, get, letterOf, nameSplit, nextWorkout, pickSplit, set, setSplit, useApp, weekKeys, type AppState } from '../store';
 import { FIELD, MOB, PLATE, useTheme } from '../theme';
 import { BodyMap, Btn, Choice, Icon, Sheet, Stepper, T, Tap } from '../ui';
@@ -35,6 +39,7 @@ export function fill(names: (string | null)[]): Split {
 export function SplitScreen() {
   const nav = useNavigation<Nav>(); const t = useTheme(); const ins = useSafeAreaInsets(); const s = useApp((q) => q), [pick, setPick] = useState<number | null>(null), split = s.split, f = FIELD.blue, top = useTop(), cur = s.splits.find((q) => q.id === s.splitId), [fresh, setFresh] = useState(false), [ask, setAsk] = useState(false), [note, setNote] = useState('');
   const [switchTo, setSwitchTo] = useState<string | null>(null), coming = s.nextSplit ? s.splits.find((q) => q.id === s.nextSplit!.id) : undefined, weekStart = startOfWeek(), target = s.splits.find((q) => q.id === switchTo);
+  const [sending, setSending] = useState(false);
   const mobs = useRoutines().filter((r) => r.moves.length), keys = weekKeys();
   const now = (new Date().getDay() + 6) % 7, tip = adviceFor(s), done = split ? matchWeek(split, s.sessions).done : [];
   const week = useMemo(() => { if (!split) return {}; let r = 0; const l = split.flatMap((v) => { const w = v === '*' ? s.workouts[r++ % s.workouts.length] : s.workouts.find((k) => k.id === v); return w ? buildDay(w.slots, s.settings, 'gym', false).map((q) => ({ ex: q.ex, n: q.sets })) : []; }); return setsPerMuscle(l); }, [split, s.workouts, s.settings]);
@@ -47,8 +52,16 @@ export function SplitScreen() {
   const resize = (n: number) => { if (!split) return; const from = full.current ?? split; full.current = from; const to = relay(from, n), gone = [...new Set(from.filter((v): v is string => !!v && !to.includes(v)))]; setSplit(to); setNote(gone.length ? `${gone.map(nameOf).join(' and ')} no longer ${gone.length > 1 ? 'fit' : 'fits'} in the week. Tap a day to swap it in.` : ''); };
   const start = (name: string, days: Split) => { addSplit(name, days); setFresh(false); setNote(''); };
   const presets = <>{PRESETS.map((p) => <Tap key={p.name} onPress={() => start(p.name, fill(p.names))} label={p.name} style={{ backgroundColor: t.panel, borderRadius: 20, padding: 16, marginBottom: 10 }}><T w="b" size={18}>{p.name}</T><T size={15} c={t.sub} style={{ marginBottom: 10 }}>{p.days}</T><View style={{ flexDirection: 'row', gap: 6 }}>{p.names.map((n, i) => { const q = n && n !== '*' ? FIELD[TEMPLATES.find((k) => k.name === n)!.color] : null; return <View key={i} style={{ flex: 1, height: 34, borderRadius: 9, backgroundColor: q?.bg ?? (n ? t.ink : t.line), alignItems: 'center', justifyContent: 'center' }}>{!!n && <T w="x" size={19} c={q?.ink ?? t.bg}>{n === '*' ? '' : letterOf(n)}</T>}</View>; })}</View></Tap>)}
+    <Btn title="Use a friend's code, or bring one over" icon="down" style={{ marginBottom: 10 }} onPress={() => { setFresh(false); nav.navigate('Bring', { split: true }); }} />
     <Btn title="Build it day by day" onPress={() => { start('My split', Array<null>(7).fill(null)); setTimeout(() => setPick(0), 350); }} /></>;
   const count = split?.filter(Boolean).length ?? 0;
+  const share = async () => {
+    const q = cur && makeShare(s, cur.id); if (!q) return; setSending(true); let code: string | null = null;
+    // A short code when there is an account, the whole split as text when there is not.
+    if (serverOn && s.online) try { code = await shareCode(q); } catch { /* The long version always works. */ }
+    try { const r = await shareWords(code ? `My split "${q.name}" on Topset. The code is ${code}\n\nIn the app: Split, Use a code.` : `My split "${q.name}" on Topset. Copy this whole message, then in the app: Split, Use a code, Paste.\n\n${shareText(q)}`); setNote(r === 'copied' ? 'Copied. Paste it to a friend.' : ''); } catch { /* Closed the share menu. */ }
+    setSending(false);
+  };
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <TopBar bg={f.bg} c={f.ink} title={top.down ? cur?.name ?? 'Your split' : undefined} />
@@ -85,7 +98,8 @@ export function SplitScreen() {
           {split && cur && <>
             <H>This split</H>
             <Field label="Split name" value={cur.name} maxLength={24} onChangeText={(v) => nameSplit(cur.id, v)} onBlur={() => { if (!cur.name.trim()) nameSplit(cur.id, 'My split'); }} placeholder="Name it" />
-            <Btn title="New split" icon="plus" style={{ marginTop: 14 }} onPress={() => setFresh(true)} />
+            <Btn title={sending ? 'One moment' : 'Share this split'} icon="out" disabled={sending || !count} bg={t.ink} c={t.bg} style={{ marginTop: 14 }} onPress={share} />
+            <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}><Btn title="New split" icon="plus" style={{ flex: 1 }} onPress={() => setFresh(true)} /><Btn title="Use a code" style={{ flex: 1 }} onPress={() => nav.navigate('Bring', { split: true })} /></View>
             <Btn title="Stop using it" h={50} style={{ marginTop: 10 }} onPress={() => pickSplit(null)} />
             <Btn title="Delete split" icon="trash" h={50} c={t.red} style={{ marginTop: 10 }} onPress={() => setAsk(true)} />
           </>}
