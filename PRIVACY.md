@@ -35,6 +35,7 @@ Joining makes an account on the Topset server. It needs a name you make up, and 
 - Limits worked out from your earlier results, such as the most points or workouts that are possible by now. They keep made-up numbers off the board.
 - Splits you share with a code. Anyone with the code can see that split and your name.
 - Your online backup, if it is on. It holds everything in a backup file, and it is locked on your phone with your recovery code before it is sent. The maker of Topset cannot open it.
+- On Android, if alerts are on, the app asks this server every few hours whether someone started a fight with you, even when the app is closed. It sends only the scrambled secret from above, and the alert is made on your phone. No outside alert service is used. You can turn it off in Friends, under the settings button.
 - Your internet address with a count of tries, to stop guessing and spam. It is deleted after about two days. Supabase may keep its own short-term logs.
 
 ## What friends never see
@@ -56,7 +57,7 @@ Connecting is optional and Android asks you about each type of data. Topset read
 ## Permissions
 
 - Camera: only to scan a barcode. Nothing is recorded.
-- Notifications: rest timer and workout reminders.
+- Notifications: rest timer, workout reminders and, if you joined Friends, fights that others started.
 - Install apps: only to install an update you said yes to.
 - Health data: only what you allow in Health Connect.
 

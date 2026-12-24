@@ -1,7 +1,7 @@
 import { useIsFocused, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import * as Clipboard from 'expo-clipboard';
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Image, ScrollView, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Image, Linking, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Bout, Card, Friend, Mate } from '../card';
 import { Crew } from '../crew/Crew';
@@ -9,11 +9,12 @@ import { MUSCLE_LABEL } from '../data/exercises';
 import { Badge, Form, LOOK, lookOf, Rays } from '../form/Form';
 import { FORM } from '../form/pictures';
 import { Show } from '../form/Show';
+import { askLeave, canAlert, leave, type Leave } from '../lib/alerts';
 import { shareWords } from '../lib/files';
 import { pretty } from '../lock';
 import type { Nav, Routes } from '../nav';
 import { NetError, serverOn } from '../net';
-import { boardOf, comeBack, deleteAccount, fightThem, find, friendOf, join, joinGroup, leaveGroup, myCard, newGroup, pastFights, rename, seenNews, setShow, signOut, useNews, type Waiting } from '../online';
+import { boardOf, comeBack, deleteAccount, fightThem, find, friendOf, join, joinGroup, leaveGroup, myCard, newGroup, pastFights, rename, seenNews, setAlerts, setShow, signOut, useNews, type Waiting } from '../online';
 import { noise } from '../sound';
 import { AREAS, rankName, tierOf } from '../rank/rank';
 import { set, useApp } from '../store';
@@ -63,6 +64,22 @@ export function Join() {
       <Btn title="Privacy policy" h={48} style={{ marginTop: 12 }} onPress={() => nav.navigate('Legal', { doc: 'privacy' })} />
     </Page>
   );
+}
+
+/** Whether the phone may say that someone started a fight. The phone's own permission has the last word. */
+function useAlerts() {
+  const on = useApp((s) => s.online?.alerts !== false), chosen = useApp((s) => s.online?.alerts !== undefined), [may, setMay] = useState<Leave | null>(null);
+  useEffect(() => { if (canAlert) void leave().then(setMay); }, []);
+  const turn = async (to: boolean) => { if (to && may !== 'yes') { const ok = await askLeave(); setMay(ok ? 'yes' : 'no'); setAlerts(true); return; } setAlerts(to); };
+  return { on: on && may === 'yes', blocked: on && chosen && may === 'no', ask: !chosen && may === 'ask', turn };
+}
+function AlertSwitch() {
+  const t = useTheme(), a = useAlerts(); if (!canAlert) return null;
+  return <><Switch label="Tell me when someone fights me" on={a.on} onPress={() => void a.turn(!a.on)} />{a.blocked && <View style={{ marginBottom: 8 }}><T size={15} c={t.sub}>Notifications are off for Topset in your phone's settings.</T><Btn title="Open phone settings" h={44} style={{ marginTop: 8 }} onPress={() => void Linking.openSettings()} /></View>}</>;
+}
+function AlertOffer() {
+  const t = useTheme(), a = useAlerts(); if (!canAlert || !a.ask) return null;
+  return <View style={{ backgroundColor: t.panel, borderRadius: 18, padding: 16, marginTop: 14 }}><T w="b" size={17}>Want to know when someone fights you?</T><T size={15} c={t.sub} style={{ marginTop: 2, marginBottom: 12 }}>Topset looks every few hours and stays quiet at night.</T><View style={{ flexDirection: 'row', gap: 10 }}><Btn title="Tell me" h={46} bg={t.ink} c={t.bg} style={{ flex: 1 }} onPress={() => void a.turn(true)} /><Btn title="No thanks" h={46} style={{ flex: 1 }} onPress={() => void a.turn(false)} /></View></View>;
 }
 
 /** Getting an account and everything in it back on a new phone. */
@@ -125,12 +142,13 @@ export function Friends() {
         <Btn title={group!.mine && group!.size > 1 ? 'Leave this group. The next person takes over' : 'Leave this group'} h={48} style={{ marginTop: 12 }} onPress={() => act(async () => { await leaveGroup(group!.id); setAt(null); })} />
       </> : <View style={{ marginTop: 18 }}><View style={{ alignItems: 'center' }}><Crew who="atlas" mood="cheer" size={150} /></View><T w="b" size={20} center style={{ marginTop: 8 }}>Start a group for your friends</T><T c={t.sub} center style={{ marginBottom: 14 }}>You get a code to share. Everyone with it lands on the same board.</T><Btn title="New group" icon="plus" bg={t.ink} c={t.bg} onPress={() => open('new')} /><Btn title="Join a group" style={{ marginTop: 10 }} onPress={() => open('join')} /></View>}
       <Btn title="Past fights" icon="repeat" h={52} style={{ marginTop: 10 }} onPress={async () => { open('past'); try { setPast(await pastFights()); } catch (e) { setTold(why(e)); } }} />
+      {o.groups.length > 0 && <AlertOffer />}
 
       <Sheet open={sheet === 'new' || sheet === 'join'} onClose={() => setSheet(null)} title={sheet === 'new' ? 'New group' : 'Join a group'}><Field key={sheet} label={sheet === 'new' ? 'Group name' : 'Group code'} value={text} onChangeText={(v) => { setText(v); setTold(''); }} maxLength={24} placeholder={sheet === 'new' ? 'Gym rats of Scarborough' : 'Six letters and numbers'} autoCapitalize={sheet === 'new' ? 'sentences' : 'characters'} autoCorrect={false} /><Note text={told} />
         <Btn title={busy ? 'One moment' : sheet === 'new' ? 'Make it' : 'Join'} bg={t.ink} c={t.bg} disabled={busy || text.trim().length < 2} style={{ marginTop: 12 }} onPress={() => act(async () => { const g = sheet === 'new' ? await newGroup(text) : await joinGroup(text); if (g) setAt(g.id); noise('level'); })} /><Btn title={sheet === 'new' ? 'I have a code' : 'Make a new group instead'} h={50} style={{ marginTop: 8 }} onPress={() => open(sheet === 'new' ? 'join' : 'new')} /></Sheet>
       <Sheet open={sheet === 'past'} onClose={() => setSheet(null)} title="Past fights">{!past && !told && <ActivityIndicator color={t.ink} />}<Note text={told} />{past?.length === 0 && <T c={t.sub}>None yet. Open a friend and tap Fight.</T>}{past?.map((b, i) => <Tap key={b.id} label={`${b.won ? 'Won' : 'Lost'} against ${b.name}. Watch it again`} onPress={() => { setSheet(null); setTimeout(() => setPlay(b), 350); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: i ? 1 : 0, borderColor: t.line, minHeight: 60 }}><Badge step={b.theirs} size={46} /><View style={{ flex: 1 }}><T w="b" size={17}>{b.won ? 'Beat' : 'Lost to'} {b.name}</T><T size={15} c={t.sub}>{ago(b.at)}</T></View><Icon name="play" size={20} c={t.sub} /></Tap>)}</Sheet>
       <Sheet open={sheet === 'more'} onClose={() => setSheet(null)} title={o.name}>
-        <Switch first label="Friends see my weights" on={o.show.weights} onPress={() => setShow({ weights: !o.show.weights })} /><Switch label="Friends can see and copy my split" on={o.show.split} onPress={() => setShow({ split: !o.show.split })} /><Switch label="Friends can start fights with me" on={o.show.fights} onPress={() => setShow({ fights: !o.show.fights })} />
+        <Switch first label="Friends see my weights" on={o.show.weights} onPress={() => setShow({ weights: !o.show.weights })} /><Switch label="Friends can see and copy my split" on={o.show.split} onPress={() => setShow({ split: !o.show.split })} /><Switch label="Friends can start fights with me" on={o.show.fights} onPress={() => setShow({ fights: !o.show.fights })} /><AlertSwitch />
         {o.noted && <CodeCard />}
         <Btn title="Change my name" h={50} style={{ marginTop: 12 }} onPress={() => open('name')} /><Btn title="Sign out or delete" h={50} c={t.red} style={{ marginTop: 8 }} onPress={() => open('bye')} /></Sheet>
       <Sheet open={sheet === 'name'} onClose={() => setSheet(null)} title="Change my name"><Field label="Your name" value={text} onChangeText={(v) => { setText(v.replace(/\s/g, '_')); setTold(''); }} maxLength={15} autoCapitalize="none" autoCorrect={false} /><Note text={told} /><Btn title={busy ? 'One moment' : 'Save'} bg={t.ink} c={t.bg} disabled={busy || !/^[A-Za-z0-9_]{3,15}$/.test(text)} style={{ marginTop: 12 }} onPress={() => act(() => rename(text))} /></Sheet>

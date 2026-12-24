@@ -1,0 +1,18 @@
+appId: com.monkage.topset
+---
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: 'Settings', timeout: 60000 }
+- repeat:
+    times: 4
+    while: { notVisible: 'Reps per set' }
+    commands:
+      - tapOn: 'Settings'
+- tapOn: { text: 'Friends', index: 0 }
+- extendedWaitUntil: { visible: '.*PlateGoblin.*', timeout: 20000 }
+- scrollUntilVisible: { element: 'Tell me', timeout: 30000, speed: 60, centerElement: true }
+- takeScreenshot: 116-alert-offer
+- tapOn: 'Tell me'
+- tapOn: { text: 'Allow', optional: true }
+- extendedWaitUntil: { notVisible: 'Tell me', timeout: 10000 }
+- waitForAnimationToEnd
+- pressKey: home

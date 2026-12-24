@@ -3,6 +3,8 @@ import { useSyncExternalStore } from 'react';
 import { open as openBackup, pack, wrap } from './backup';
 import { cardOf, monthKey, pointsOf, readBoard, readBout, readBouts, readCard, readFriend, readSelf, type Bout, type Card, type Friend, type Mate, type Self } from './card';
 import { aimFor } from './engine';
+import { forgetTold } from './alerts';
+import { hush } from './lib/alerts';
 import { random } from './lib/random';
 import { authKey, lock, newSecret, tidy, unlock } from './lock';
 import { call, NetError, serverOn } from './net';
@@ -45,9 +47,9 @@ export async function find(code: string): Promise<Waiting> {
 export function comeBack(w: Waiting, text: string | null): number { const n = text ? restore(text) : 0; set({ online: w.online }); void send(true); return n; }
 export async function rename(name: string) { take(await call('rename_me', { p_key: auth(), p_name: name.trim() })); }
 /** Deletes everything about you on the server. What is on the phone stays. */
-export async function deleteAccount() { await call('delete_me', { p_key: auth() }); set({ online: null }); news = []; ring(); }
+export async function deleteAccount() { await call('delete_me', { p_key: auth() }); set({ online: null }); news = []; ring(); void forgetTold(); }
 /** Forgets the account on this phone only. */
-export const signOut = () => { set({ online: null }); news = []; ring(); };
+export const signOut = () => { set({ online: null }); news = []; ring(); void forgetTold(); };
 
 // ---------- What friends see
 let sent = '', sentAt = 0, going: Promise<void> | null = null;
@@ -59,9 +61,10 @@ export function send(force = false): Promise<void> {
     const s = get(), o = s.online!, now = Date.now(), k = rankOf(s.sessions, { sex: s.me?.sex ?? s.about?.sex ?? null, body: s.body }), card = cardOf(s, k, o.show, now), body = { p_card: card, p_points: pointsOf(s.sessions, (w) => aimFor(w, s.weekGoal, s.aims), now), p_month: monthKey(now), p_step: k.step ?? 0, p_streak: card.streak, p_fights: o.show.fights }, text = JSON.stringify(body);
     if (!force && text === sent && now - sentAt < 10 * 60000) return;
     const r = (await call('put_card', { p_key: auth(), ...body })) as { news?: unknown }; if (get().online?.key !== o.key) return; take(r); sent = text; sentAt = now;
-    const got = readBouts(r.news) ?? []; if (got.length) { news = [...news, ...got.filter((q) => !news.some((n) => n.id === q.id))].slice(-5); ring(); }
+    const got = readBouts(r.news) ?? []; if (got.length) { void hush(); news = [...news, ...got.filter((q) => !news.some((n) => n.id === q.id))].slice(-5); ring(); }
   })().finally(() => { going = null; }));
 }
+export const setAlerts = (alerts: boolean) => patch({ alerts });
 export const setShow = (p: Partial<Online['show']>) => { set((s) => (s.online ? { online: { ...s.online, show: { ...s.online.show, ...p } } } : {})); void send(true).catch(() => {}); };
 
 // ---------- Groups, friends, fights

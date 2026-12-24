@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BY_ID, MUSCLE_LABEL, TRACKED, type Muscle } from '../data/exercises';
 import { historyOf, isStalled, oneRepMax, platesPerSide, records, recovery, setsPerMuscle, startOfWeek, suggest, total, type Medal, type Session } from '../engine';
 import type { Nav, Routes } from '../nav';
+import { AdviceTop } from './Advice';
 import { set, tagOf, useApp, type Part } from '../store';
 import { FIELD, PLATE, useTheme } from '../theme';
 import { Bar, BodyMap, Btn, Burst, Choice, Icon, Sheet, Pop, T, Tap, Thumb, amount, shortDate } from '../ui';
@@ -104,6 +105,7 @@ export function Progress() {
         </View>
       </View>
       <View style={{ paddingHorizontal: 20, width: '100%', maxWidth: 600, alignSelf: 'center' }}>
+      <AdviceTop />
       <H right={<Tap onPress={() => nav.navigate('Ranks')} style={{ paddingHorizontal: 4 }}><T w="s" c={t.blue}>All ranks</T></Tap>}>Your rank</H><RankRow /><FriendsRow />
       <H right={<Tap onPress={() => nav.navigate('Rack')} style={{ paddingHorizontal: 4 }}><T w="s" c={t.blue}>See the rack</T></Tap>}>Medals</H>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ gap: 6, paddingHorizontal: 16 }}>{[...won.slice(0, 5), ...rack.filter((m) => !m.at).sort((a, b) => b.got / b.need - a.got / a.need).slice(0, 3)].map((m) => <Tap key={m.id} label={m.name} onPress={() => setMedal(m)} style={{ width: 104, alignItems: 'center' }}><PlateMedal m={m} size={98} /><T w={m.at ? 'b' : 'r'} size={14} center c={m.at ? t.ink : t.sub} style={{ marginTop: 4 }}>{m.name}</T></Tap>)}</ScrollView>

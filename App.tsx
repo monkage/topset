@@ -1,5 +1,5 @@
 import { BottomTabBar, createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
+import { DarkTheme, DefaultTheme, NavigationContainer, useNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SofiaSans_400Regular } from '@expo-google-fonts/sofia-sans/400Regular';
 import { SofiaSans_600SemiBold } from '@expo-google-fonts/sofia-sans/600SemiBold';
@@ -11,6 +11,7 @@ import React, { useEffect, useState } from 'react';
 import { AppState, Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import type { Routes } from './src/nav';
+import { AdviceScreen } from './src/screens/Advice';
 import { Add, Exercises } from './src/screens/Exercises';
 import { ExerciseScreen } from './src/screens/Exercise';
 import { Done, History, Log, Progress } from './src/screens/Progress';
@@ -35,6 +36,7 @@ import { checkQuiet } from './src/actions';
 import { LEGAL_V } from './src/data/legal';
 import { startKeeping } from './src/keep';
 import { asksPrivacy } from './src/lib/keep';
+import { onTap, watchFights } from './src/lib/alerts';
 import { afterRestore } from './src/restored';
 import { BackupScreen, CannotRead } from './src/screens/Backup';
 import { Bring } from './src/screens/Bring';
@@ -81,6 +83,11 @@ export default function App() {
     return () => { sub.remove(); clearInterval(quiet); };
   }, []);
   useReminders();
+  // A tapped fight alert opens Friends, also when the app was closed.
+  const ref = useNavigationContainerRef<Routes>(), wants = React.useRef(false), alerts = useApp((s) => !!s.online && s.online.alerts !== false && !s.example);
+  const toFights = () => { if (wants.current && ref.isReady()) { wants.current = false; ref.navigate('Friends'); } };
+  useEffect(() => onTap(() => { wants.current = true; toFights(); }), []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (ready) void watchFights(alerts); }, [ready, alerts]);
   if (!ready || !(fonts || failed)) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
   if (trouble === 'read') return <SafeAreaProvider><StatusBar style="light" /><CannotRead onRetry={start} raw={rawText} /></SafeAreaProvider>;
   if (wait) return <SafeAreaProvider><StatusBar style="light" /><Install onSkip={() => setWait(false)} /></SafeAreaProvider>;
@@ -89,7 +96,7 @@ export default function App() {
   const base = t.dark ? DarkTheme : DefaultTheme;
   return (
     <SafeAreaProvider>
-      <NavigationContainer theme={{ ...base, colors: { ...base.colors, background: t.bg, card: t.bg } }} documentTitle={{ enabled: false }}>
+      <NavigationContainer ref={ref} onReady={toFights} theme={{ ...base, colors: { ...base.colors, background: t.bg, card: t.bg } }} documentTitle={{ enabled: false }}>
         <Stack.Navigator screenOptions={{ headerShown: false }}>
           <Stack.Screen name="Tabs" component={Tabs} />
           <Stack.Screen name="Workout" component={Workout} options={{ animation: 'slide_from_bottom' }} />
@@ -115,6 +122,7 @@ export default function App() {
           <Stack.Screen name="Split" component={SplitScreen} />
           <Stack.Screen name="Rack" component={Rack} />
           <Stack.Screen name="Ranks" component={Ranks} />
+          <Stack.Screen name="Advice" component={AdviceScreen} />
           <Stack.Screen name="Crew" component={CrewPage} />
           <Stack.Screen name="Scan" component={Scan} options={{ animation: 'slide_from_bottom' }} />
           <Stack.Screen name="Month" component={MonthScreen} />

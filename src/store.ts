@@ -23,7 +23,7 @@ export type Part = 'waist' | 'chest' | 'arm' | 'thigh' | 'hips';
 export interface Online {
   key: string; id: string; name: string; groups: { id: string; code: string; name: string; mine: boolean; size: number }[]; wins: number; losses: number;
   /** What friends can see, and whether they can start a fight. */
-  show: { weights: boolean; split: boolean; fights: boolean }; backup: boolean; /** Last good backup, and how many workouts were in it. */ saved: { at: number; n: number } | null; /** When the code was written down. */ noted?: boolean;
+  show: { weights: boolean; split: boolean; fights: boolean }; backup: boolean; /** Last good backup, and how many workouts were in it. */ saved: { at: number; n: number } | null; /** When the code was written down. */ noted?: boolean; /** Alerts about fights others start. On unless switched off. */ alerts?: boolean;
 }
 export interface SavedSplit { id: string; name: string; days: Split }
 export interface AppState {
@@ -254,7 +254,7 @@ export const rawText = async () => JSON.stringify(Object.fromEntries(await Async
 /** Removes everything Topset has saved and starts over, as if it was just installed. */
 export async function wipe() {
   clearTimeout(timer);
-  const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(KEY) || k.startsWith(SAFE));
+  const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(KEY) || k.startsWith(SAFE) || k === 'topset-told');
   if (keys.length) await AsyncStorage.multiRemove(keys);
   written = {}; kept = { s: {}, f: {} };
   registerCustom([]);

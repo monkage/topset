@@ -1,0 +1,8 @@
+appId: com.monkage.topset
+---
+- swipe: { start: '50%, 0%', end: '50%, 80%' }
+- extendedWaitUntil: { visible: '.*picked a fight and lost.*', timeout: 15000 }
+- takeScreenshot: 117-alert
+- tapOn: '.*picked a fight and lost.*'
+- extendedWaitUntil: { visible: '.*RackHog.*', timeout: 60000 }
+- takeScreenshot: 118-alert-opened

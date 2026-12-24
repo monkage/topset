@@ -1,3 +1,4 @@
-- Topset is now for people aged 16 and over, so it asks you to agree to the terms once more
-- New accounts keep weights and splits private. You choose what friends see when you join
-- The monthly board only counts points that are really possible by that day
+- Training tips based on how you really lift, from published research. Find them on Progress
+- Get told when a friend starts a fight, even with the app closed. You can turn it off
+- After a break, weights start lower the longer you were away
+- No more easy weeks by the calendar. They come up when your lifts stop moving

@@ -48,6 +48,15 @@ flow 4c-crew.yaml "the mascots show up and change mood"
 (npm i --no-save @electric-sql/pglite >/dev/null 2>&1; nohup node server/local.mjs > "$OUT/server.txt" 2>&1 &); for i in $(seq 40); do sleep 2; curl -fsS -X POST http://127.0.0.1:5544/rest/v1/rpc/ping -d '{}' >/dev/null 2>&1 && break; done
 read -r CODE SPLIT < <(node tools/phone/friend.mjs); echo "group $CODE split $SPLIT"; adb reverse tcp:5544 tcp:5544
 flow 4d-friends.yaml "joining, a group, a friend's profile and a fight" -e CODE="$CODE"
+# Fight alerts: the app is closed, someone starts a fight, and Android runs the check. The clock is moved so that it is not night.
+H=$((14 - 10#$(date -u +%H))); adb shell cmd alarm set-timezone "Etc/GMT$([ $H -gt 0 ] && echo "-$H" || echo "+$((-H))")" >/dev/null 2>&1; echo "phone time $(adb shell date)"
+flow 4f-alerts.yaml "turns on fight alerts"
+node tools/phone/fight.mjs "$CODE"; sleep 3; adb shell am kill $PKG; sleep 3
+JOB=$(adb shell dumpsys jobscheduler | grep -oE "JOB #u0a[0-9]+/[0-9]+: [0-9a-f]+ (@[^ ]+ )?$PKG" | grep -oE "/[0-9]+:" | tr -d '/:' | sort -u | tr '\n' ' '); echo "jobs $JOB"
+for j in $JOB; do adb shell cmd jobscheduler run -f $PKG "$j"; done
+for try in $(seq 1 12); do sleep 5; adb shell dumpsys notification --noredact > "$OUT/alerts.txt"; grep -q "RackHog picked a fight" "$OUT/alerts.txt" && break; done
+grep -q "RackHog picked a fight" "$OUT/alerts.txt"; ok $? "with the app closed, the phone says that someone started a fight"
+flow 4g-alert-tap.yaml "tapping the alert opens Friends"
 flow 4e-code.yaml "a split comes over by code" -e SPLIT="$SPLIT"
 adb shell dumpsys gfxinfo $PKG | grep -E 'Total frames|Janky|percentile' > "$OUT/frames.txt"; adb shell dumpsys meminfo $PKG | grep -E 'TOTAL|Graphics' >> "$OUT/frames.txt"
 adb shell settings put global animator_duration_scale 0

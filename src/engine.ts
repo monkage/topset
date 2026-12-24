@@ -137,8 +137,8 @@ export function suggest(raw: Exercise, sessions: Session[], s: Settings, place: 
 
   const away = Math.floor((now - last.t) / DAY);
   if (away > 14) {
-    const back = Math.min(cap, roundTo(w * 0.9, x.step));
-    if (back < w) return { ...base, w: back, dir: 'down', aim: Math.round((lo + hi) / 2), why: `It has been ${away} days, so ease back in below your last ${w} lb.` };
+    const back = Math.min(cap, roundTo(w * (away > 84 ? 0.8 : away > 42 ? 0.85 : 0.9), x.step));
+    if (back < w) return { ...base, w: back, dir: 'down', aim: Math.round((lo + hi) / 2), why: `It has been ${away} days, so ease back in below your last ${w} lb. It comes back quickly.` };
   }
 
   if (w > cap) return { ...base, w: cap, dir: 'down', aim: hi, why: `${cap} lb is the heaviest dumbbell here. Go slower and chase reps.` };
@@ -176,7 +176,7 @@ export function suggest(raw: Exercise, sessions: Session[], s: Settings, place: 
   const next = w + x.step, top = next > cap ? hi : goUpAt(sets.map((q) => ({ ...q, r: Math.max(q.r, hi) })), w, next, { lo, hi });
   return {
     ...base, w, dir: 'same', aim: Math.min(hi, sets[0].r + 1),
-    why: stalled ? `Stuck around ${w} lb for a few sessions. If sleep and food are fine, try a swap.` : sets[0].r >= hi ? next > cap ? `You got ${reps(last)}. Get every set to ${hi}.` : top > hi ? `You got ${reps(last)}. Get every set to ${top} and you are ready for ${next} lb, which is a big jump.` : `You got ${reps(last)}. Get every set to ${hi} and the weight goes up.` : `You got ${reps(last)}. Stay at ${w} lb and add a rep.`,
+    why: stalled ? `Stuck around ${w} lb for a few sessions. Add one rep at a time before more weight, or try a swap.` : sets[0].r >= hi ? next > cap ? `You got ${reps(last)}. Get every set to ${hi}.` : top > hi ? `You got ${reps(last)}. Get every set to ${top} and you are ready for ${next} lb, which is a big jump.` : `You got ${reps(last)}. Get every set to ${hi} and the weight goes up.` : `You got ${reps(last)}. Stay at ${w} lb and add a rep.`,
   };
 }
 
@@ -343,7 +343,8 @@ export function wantsEasyWeek(sessions: Session[], goal: number, lastEasy = 0, n
   const stuck = [...new Set(since.flatMap((q) => q.items.map((i) => i.ex)))].filter((id) => BY_ID[id]?.size === 'big' && BY_ID[id].kind === 'weight' && isStalled(historyOf(id, since)));
   if (stuck.length >= 3) return `${stuck.length} of your main lifts have stopped moving.`;
   const weeks = weekStreak(since, goal, now, aims);
-  return weeks >= 6 ? `You have trained ${weeks} full weeks in a row.` : null;
+  // Not by the calendar alone: a planned week off does not build more muscle. Only when a long run comes with lifts that stopped.
+  return weeks >= 6 && stuck.length >= 2 ? `You have trained ${weeks} full weeks in a row, and ${stuck.length} main lifts have stopped moving.` : null;
 }
 
 export interface Month { count: number; sets: number; lb: number; minutes: number; bests: number; split: { push: number; pull: number; legs: number; core: number }; top?: string }

@@ -1,6 +1,6 @@
 // The one source for both texts. `npm run legal` turns them into PRIVACY.md and TERMS.md, and a test checks they match.
 /** Raise this when the meaning changes. Everyone is then asked to agree again. */
-export const LEGAL_V = 3;
+export const LEGAL_V = 4;
 export type Doc = 'privacy' | 'terms';
 type Block = { h?: string; p?: string[]; li?: string[] };
 const HELP = 'https://github.com/monkage/topset/issues';
@@ -29,6 +29,7 @@ export const DOCS: Record<Doc, { title: string; file: string; url: string; date:
         'Limits worked out from your earlier results, such as the most points or workouts that are possible by now. They keep made-up numbers off the board.',
         'Splits you share with a code. Anyone with the code can see that split and your name.',
         'Your online backup, if it is on. It holds everything in a backup file, and it is locked on your phone with your recovery code before it is sent. The maker of Topset cannot open it.',
+        'On Android, if alerts are on, the app asks this server every few hours whether someone started a fight with you, even when the app is closed. It sends only the scrambled secret from above, and the alert is made on your phone. No outside alert service is used. You can turn it off in Friends, under the settings button.',
         'Your internet address with a count of tries, to stop guessing and spam. It is deleted after about two days. Supabase may keep its own short-term logs.',
       ] },
       { h: 'What friends never see', p: ['Your body weight, measurements, age, sex, height, food, water, steps, sleep, heart rate, notes, photos and videos are never part of your profile. Your rank is worked out on your phone using your weight and sex, and only the result is sent.'] },
@@ -40,7 +41,7 @@ export const DOCS: Record<Doc, { title: string; file: string; url: string; date:
       { h: 'Health Connect', p: ['Connecting is optional and Android asks you about each type of data. Topset reads steps, weight, height, sleep and resting heart rate to show them and to adjust food and training suggestions. It writes your workouts, cardio and weight so your other health apps can use them. This data is never sold, never used for ads, and never shown to friends. It is part of the backups above. You can disconnect at any time in Topset or in Health Connect.'] },
       { h: 'Permissions', li: [
         'Camera: only to scan a barcode. Nothing is recorded.',
-        'Notifications: rest timer and workout reminders.',
+        'Notifications: rest timer, workout reminders and, if you joined Friends, fights that others started.',
         'Install apps: only to install an update you said yes to.',
         'Health data: only what you allow in Health Connect.',
       ] },

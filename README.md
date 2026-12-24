@@ -16,6 +16,8 @@ Topset is a personal project, free and shared as it is, with no warranty of any 
 - `src/backup.ts`: what a backup holds and how one is checked. `plugins/backup.js` sets what Android may back up.
 - `src/bring.ts`: reads Hevy, Strong and spreadsheets.
 - `src/rank/rank.ts`: how ranks are worked out.
+- `src/coach.ts`: the training tips. The research behind them is in `src/data/sources.ts`, which makes [SOURCES.md](SOURCES.md) with `npm run legal`.
+- `src/alerts.ts`: the check for new fights while the app is closed.
 - `src/online.ts`, `src/net.ts`, `src/lock.ts`: friends, the server, and locking the online backup.
 - `server/setup.sql`: everything the server does. Paste it into Supabase to set one up. `server/check.mjs` tests it.
 - `tools/show/`: the drawings, sounds, rank-ups and fights. Run `python3 tools/show/build.py` after changing them.
@@ -50,6 +52,8 @@ Push to a branch that starts with `try/`. GitHub then installs the app on an emu
 It is signed with the `TOPSET_KEY` repository secret. Without that key the build still runs, but nothing is released. Keep a copy of the key: Android only accepts updates signed with the same one.
 
 ## Credits
+
+The training tips come from published research and guidelines, all listed in [SOURCES.md](SOURCES.md).
 
 Exercise drawings: Everkinetic (everkinetic.com), CC BY-SA 4.0, recoloured and aligned. The changed drawings in `assets/ex` stay under the same licence.
 Food list: TempoLife (tempolife.app), CC BY 4.0, from USDA FoodData Central. Scanned products: Open Food Facts, ODbL.
