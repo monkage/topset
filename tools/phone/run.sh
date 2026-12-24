@@ -53,8 +53,11 @@ H=$((14 - 10#$(date -u +%H))); adb shell cmd alarm set-timezone "Etc/GMT$([ $H -
 flow 4f-alerts.yaml "turns on fight alerts"
 node tools/phone/fight.mjs "$CODE"; sleep 3; adb shell am kill $PKG; sleep 3
 adb shell dumpsys jobscheduler | grep -A3 "JOB .*$PKG" > "$OUT/jobs.txt"; JOBS=$(grep "JOB " "$OUT/jobs.txt" | grep -oE "/[0-9]+" | tr -d '/' | sort -u | head -12 | tr '\n' ' '); echo "jobs $JOBS"; grep "JOB " "$OUT/jobs.txt" | head -5
-for j in $JOBS 0; do adb shell cmd jobscheduler run -f -n androidx.work.systemjobscheduler $PKG "$j"; adb shell cmd jobscheduler run -f $PKG "$j"; done
-for try in $(seq 1 12); do sleep 5; adb shell dumpsys notification --noredact > "$OUT/alerts.txt"; grep -q "RackHog picked a fight" "$OUT/alerts.txt" && break; done
+# Closing the app this way counts as a stop by the user: the first run only puts the job back in the queue. So ask again until it is done.
+for try in $(seq 1 14); do
+  [ $((try % 3)) = 1 ] && for j in ${JOBS:-0}; do adb shell cmd jobscheduler run -f -n androidx.work.systemjobscheduler $PKG "$j"; done
+  sleep 5; adb shell dumpsys notification --noredact > "$OUT/alerts.txt"; grep -q "RackHog picked a fight" "$OUT/alerts.txt" && break
+done
 grep -q "RackHog picked a fight" "$OUT/alerts.txt"; ok $? "with the app closed, the phone says that someone started a fight"
 flow 4g-alert-tap.yaml "tapping the alert opens Friends"
 adb logcat -d | grep -E "BackgroundTask|WM-Worker|WM-SystemJob|TaskService" | tail -40 | cut -c1-220 > "$OUT/alert-job.txt"; adb shell cmd statusbar collapse; adb shell input keyevent KEYCODE_HOME; sleep 1

@@ -8,7 +8,7 @@ const JOB = 'topset-fights', ID = 'fight';
 /** Whether this device can look for fights while the app is closed. */
 export const canAlert = true;
 /** Has to run as soon as the app's code loads, because Android starts that code without opening the app. */
-export const listen = (check: () => Promise<void>) => Tasks.defineTask(JOB, async () => { try { await check(); return Background.BackgroundTaskResult.Success; } catch { return Background.BackgroundTaskResult.Failed; } });
+export const listen = (check: () => Promise<void>) => Tasks.defineTask(JOB, async () => { try { await check(); return Background.BackgroundTaskResult.Success; } catch (e) { console.warn('fight check', String(e)); return Background.BackgroundTaskResult.Failed; } });
 /** Starts or stops looking. Android picks the exact moment, and waits longer when the battery is low. */
 export async function watchFights(on: boolean): Promise<void> {
   try { const has = await Tasks.isTaskRegisteredAsync(JOB); if (on && !has) await Background.registerTaskAsync(JOB, { minimumInterval: 180 }); else if (!on && has) await Background.unregisterTaskAsync(JOB); } catch { /* The app still shows fights when it is opened. */ }
