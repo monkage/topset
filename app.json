@@ -64,7 +64,13 @@
       "expo-video",
       "expo-sharing",
       "expo-font",
-      "expo-notifications",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notify.png",
+          "color": "#0B49F5"
+        }
+      ],
       "react-native-health-connect",
       [
         "expo-build-properties",

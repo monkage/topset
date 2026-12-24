@@ -1,8 +1,10 @@
 appId: com.monkage.topset
 ---
-- swipe: { start: '50%, 0%', end: '50%, 80%' }
 - extendedWaitUntil: { visible: '.*picked a fight and lost.*', timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 2000 }
 - takeScreenshot: 117-alert
 - tapOn: '.*picked a fight and lost.*'
-- extendedWaitUntil: { visible: '.*RackHog.*', timeout: 60000 }
+- extendedWaitUntil: { visible: 'RackHog came for you.*', timeout: 60000 }
+- assertVisible: 'Friends'
+- waitForAnimationToEnd: { timeout: 2000 }
 - takeScreenshot: 118-alert-opened

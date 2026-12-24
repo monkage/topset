@@ -59,7 +59,7 @@ for try in $(seq 1 14); do
   sleep 5; adb shell dumpsys notification --noredact > "$OUT/alerts.txt"; grep -q "RackHog picked a fight" "$OUT/alerts.txt" && break
 done
 grep -q "RackHog picked a fight" "$OUT/alerts.txt"; ok $? "with the app closed, the phone says that someone started a fight"
-flow 4g-alert-tap.yaml "tapping the alert opens Friends"
+adb shell cmd statusbar expand-notifications; sleep 2; flow 4g-alert-tap.yaml "tapping the alert opens Friends"
 adb logcat -d | grep -E "BackgroundTask|WM-Worker|WM-SystemJob|TaskService" | tail -40 | cut -c1-220 > "$OUT/alert-job.txt"; adb shell cmd statusbar collapse; adb shell input keyevent KEYCODE_HOME; sleep 1
 flow 4e-code.yaml "a split comes over by code" -e SPLIT="$SPLIT"
 adb shell dumpsys gfxinfo $PKG | grep -E 'Total frames|Janky|percentile' > "$OUT/frames.txt"; adb shell dumpsys meminfo $PKG | grep -E 'TOTAL|Graphics' >> "$OUT/frames.txt"
