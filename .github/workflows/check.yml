@@ -1,16 +1,11 @@
-name: Real server check
-on: { push: { branches: ['try/server'] } }
+name: Safari check
+on: { push: { branches: ['try/webkit'] } }
 permissions: {}
 jobs:
-  live:
+  wk:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
-    env: { TOPSET_URL: '${{ vars.TOPSET_URL }}', TOPSET_PUBLIC_KEY: '${{ vars.TOPSET_PUBLIC_KEY }}' }
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
-      - run: node server/live.mjs
-      - if: always()
-        run: |
-          P=$(curl -fsSL https://monkage.github.io/topset/); echo "$P" | grep -o "For people aged [0-9]* and over" ; echo "$P" | grep -oE "Ages 16 and up|SOURCES.md|to the moon|Version 1.16.0|Tell me what.s bad|https:..[a-z0-9]*.supabase.co|sb_publishable_"; curl -fsSL https://monkage.github.io/topset/art.js | grep -c "Final Boss"; curl -fsSL https://monkage.github.io/topset/share.png | sha256sum
-          A=$(curl -fsSL https://monkage.github.io/topset/app/ | grep -o '/topset/app/_expo[^"]*\.js' | head -1); echo "$A"; curl -fsSL "https://monkage.github.io$A" > a.js; for w in "Do you want to show these too?" "1.15.0" "1.16.0" "Feedback inbox" "Send feedback" "Final Boss" "Greek Statue" "Hundo" "From your training" "Training tips" "Tell me when someone fights me"; do echo "$w: $(grep -cF "$w" a.js)"; done
+      - run: mkdir w && cp wk.mjs wkpage.ts w && cd w && npm init -y >/dev/null && npm i playwright >/dev/null && npx playwright install --with-deps webkit >/dev/null 2>&1 && node wk.mjs
