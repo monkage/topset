@@ -48,6 +48,15 @@ export function Stage({ step, w, h, still }: { step: number; w: number; h: numbe
     </Pressable>
   );
 }
+/** Draws a story picture and hands it back as a JPEG. Everything happens on the phone. */
+export function Paper({ q, w, onShot, onBad }: { q: Record<string, unknown>; w: number; onShot: (jpg: string) => void; onBad: (photo: boolean) => void }) {
+  const [up, setUp] = useState(false), view = useRef<WebView<object>>(null), frame = useRef<HTMLIFrameElement | null>(null), html = useMemo(() => pageOf({ kind: 'card', mute: true }), []), n = useRef(0);
+  useEffect(() => { if (!up) return; n.current++; const text = JSON.stringify({ ...q, n: n.current }); view.current?.injectJavaScript(`card(${text.replace(/\u2028|\u2029/g, ' ')});true`); frame.current?.contentWindow?.postMessage(`{"card":${text}}`, '*'); }, [up, q]);
+  const hear = (text: unknown) => { try { const m = JSON.parse(String(text)) as { t: string; n?: number; jpg?: string; m?: string }; if (m.t === 'up') setUp(true); else if (m.t === 'shot' && m.n === n.current && m.jpg) onShot(m.jpg); else if (m.t === 'badphoto') onBad(true); else if (m.t === 'noshot' || m.t === 'error') { console.warn('story picture', m.m); onBad(false); } } catch { /* Not one of ours. */ } };
+  return <View pointerEvents="none" style={{ width: w, height: (w * 16) / 9, borderRadius: 18, overflow: 'hidden', backgroundColor: '#3A3D43' }}>
+    {Platform.OS === 'web' ? <Frame html={html} hear={hear} at={frame} bg="transparent" /> : <WebView ref={view} source={{ html }} {...LOCKED} onMessage={(e) => hear(e.nativeEvent.data)} onRenderProcessGone={() => onBad(false)} onError={() => onBad(false)} style={{ flex: 1, backgroundColor: 'transparent' }} containerStyle={StyleSheet.absoluteFill} mediaPlaybackRequiresUserAction showsVerticalScrollIndicator={false} />}
+  </View>;
+}
 function Frame({ html, hear, at: given, bg = '#14151A' }: { html: string; hear: (t: unknown) => void; at?: React.MutableRefObject<HTMLIFrameElement | null>; bg?: string }) {
   const own = useRef<HTMLIFrameElement | null>(null), at = given ?? own, fn = useRef(hear); fn.current = hear;
   useEffect(() => { const on = (e: MessageEvent) => { if (e.source === at.current?.contentWindow) fn.current(e.data); }; window.addEventListener('message', on); return () => window.removeEventListener('message', on); }, [at]);

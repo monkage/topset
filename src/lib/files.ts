@@ -39,12 +39,16 @@ export async function shareText(text: string, name: string, mime: string): Promi
   await Sharing.shareAsync(f.uri, { mimeType: mime, dialogTitle: name });
   return 'shared';
 }
-/** Shares a PNG given as base64. */
+/** A photo for a story picture. It is read once, and no copy is kept. */
+export async function photoOnce(): Promise<string | null> {
+  const r = await DocumentPicker.getDocumentAsync({ type: 'image/*', copyToCacheDirectory: true }); if (r.canceled) return null;
+  const a = r.assets[0], f = new File(a.uri); try { if (f.size > 30 * 1024 * 1024) throw new Error('That photo is too big.'); return `data:${a.mimeType ?? 'image/jpeg'};base64,${await f.base64()}`; } finally { try { f.delete(); } catch { /* Android clears it later */ } }
+}
+/** Shares a JPEG given as base64. */
 export async function shareImage(png: string, name: string): Promise<boolean> {
   const f = new File(Paths.cache, name);
   if (f.exists) f.delete();
   f.create(); await f.write(png, { encoding: 'base64' });
-  await Sharing.shareAsync(f.uri, { mimeType: 'image/png', dialogTitle: name });
+  await Sharing.shareAsync(f.uri, { mimeType: 'image/jpeg', dialogTitle: name });
   return true;
 }
-export const canShareImage = true;

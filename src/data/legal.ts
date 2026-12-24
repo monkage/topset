@@ -21,6 +21,7 @@ export const DOCS: Record<Doc, { title: string; file: string; url: string; date:
         'Open Food Facts: when you scan a product you have not scanned before, its barcode is sent to look it up. When you tap to search packaged food online, the words you typed are sent.',
         'GitHub: the app asks which version is newest, and downloads an update if you say yes.',
         'Google barcode reader: the camera picture is read on your phone and never sent. Google\'s reader may send Google technical details, such as your phone model, the app version and how fast it ran.',
+        'Story pictures are made on your phone and go only to the app you share them with. A photo you pick for one is not saved by Topset.',
         'Links you tap, such as a YouTube video, open in another app with its own rules.',
       ] },
       { h: 'Friends, only if you join', p: ['Joining makes an account on the Topset server. It needs a name you make up, and no email, phone number or password. The server is run by the maker of Topset and hosted by Supabase, a company that may keep the data outside your province or country. These things are kept there:'], li: [

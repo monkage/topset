@@ -39,5 +39,10 @@ export async function shareText(text: string, name: string, mime: string): Promi
 export async function openAny(): Promise<{ name: string; bytes: Uint8Array } | null> { const f = await pick('.csv,.xlsx,.tsv,.txt,text/csv,text/plain'); if (!f) return null; if (f.size > 40 * 1024 * 1024) throw new Error('That file is too big.'); return { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }; }
 export async function shareWords(text: string): Promise<'shared' | 'copied'> { try { if (navigator.share) { await navigator.share({ text }); return 'shared'; } } catch (e) { if (e instanceof DOMException && e.name === 'AbortError') return 'shared'; } await navigator.clipboard.writeText(text); return 'copied'; }
 export async function openText(): Promise<string | null> { const f = await pick('.json,.txt'); return f ? f.text() : null; }
-export const canShareImage = false;
-export async function shareImage(_png: string, _name: string): Promise<boolean> { return false; }
+export async function photoOnce(): Promise<string | null> { const f = await pick('image/*'); if (!f) return null; if (f.size > 30 * 1024 * 1024) throw new Error('That photo is too big.'); return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => no(r.error); r.readAsDataURL(f); }); }
+/** iPhones get the share menu, where the picture can also be saved. Browsers without one download it. */
+export async function shareImage(jpg: string, name: string): Promise<boolean> {
+  const f = new globalThis.File([Uint8Array.from(atob(jpg), (c) => c.charCodeAt(0))], name, { type: 'image/jpeg' });
+  try { if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f] }); return true; } } catch (e) { if (e instanceof DOMException && e.name === 'AbortError') return true; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); return true;
+}

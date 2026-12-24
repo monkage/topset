@@ -24,6 +24,7 @@ If you have not joined Friends and have not sent feedback, Topset sends nothing 
 - Open Food Facts: when you scan a product you have not scanned before, its barcode is sent to look it up. When you tap to search packaged food online, the words you typed are sent.
 - GitHub: the app asks which version is newest, and downloads an update if you say yes.
 - Google barcode reader: the camera picture is read on your phone and never sent. Google's reader may send Google technical details, such as your phone model, the app version and how fast it ran.
+- Story pictures are made on your phone and go only to the app you share them with. A photo you pick for one is not saved by Topset.
 - Links you tap, such as a YouTube video, open in another app with its own rules.
 
 ## Friends, only if you join

@@ -1,3 +1,3 @@
-- Send feedback from Settings. It is anonymous and goes straight to the person who makes Topset
-- Certified Chad is now purple and gold
-- The privacy policy says what feedback sends, so you will be asked to agree once more
+- Put your workout on your story. Four styles: your rank, the muscles you trained, your best set, or your own photo
+- The button is right there when you finish, and it works on iPhone now too
+- You can still share old workouts from your history

@@ -223,7 +223,7 @@ function Feel({ s, asked }: { s: Session; asked?: boolean }) {
 export function Done() {
   const ins = useSafeAreaInsets();
   const nav = useNavigation<Nav>(); const t = useTheme(); const { id } = useRoute<RouteProp<Routes, 'Done'>>().params;
-  const s = useApp((q) => q.sessions).find((q) => q.id === id);
+  const all = useApp((q) => q.sessions), s = all.find((q) => q.id === id);
   const list = useApp((q) => q.workouts), tag = s ? tagOf(s, list) : null, f = FIELD[tag?.color ?? 'blue'];
   const goals = useApp((q) => q.goals), [poster, setPoster] = useState(false), hitGoals = goals.filter((g) => s?.items.some((i) => i.ex === g.ex));
   useEffect(() => { syncHealth(true); noise('win'); }, []);
@@ -236,14 +236,14 @@ export function Done() {
   // The rank comes last, once the muscles have lit up.
   useEffect(() => { if (!up || !after) return; const k = setTimeout(() => setShow(true), 900); return () => clearTimeout(k); }, [!!up, after]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!s) return null;
-  const sets = s.items.reduce((n, q) => n + q.sets.length, 0);
+  const sets = s.items.reduce((n, q) => n + q.sets.length, 0), first = all.length === 1;
   return (<>
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: 40 }}>
       <View style={{ backgroundColor: f.bg, paddingTop: ins.top + 24, paddingBottom: 20 }}><View style={{ paddingHorizontal: 20, width: '100%', maxWidth: 600, alignSelf: 'center' }}><T w="x" size={66} c={f.ink} accessibilityRole="header" style={{ letterSpacing: -0.5 }}>{tag!.name} done</T></View><View style={{ paddingHorizontal: 20, flexDirection: 'row', width: '100%', maxWidth: 600, alignSelf: 'center' }}>
         <View style={{ flex: 1, paddingTop: 10 }}><View><T w="b" size={18} c={f.ink}>{sets} {sets === 1 ? 'set' : 'sets'}</T><T c={f.ink}>{minutes(s)}</T></View></View>
         <View style={{ flexDirection: 'row', marginRight: -10 }}><Burst fire={lit >= full.length ? 1 : 0} /><BodyMap side="front" height={210} fills={fills} base={f.body} /><View style={{ marginLeft: -20 }}><BodyMap side="back" height={210} fills={fills} base={f.body} /></View></View>
       </View></View>
-      <View style={{ paddingHorizontal: 20, width: '100%', maxWidth: 600, alignSelf: 'center' }}><Reaction s={s} />{fresh.length > 0 && <><H>{fresh.length === 1 ? 'New plate for the rack' : 'New plates for the rack'}</H><View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 16 }}>{fresh.map((m, i) => <View key={m.id} style={{ alignItems: 'center' }}><SpinMedal m={m} size={fresh.length > 1 ? 130 : 190} wait={900 + i * 350} /><T w="b" size={17} style={{ marginTop: 6 }}>{m.name}</T></View>)}</View></>}<H>Your rank</H><RankRow /><H>What you did</H>{hitGoals.map((g) => <View key={g.ex} style={{ marginTop: 10 }}><GoalCard g={g} pic onPress={() => nav.navigate('Exercise', { id: g.ex })} /></View>)}<Summary s={s} next /><Feel s={s} asked /><Btn title="Share it" icon="out" style={{ marginTop: 20 }} onPress={() => setPoster(true)} /><ShareSheet s={s} open={poster} onClose={() => setPoster(false)} /><Btn title="Back to Today" bg={t.ink} c={t.bg} style={{ marginTop: 10 }} onPress={() => nav.popToTop()} /></View>
+      <View style={{ paddingHorizontal: 20, width: '100%', maxWidth: 600, alignSelf: 'center' }}><Reaction s={s} /><Btn title={first ? 'Put your first workout on your story' : 'Put it on your story'} icon="out" bg={t.ink} c={t.bg} style={{ marginTop: 12 }} onPress={() => setPoster(true)} />{fresh.length > 0 && <><H>{fresh.length === 1 ? 'New plate for the rack' : 'New plates for the rack'}</H><View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 16 }}>{fresh.map((m, i) => <View key={m.id} style={{ alignItems: 'center' }}><SpinMedal m={m} size={fresh.length > 1 ? 130 : 190} wait={900 + i * 350} /><T w="b" size={17} style={{ marginTop: 6 }}>{m.name}</T></View>)}</View></>}<H>Your rank</H><RankRow /><H>What you did</H>{hitGoals.map((g) => <View key={g.ex} style={{ marginTop: 10 }}><GoalCard g={g} pic onPress={() => nav.navigate('Exercise', { id: g.ex })} /></View>)}<Summary s={s} next /><Feel s={s} asked /><ShareSheet s={s} open={poster} onClose={() => setPoster(false)} /><Btn title="Back to Today" style={{ marginTop: 20 }} onPress={() => nav.popToTop()} /></View>
     </ScrollView>
     <Roof bg={f.bg} c={f.ink} />
     {show && up && <RankUpShow up={up} onClose={() => setShow(false)} />}
@@ -260,7 +260,7 @@ export function Log() {
       <T c={t.sub} style={{ marginBottom: 10 }}>{new Date(s.start).toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric' })}, {minutes(s)}</T>{(s.split || s.from) && <T w="b" style={{ marginTop: -6, marginBottom: 10 }}>{s.split ? `From ${s.split}` : `Brought in from ${s.from}`}</T>}
       <Summary s={s} next={false} />
       <Feel s={s} />
-      <Btn title="Share it" icon="out" style={{ marginTop: 20 }} onPress={() => setPoster(true)} />
+      <Btn title="Put it on your story" icon="out" style={{ marginTop: 20 }} onPress={() => setPoster(true)} />
       <ShareSheet s={s} open={poster} onClose={() => setPoster(false)} />
       {!busy && <Btn title="Do this one again" icon="repeat" bg={FIELD[tag.color].bg} c={FIELD[tag.color].ink} style={{ marginTop: 10 }} onPress={again} />}
       <Btn title="Delete from history" icon="trash" c={t.red} style={{ marginTop: 10 }} onPress={() => setAsk(true)} />

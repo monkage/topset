@@ -92,4 +92,4 @@ async function battle(){
   for(let i=0;i<30;i++)setTimeout(()=>add(`<rect x="${20+i*83%520}" y="-160" width="11" height="22" rx="3" fill="${['#FF3B78','#FFE14D','#22BDFB','#fff'][i%4]}" stroke="#14151A" stroke-width="2.5"/>`,2100,[{transform:'none'},{transform:`translate(${i%2?50:-50}px,800px) rotate(${i*90}deg)`}],{at:[20+i*83%520,0],e:'linear'}),i*90)}
  const [x,y]=TAUNT[seed%TAUNT.length],say=(k,m,tp)=>{play(k===W1?'talk':'squeak');const e=$('s'+k);e.textContent=m;e.style.cssText=`${k?'right':'left'}:12px;top:${tp};opacity:1`;go(e,[{transform:'scale(.3)'},{transform:'scale(1.12)',offset:.6},{transform:'none'}],{duration:340})};
  await wait(loser?1500:2100);say(W1,x,'21%');await wait(1300);say(loser,y,'32%');await wait(300);ready()}
-(Q.kind==='fight'?battle():Q.kind==='live'?live():climb()).catch(e=>{tell({t:'error',m:String(e)});tell({t:'close'})});
+(Q.kind==='fight'?battle():Q.kind==='live'?live():Q.kind==='card'?cards():climb()).catch(e=>{tell({t:'error',m:String(e)});tell({t:'close'})});

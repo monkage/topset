@@ -6,4 +6,20 @@ appId: com.monkage.topset
 - extendedWaitUntil: { visible: 'How did it go.*', timeout: 15000 }
 - waitForAnimationToEnd: { timeout: 3000 }
 - takeScreenshot: 061-done
+- scrollUntilVisible: { element: 'Put it on your story', timeout: 20000 }
+- tapOn: 'Put it on your story'
+- extendedWaitUntil: { visible: 'Share picture', timeout: 40000 }
+- takeScreenshot: 062-story-rank
+- tapOn: 'Muscles'
+- extendedWaitUntil: { visible: 'Share picture', timeout: 40000 }
+- takeScreenshot: 062b-story-muscles
+- tapOn: 'Best set'
+- extendedWaitUntil: { visible: 'Share picture', timeout: 40000 }
+- takeScreenshot: 062c-story-best
+- tapOn: 'Share picture'
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 063-share-menu
+- pressKey: back
+- extendedWaitUntil: { visible: 'Share picture', timeout: 20000 }
+- tapOn: 'Close'
 - scrollUntilVisible: { element: 'What you did', timeout: 20000 }
