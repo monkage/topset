@@ -1,3 +1,4 @@
+import { hum, wake } from '../form/synth';
 import { openText } from './files.web';
 import type { PhoneStatus, Picked } from './keep';
 
@@ -14,3 +15,7 @@ export const phoneStatus = (): PhoneStatus => ({ locked: true, cloud: 0, tooBig:
 export const seenRestore = () => {};
 export const asksPrivacy = () => false;
 export const openPhoneSettings = async (_page: 'all' | 'lock') => {};
+export const sound = (name: string) => hum(name);
+export const hushed = () => false;
+// Phones only allow sound after a touch. The first one wakes it up, and the rank-up page borrows the same sound engine.
+if (typeof document !== 'undefined') document.addEventListener('pointerup', () => { (window as unknown as { TOPSET_AUDIO: unknown }).TOPSET_AUDIO = wake(); }, { once: true, passive: true });

@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 import { DEFAULT_WORKOUTS, registerCustom, type Color, type Exercise, type Slot, type Workout } from './data/exercises';
 import { clean, open, pack, wrap, type Keep } from './backup';
-import type { Goal, Place, Session, Settings, Split } from './engine';
+import type { Aim, Goal, Place, Session, Settings, Split } from './engine';
 import type { Cardio, Weigh } from './health';
 import { dayKey, type Food, type Me, type Pick } from './food';
 import { ROUTINES, routinesOf, type Routine } from './data/mobility';
@@ -19,6 +19,11 @@ export interface Active extends Session {
   last?: number;
 }
 export type Part = 'waist' | 'chest' | 'arm' | 'thigh' | 'hips';
+export interface Online {
+  key: string; id: string; name: string; groups: { id: string; code: string; name: string; mine: boolean; size: number }[]; wins: number; losses: number;
+  /** What friends can see, and whether they can start a fight. */
+  show: { weights: boolean; split: boolean; fights: boolean }; backup: boolean; /** Last good backup, and how many workouts were in it. */ saved: { at: number; n: number } | null; /** When the code was written down. */ noted?: boolean;
+}
 export interface SavedSplit { id: string; name: string; days: Split }
 export interface AppState {
   ready: boolean;
@@ -75,8 +80,18 @@ export interface AppState {
   showFood: boolean;
   /** Whether the mascots show up. */
   pals: boolean;
+  /** Sound effects. */
+  sounds: boolean;
+  /** Your own daily numbers, instead of the ones worked out for you. */
+  ownGoal: { kcal: number; p: number; c: number; f: number } | null;
+  /** Your place on the Topset server, if you joined. The key is what proves it is you. */
+  online: Online | null;
   photos: { t: number; uri: string }[];
   weekGoal: number;
+  /** Every change to the weekly goal, so old weeks keep the goal they had. */
+  aims: Aim[];
+  /** A split that takes over on a coming Monday. */
+  nextSplit: { id: string; from: number } | null;
   /** The days of the split in use. */
   split: Split | null;
   /** Every split you have saved. */
@@ -103,7 +118,7 @@ export const DEFAULTS: AppState = {
     gear: { dumbbell: true, barbell: false, smith: true, cable: true, machine: true, plates: true, bodyweight: true },
     home: { dumbbells: true, bench: false, chair: true, bed: true, backpack: true, bands: false, bar: false },
   },
-  workouts: DEFAULT_WORKOUTS, custom: [], links: {}, notes: {}, measures: {}, routines: [], mobPlan: [[], [], [], [], [], [], []], mobLog: {}, showMob: true, showClock: true, autoPause: true, prep: { day: '', done: [] }, me: null, about: null, food: {}, water: {}, steps: {}, health: { on: false, got: [], last: 0, sent: 0 }, healthCm: null, sleep: {}, pulse: {}, cardio: [], goals: [], remind: { on: false, hour: 17, minute: 0 }, later: { v: '', until: 0 }, setUp: false, agreed: null, keep: { file: null, copied: { at: 0, n: 0 }, hush: 0 }, trouble: null, myFoods: [], scanned: {}, usual: [], showFood: true, pals: true, photos: [], weekGoal: 3, split: null, splits: [], splitId: null, warmStyle: 'stand', warmOwn: [], homeSet: false, easyAsk: 0, gymName: 'Gym', sessions: [], active: null, body: [], clips: {},
+  workouts: DEFAULT_WORKOUTS, custom: [], links: {}, notes: {}, measures: {}, routines: [], mobPlan: [[], [], [], [], [], [], []], mobLog: {}, showMob: true, showClock: true, autoPause: true, prep: { day: '', done: [] }, me: null, about: null, food: {}, water: {}, steps: {}, health: { on: false, got: [], last: 0, sent: 0 }, healthCm: null, sleep: {}, pulse: {}, cardio: [], goals: [], remind: { on: false, hour: 17, minute: 0 }, later: { v: '', until: 0 }, setUp: false, agreed: null, keep: { file: null, copied: { at: 0, n: 0 }, hush: 0 }, trouble: null, myFoods: [], scanned: {}, usual: [], showFood: true, pals: true, sounds: true, ownGoal: null, online: null, photos: [], weekGoal: 3, aims: [], nextSplit: null, split: null, splits: [], splitId: null, warmStyle: 'stand', warmOwn: [], homeSet: false, easyAsk: 0, gymName: 'Gym', sessions: [], active: null, body: [], clips: {},
 };
 
 const KEY = 'topset.v1';
@@ -129,19 +144,59 @@ async function write() {
   const next = parts(state);
   const changed = Object.entries(next).filter(([k, v]) => written[k] !== v), gone = Object.keys(written).filter((k) => !(k in next));
   try {
-    // Data first, then the index that points to it.
-    for (const [k, v] of changed.sort(([a], [b]) => Number(a === KEY) - Number(b === KEY))) await AsyncStorage.setItem(k, v);
+    // Data first, then the index that points to it. Each piece is read back, so a save that quietly failed is noticed at once.
+    for (const [k, v] of changed.sort(([a], [b]) => Number(a === KEY) - Number(b === KEY))) { await AsyncStorage.setItem(k, v); if ((await AsyncStorage.getItem(k)) !== v) throw new Error('not saved'); }
     for (const k of gone) await AsyncStorage.removeItem(k);
     written = next;
     if (state.trouble) tell({ trouble: null });
   } catch { if (!state.trouble) tell({ trouble: 'write' }); /* Tried again on the next change. */ }
+}
+const sound = (v: string | null): v is string => { if (!v) return false; try { JSON.parse(v); return true; } catch { return false; } };
+
+// ---------- Safety copies: one from just before the last update, one from the day before.
+const SAFE = 'topset.safe.', VER = 'topset.ver';
+interface Copy { at: number; v: string; n: number; raw: Record<string, string> }
+const COPIES = ['update', 'day'] as const;
+export type CopyName = (typeof COPIES)[number];
+const readCopy = async (k: CopyName): Promise<Copy | null> => { try { const v = await AsyncStorage.getItem(SAFE + k); return v ? (JSON.parse(v) as Copy) : null; } catch { return null; } };
+async function fromCopies(key: string): Promise<string | null> { for (const k of ['day', 'update'] as const) { const v = (await readCopy(k))?.raw?.[key]; if (sound(v ?? null)) return v!; } return null; }
+/** Copies everything exactly as it is, before a new version of the app touches it, and once a day. */
+export async function safeguard(version: string, now = Date.now()) {
+  try {
+    const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(KEY)); if (!keys.includes(KEY)) { await AsyncStorage.setItem(VER, version); return; }
+    const old = await AsyncStorage.getItem(VER), day = await readCopy('day'), fresh = old !== version, daily = !day || now - day.at > 20 * 3600000;
+    if (!fresh && !daily) return;
+    const raw = Object.fromEntries((await AsyncStorage.multiGet(keys)).filter((q): q is [string, string] => q[1] !== null));
+    if (!sound(raw[KEY])) return;
+    const n = keys.filter((k) => k.includes('.s.')).reduce((a, k) => { try { return a + (JSON.parse(raw[k]) as unknown[]).length; } catch { return a; } }, 0);
+    // An empty app never replaces a copy that has workouts in it.
+    if (daily && !(n === 0 && day && day.n > 0)) await AsyncStorage.setItem(`${SAFE}day`, JSON.stringify({ at: now, v: old ?? '', n, raw } satisfies Copy));
+    if (fresh) { await AsyncStorage.setItem(`${SAFE}update`, JSON.stringify({ at: now, v: old ?? '', n, raw } satisfies Copy)); await AsyncStorage.setItem(VER, version); }
+  } catch { /* The copies are extra. Never in the way of opening the app. */ }
+}
+export const safeCopies = async (): Promise<{ k: CopyName; at: number; v: string; n: number }[]> => (await Promise.all(COPIES.map(async (k) => ({ k, c: await readCopy(k) })))).flatMap(({ k, c }) => (c ? [{ k, at: c.at, v: c.v, n: c.n }] : []));
+/** Puts a safety copy back. Returns how many workouts it held. */
+export async function goBack(k: CopyName): Promise<number> {
+  const c = await readCopy(k); if (!c) throw new Error('That copy is gone.');
+  const { parts: keys = [], ...core } = JSON.parse(c.raw[KEY]) as Old & { parts?: string[] }, sessions: Session[] = [...(core.sessions ?? [])], food: Record<string, Food[]> = { ...core.food };
+  for (const q of keys) { const v = c.raw[q]; if (!sound(v ?? null)) continue; if (q.includes('.s.')) sessions.push(...JSON.parse(v)); else (JSON.parse(v) as [string, Food[]][]).forEach(([d, l]) => { food[d] = l; }); }
+  const next = upgrade({ ...core, sessions: sessions.sort((a, b) => a.start - b.start), food });
+  before = state; registerCustom(next.custom ?? []);
+  const { clips, photos, health, later, agreed, keep, online } = state;
+  set({ ...DEFAULTS, ...next, ready: true, active: null, clips, photos, health, later, agreed, keep, online });
+  return sessions.length;
 }
 async function read(): Promise<Old | null> {
   const raw = await AsyncStorage.getItem(KEY); if (!raw) return null;
   const { parts: keys, ...core } = JSON.parse(raw) as Old & { parts?: string[] };
   if (!keys) return core;
   const sessions: Session[] = [], food: Record<string, Food[]> = {};
-  for (const k of keys) { const v = await AsyncStorage.getItem(k); if (!v) continue; if (k.includes('.s.')) sessions.push(...JSON.parse(v)); else (JSON.parse(v) as [string, Food[]][]).forEach(([d, l]) => { food[d] = l; }); }
+  for (const k of keys) {
+    let v = await AsyncStorage.getItem(k);
+    // A missing or broken piece is looked for in the safety copies before anything is given up.
+    if (!sound(v)) v = await fromCopies(k);
+    if (!v) continue; if (k.includes('.s.')) sessions.push(...JSON.parse(v)); else (JSON.parse(v) as [string, Food[]][]).forEach(([d, l]) => { food[d] = l; });
+  }
   return { ...core, sessions: sessions.sort((a, b) => a.start - b.start), food };
 }
 const tell = (p: Partial<AppState>) => { state = { ...state, ...p }; subs.forEach((f) => f()); };
@@ -177,7 +232,8 @@ export function upgrade(from: Old): Partial<AppState> {
   if (rest.split && !rest.splits) { rest.splits = [{ id: 's1', name: 'My split', days: rest.split }]; rest.splitId = 's1'; }
   return { ...rest, workouts, settings };
 }
-export async function load(seed?: () => Partial<AppState>) {
+export async function load(seed?: () => Partial<AppState>, version?: string) {
+  if (version) await safeguard(version);
   let saved: Old | null = null, next: Partial<AppState> = {};
   try {
     try { saved = await read(); } catch { await new Promise((ok) => setTimeout(ok, 400)); saved = await read(); }
@@ -186,13 +242,14 @@ export async function load(seed?: () => Partial<AppState>) {
   state = { ...DEFAULTS, ...next, trouble: null, ready: true };
   registerCustom(state.custom);
   subs.forEach((f) => f());
+  turnWeek();
 }
 /** Everything saved, exactly as it is on the phone. For getting data out when it cannot be opened. */
 export const rawText = async () => JSON.stringify(Object.fromEntries(await AsyncStorage.multiGet((await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(KEY)))));
 /** Removes everything Topset has saved and starts over, as if it was just installed. */
 export async function wipe() {
   clearTimeout(timer);
-  const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(KEY));
+  const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(KEY) || k.startsWith(SAFE));
   if (keys.length) await AsyncStorage.multiRemove(keys);
   written = {}; kept = { s: {}, f: {} };
   registerCustom([]);
@@ -203,16 +260,28 @@ export async function wipe() {
 export const setSettings = (p: Partial<Settings>) => set((s) => ({ settings: { ...s.settings, ...p } }));
 /** The workout after the last one done, going round the list. */
 export const nextWorkout = (s: AppState): Workout => { const l = s.sessions[s.sessions.length - 1]; return s.workouts[(s.workouts.findIndex((w) => w.id === l?.day) + 1) % s.workouts.length]; };
-const daysOf = (d: Split) => ({ split: d, weekGoal: Math.max(1, d.filter(Boolean).length) });
+/** Changes the weekly goal and remembers since when. */
+export const aimNow = (n: number, s: { aims: Aim[]; weekGoal: number }, t = Date.now()): { aims: Aim[]; weekGoal: number } => {
+  if (n === s.weekGoal && s.aims.length) return { aims: s.aims, weekGoal: n };
+  const old = s.aims.length ? s.aims : [{ t: 0, n: s.weekGoal }];
+  // Trying out a few splits in a row leaves one entry, not ten.
+  const last = old[old.length - 1], kept = old.length > 1 && t - last.t < 3600000 ? old.slice(0, -1) : old;
+  return { weekGoal: n, aims: kept[kept.length - 1].n === n ? kept : [...kept, { t, n }] };
+};
+const daysOf = (d: Split, s: AppState) => ({ split: d, ...aimNow(Math.max(1, d.filter(Boolean).length), s) });
 /** Saves a weigh-in. One a day, the newest wins. */
 export const saveWeight = (lb: number) => { const day = new Date().toDateString(); set((s) => ({ body: [...s.body.filter((b) => new Date(b.t).toDateString() !== day), { t: Date.now(), lb }] })); };
 /** Changes the days of the split in use. */
-export const setSplit = (d: Split) => set((s) => ({ ...daysOf(d), splits: s.splits.map((q) => (q.id === s.splitId ? { ...q, days: d } : q)) }));
-export const addSplit = (name: string, days: Split) => set((s) => { const id = `s${Date.now().toString(36)}`; return { splits: [...s.splits, { id, name, days }], splitId: id, ...daysOf(days) }; });
+export const setSplit = (d: Split) => set((s) => ({ ...daysOf(d, s), splits: s.splits.map((q) => (q.id === s.splitId ? { ...q, days: d } : q)) }));
+export const addSplit = (name: string, days: Split) => set((s) => { const id = `s${Date.now().toString(36)}`; return { splits: [...s.splits, { id, name, days }], splitId: id, nextSplit: null, ...daysOf(days, s) }; });
 /** Switches to a saved split, or to none. */
-export const pickSplit = (id: string | null) => set((s) => { const q = s.splits.find((k) => k.id === id); return q ? { splitId: q.id, ...daysOf(q.days) } : { splitId: null, split: null }; });
+export const pickSplit = (id: string | null) => set((s) => { const q = s.splits.find((k) => k.id === id); return q ? { splitId: q.id, nextSplit: null, ...daysOf(q.days, s) } : { splitId: null, split: null, nextSplit: null }; });
+/** Lines a split up for next Monday, or takes that back. */
+export const planSplit = (id: string | null) => set(() => { const d = new Date(startOfWeek()); d.setDate(d.getDate() + 7); return { nextSplit: id ? { id, from: d.getTime() } : null }; });
+/** Switches over once that Monday has come. */
+export function turnWeek(now = Date.now()) { const n = state.nextSplit; if (!n || now < n.from || state.active) return; if (state.splits.some((q) => q.id === n.id)) pickSplit(n.id); else set({ nextSplit: null }); }
 export const nameSplit = (id: string, name: string) => set((s) => ({ splits: s.splits.map((q) => (q.id === id ? { ...q, name } : q)) }));
-export const dropSplit = (id: string) => { set((s) => ({ splits: s.splits.filter((q) => q.id !== id) })); if (state.splitId === id) pickSplit(state.splits[0]?.id ?? null); };
+export const dropSplit = (id: string) => { set((s) => ({ splits: s.splits.filter((q) => q.id !== id), nextSplit: s.nextSplit?.id === id ? null : s.nextSplit })); if (state.splitId === id) pickSplit(state.splits[0]?.id ?? null); };
 export const patchWorkout = (id: string, p: Partial<Workout>) => set((s) => ({ workouts: s.workouts.map((w) => (w.id === id ? { ...w, ...p } : w)) }));
 export function saveCustom(x: Exercise) { const custom = [...state.custom.filter((q) => q.id !== x.id), x]; registerCustom(custom); set({ custom }); }
 
@@ -234,12 +303,12 @@ export function restore(text: string): number {
   try { next = clean(upgrade(d as Old) as Record<string, unknown>); } catch { throw new Error('That backup is damaged and could not be read.'); }
   before = state;
   registerCustom(next.custom ?? []);
-  const { clips, photos, health, later, agreed, keep } = state;
-  set({ ...DEFAULTS, ...next, ready: true, setUp: true, clips, photos, health, later, agreed, keep });
+  const { clips, photos, health, later, agreed, keep, online } = state;
+  set({ ...DEFAULTS, ...next, ready: true, setUp: true, clips, photos, health, later, agreed, keep, online });
   return next.sessions?.length ?? 0;
 }
 /** Puts back what the last restore replaced. Works until the app is closed. */
-export function undoRestore() { if (!before) return; const { keep, agreed } = state; registerCustom(before.custom); set({ ...before, keep, agreed }); before = null; }
+export function undoRestore() { if (!before) return; const { keep, agreed, online } = state; registerCustom(before.custom); set({ ...before, keep, agreed, online }); before = null; }
 
 export const prepDone = (s: AppState): string[] => (s.prep.day === today() ? s.prep.done : NONE);
 const NONE: string[] = [];

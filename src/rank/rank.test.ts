@@ -10,25 +10,28 @@ let n = 0;
 const day = (at: number, k: number, who = me): Session => ({ id: `s${n++}`, day: 'A', place: 'gym', start: T0 + at * D, end: T0 + at * D + 3600000, items: ['bb-bench', 'pulldown', 'back-squat'].map((ex) => ({ ex, target: 1, sets: [{ w: (normFor(ex, who.sex, weightAt(who, T0 + at * D)) * k) / (1 + 8 / 30), r: 8, left: 0 as const }] })) });
 const days = (ks: number[], who = me) => ks.map((k, i) => day(i * 2, k, who));
 
-test('forty steps that always get harder to reach', () => { assert.equal(MARK.length, 40); MARK.forEach((m, i) => { if (i) assert.ok(m > MARK[i - 1]); assert.equal(stepOf(m), i); }); assert.equal(rankName(0), 'Iron I'); assert.equal(rankName(39), 'Legend V'); });
+test('forty steps that always get harder to reach', () => { assert.equal(MARK.length, 40); MARK.forEach((m, i) => { if (i) assert.ok(m > MARK[i - 1]); assert.equal(stepOf(m), i); }); assert.equal(rankName(0), 'Couch Escapee 1'); assert.equal(rankName(39), 'Titan 5'); });
 test('every heavy lift in the gym counts, and nothing else does', () => {
   EXERCISES.filter((x) => x.kind === 'weight' && ['press', 'incline', 'overhead', 'row', 'pulldown', 'squat'].includes(x.pattern) && !x.id.startsWith('band')).forEach((x) => assert.ok(ranked(x.id), x.id));
   Object.keys(NORM).forEach((id) => assert.ok(areaOf(id), id)); assert.ok(!ranked('curl')); assert.ok(!ranked('plank'));
 });
-test('no rank until three workouts cover push, pull and legs', () => {
-  assert.equal(rankOf([], me).step, null); assert.equal(rankOf(days([0.6, 0.6]), me).step, null);
-  const only = days([0.6, 0.6, 0.6, 0.6]).map((s) => ({ ...s, items: s.items.slice(0, 2) })), k = rankOf(only, me);
-  assert.equal(k.step, null); assert.deepEqual(k.need, { workouts: 0, areas: ['legs'] });
-  assert.equal(rankName(rankOf(days([0.6, 0.6, 0.6]), me).step!), 'Silver II');
+test('one real workout is enough for a rank, and it settles fast', () => {
+  assert.equal(rankOf([], me).step, null);
+  const arms: Session = { ...day(0, 1), items: [{ ex: 'curl', target: 1, sets: [{ w: 30, r: 10, left: 0 }] }] }; assert.equal(rankOf([arms], me).step, null);
+  const one = rankOf(days([0.6]), me); assert.equal(rankName(one.step!), 'Newbie Gains 2'); assert.ok(one.ups[0].first);
+  const push = { ...day(0, 0.8), items: day(0, 0.8).items.slice(0, 1) }, k = rankOf([push], me); assert.ok(k.step! > 0 && k.step! < rankOf(days([0.8]), me).step!); assert.deepEqual(k.need, { areas: ['pull', 'legs'] });
+  const all = rankOf([push, day(2, 0.8)], me); assert.equal(all.step, rankOf(days([0.8]), me).step); assert.equal(all.ups.length, 2);
+  // Going easy the first time does not hold anyone back for weeks.
+  assert.equal(rankOf(days([0.4, 1.0]), me).step, stepOf(1.0));
 });
-test('a first rank stops at Platinum, however strong you are', () => assert.equal(rankOf(days([1.7, 1.7, 1.7]), me).step, FIRST_TOP));
+test('a rank from the first workouts stops at Absolute Unit, however strong you are', () => { assert.equal(rankOf(days([1.7]), me).step, FIRST_TOP); assert.equal(rankOf(days([1.7, 1.7, 1.7]), me).step, FIRST_TOP); assert.equal(rankName(FIRST_TOP), 'Absolute Unit 5'); });
 test('a new tier has to be proved in a second workout', () => {
-  const a = days([0.7, 0.7, 0.7, 0.74]), k = rankOf(a, me); assert.equal(rankName(k.step!), 'Silver V'); assert.ok(k.proving);
-  const easy = rankOf([...a, day(20, 0.6)], me); assert.equal(rankName(easy.step!), 'Silver V'); assert.ok(easy.proving);
-  const again = rankOf([...a, day(20, 0.6), day(22, 0.74)], me); assert.equal(rankName(again.step!), 'Gold I'); assert.ok(!again.proving);
+  const a = days([0.7, 0.7, 0.7, 0.74]), k = rankOf(a, me); assert.equal(rankName(k.step!), 'Newbie Gains 5'); assert.ok(k.proving);
+  const easy = rankOf([...a, day(20, 0.6)], me); assert.equal(rankName(easy.step!), 'Newbie Gains 5'); assert.ok(easy.proving);
+  const again = rankOf([...a, day(20, 0.6), day(22, 0.74)], me); assert.equal(rankName(again.step!), 'Gym Rat 1'); assert.ok(!again.proving);
 });
 test('one tier at a time, and it never drops', () => {
-  const k = rankOf(days([0.4, 0.4, 0.4, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2]), me); assert.equal(rankName(k.step!), 'Ace IV');
+  const k = rankOf(days([0.4, 0.4, 0.4, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2]), me); assert.equal(rankName(k.step!), 'Certified Chad 4');
   for (let i = 1; i < k.ups.length; i++) { assert.ok(k.ups[i].to > k.ups[i].from); assert.ok(tierOf(k.ups[i].to) - tierOf(k.ups[i].from) <= 1); }
   assert.equal(rankOf([...days([0.8, 0.8, 0.8]), day(90, 0.4), day(92, 0.4)], me).step, rankOf(days([0.8, 0.8, 0.8]), me).step);
 });

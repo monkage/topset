@@ -112,7 +112,7 @@ export function SessionRow({ s, first }: { s: Session; first: boolean }) {
   return (
     <Tap onPress={() => nav.navigate('Log', { id: s.id })} label={`${g.name}, ${new Date(s.start).toDateString()}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10, borderTopWidth: first ? 0 : 1, borderColor: t.line }}>
       <Badge s={s} />
-      <View style={{ flex: 1 }}><T w="b" size={17}>{g.name}</T><T size={15} c={t.sub}>{new Date(s.start).toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric' })}, {s.items.reduce((n, k) => n + k.sets.length, 0)} sets, {minutes(s)}</T></View>
+      <View style={{ flex: 1 }}><T w="b" size={17}>{g.name}</T><T size={15} c={t.sub}>{new Date(s.start).toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric' })}, {s.items.reduce((n, k) => n + k.sets.length, 0)} sets, {minutes(s)}</T>{(s.split || s.from) && <T size={14} c={t.sub} numberOfLines={1}>{s.split || `From ${s.from}`}</T>}</View>
       <Icon name="next" size={20} c={t.sub} />
     </Tap>
   );

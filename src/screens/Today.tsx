@@ -41,10 +41,10 @@ export function Today() {
   const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(week); d.setDate(d.getDate() + i); const e = new Date(d); e.setDate(e.getDate() + 1); return { d, hit: s.sessions.find((q) => q.start >= d.getTime() && q.start < e.getTime()) }; });
   const tiredNote = !s.active ? sleepNote(s.sleep[dayKey()]) : null;
   const keys = weekKeys(), anyMob = s.mobPlan.some((l) => l.length) || keys.some((k) => s.mobLog[k]?.length);
-  const streak = weekStreak(s.sessions, s.weekGoal), done = days.filter((q) => q.hit).length;
+  const streak = weekStreak(s.sessions, s.weekGoal, Date.now(), s.aims), done = days.filter((q) => q.hit).length;
   const size = wk.name.length <= 10 ? 84 : wk.name.length <= 15 ? 62 : 46;
   const easy = !!s.settings.easyUntil && Date.now() < s.settings.easyUntil;
-  const tired = useMemo(() => (Date.now() - s.easyAsk < 14 * 86400000 ? null : wantsEasyWeek(s.sessions, s.weekGoal, s.settings.easyUntil)), [s.sessions, s.weekGoal, s.easyAsk, s.settings.easyUntil]);
+  const tired = useMemo(() => (Date.now() - s.easyAsk < 14 * 86400000 ? null : wantsEasyWeek(s.sessions, s.weekGoal, s.settings.easyUntil, Date.now(), s.aims)), [s.sessions, s.weekGoal, s.easyAsk, s.settings.easyUntil]);
   const gap = s.place === 'home' && !s.active ? homeGap(wk.slots, s.settings) : null;
   const tapMuscle = (x: Muscle) => setM(m === x ? null : x);
 

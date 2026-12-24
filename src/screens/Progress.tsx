@@ -14,6 +14,7 @@ import { Line } from './Chart';
 import { MedalSheet, useMedals } from './Rack';
 import { LiftChip, RankRow, RankUpShow, useRank } from './Ranks';
 import { Crew } from '../crew/Crew';
+import { noise } from '../sound';
 import { afterWorkout } from '../words';
 import { PlateMedal, SpinMedal } from '../Medal';
 import { Ruler } from '../Ruler';
@@ -198,7 +199,7 @@ function Summary({ s, next }: { s: Session; next: boolean }) {
 }
 /** What the crew makes of it. The face and the words follow how you say it went. */
 function Reaction({ s }: { s: Session }) {
-  const t = useTheme(), all = useApp((q) => q.sessions), goal = useApp((q) => q.weekGoal), list = useApp((q) => q.workouts), say = useMemo(() => afterWorkout(s, all, goal), [s, all, goal]), wide = say.who === 'bumper' && (say.mood === 'strong' || say.mood === 'stress'), size = wide ? 176 : 146;
+  const t = useTheme(), all = useApp((q) => q.sessions), goal = useApp((q) => q.weekGoal), list = useApp((q) => q.workouts), aims = useApp((q) => q.aims), say = useMemo(() => afterWorkout(s, all, goal, aims), [s, all, goal, aims]), wide = say.who === 'bumper' && (say.mood === 'strong' || say.mood === 'stress'), size = wide ? 176 : 146;
   return (
     <View style={{ backgroundColor: t.panel, borderRadius: 26, padding: 14, marginTop: 18 }}>
       <Pop key={`${say.mood}${say.h}`} by="up" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -222,7 +223,7 @@ export function Done() {
   const s = useApp((q) => q.sessions).find((q) => q.id === id);
   const list = useApp((q) => q.workouts), tag = s ? tagOf(s, list) : null, f = FIELD[tag?.color ?? 'blue'];
   const goals = useApp((q) => q.goals), [poster, setPoster] = useState(false), hitGoals = goals.filter((g) => s?.items.some((i) => i.ex === g.ex));
-  useEffect(() => { syncHealth(true); }, []);
+  useEffect(() => { syncHealth(true); noise('win'); }, []);
   const [lit, setLit] = useState(0), fresh = useMedals().filter((m) => m.at === s?.start);
   const full = useMemo(() => Object.entries(shade(s?.items.map((q) => q.ex) ?? [], f.worked, f.helped)), [s, f]);
   // Muscles light up one after the other.
@@ -253,7 +254,7 @@ export function Log() {
   const again = () => { startWorkout({ id: s.day, name: tag.name, color: tag.color }, s.items.filter((q) => BY_ID[q.ex]).map((q) => ({ ex: q.ex, sets: Math.max(1, q.target), pair: q.pair }))); nav.navigate('Workout'); };
   return (
     <Page title={tag.name} onBack={() => nav.goBack()}>
-      <T c={t.sub} style={{ marginBottom: 10 }}>{new Date(s.start).toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric' })}, {minutes(s)}</T>
+      <T c={t.sub} style={{ marginBottom: 10 }}>{new Date(s.start).toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric' })}, {minutes(s)}</T>{(s.split || s.from) && <T w="b" style={{ marginTop: -6, marginBottom: 10 }}>{s.split ? `From ${s.split}` : `Brought in from ${s.from}`}</T>}
       <Summary s={s} next={false} />
       <Feel s={s} />
       <Btn title="Share it" icon="out" style={{ marginTop: 20 }} onPress={() => setPoster(true)} />

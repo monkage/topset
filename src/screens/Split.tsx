@@ -3,9 +3,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MUSCLE_LABEL, TEMPLATES, TRACKED, type Muscle, type Workout } from '../data/exercises';
-import { advise, buildDay, matchWeek, relay, setsPerMuscle, type Advice, type Split } from '../engine';
+import { advise, buildDay, matchWeek, relay, setsPerMuscle, startOfWeek, type Advice, type Split } from '../engine';
 import type { Nav } from '../nav';
-import { addSplit, dropSplit, flipMobDay, get, letterOf, nameSplit, nextWorkout, pickSplit, set, setSplit, useApp, weekKeys, type AppState } from '../store';
+import { addSplit, aimNow, planSplit, dropSplit, flipMobDay, get, letterOf, nameSplit, nextWorkout, pickSplit, set, setSplit, useApp, weekKeys, type AppState } from '../store';
 import { FIELD, MOB, PLATE, useTheme } from '../theme';
 import { BodyMap, Btn, Choice, Icon, Sheet, Stepper, T, Tap } from '../ui';
 import { useRoutines } from './Mobility';
@@ -34,6 +34,7 @@ export function fill(names: (string | null)[]): Split {
 }
 export function SplitScreen() {
   const nav = useNavigation<Nav>(); const t = useTheme(); const ins = useSafeAreaInsets(); const s = useApp((q) => q), [pick, setPick] = useState<number | null>(null), split = s.split, f = FIELD.blue, top = useTop(), cur = s.splits.find((q) => q.id === s.splitId), [fresh, setFresh] = useState(false), [ask, setAsk] = useState(false), [note, setNote] = useState('');
+  const [switchTo, setSwitchTo] = useState<string | null>(null), coming = s.nextSplit ? s.splits.find((q) => q.id === s.nextSplit!.id) : undefined, weekStart = startOfWeek(), target = s.splits.find((q) => q.id === switchTo);
   const mobs = useRoutines().filter((r) => r.moves.length), keys = weekKeys();
   const now = (new Date().getDay() + 6) % 7, tip = adviceFor(s), done = split ? matchWeek(split, s.sessions).done : [];
   const week = useMemo(() => { if (!split) return {}; let r = 0; const l = split.flatMap((v) => { const w = v === '*' ? s.workouts[r++ % s.workouts.length] : s.workouts.find((k) => k.id === v); return w ? buildDay(w.slots, s.settings, 'gym', false).map((q) => ({ ex: q.ex, n: q.sets })) : []; }); return setsPerMuscle(l); }, [split, s.workouts, s.settings]);
@@ -54,7 +55,7 @@ export function SplitScreen() {
       <ScrollView {...top.scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: ins.bottom + 40 }}>
         <View style={{ backgroundColor: f.bg, paddingBottom: 20 }}>
           {s.splits.length > 0 && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 20, paddingBottom: 12 }}>
-            {s.splits.map((q) => { const on = q.id === s.splitId; return <Tap key={q.id} role="radio" on={on} label={`${q.name}, ${q.days.filter(Boolean).length} days`} onPress={() => { pickSplit(q.id); setNote(''); }} style={{ paddingHorizontal: 16, borderRadius: 22, backgroundColor: on ? f.btn : f.body }}><T w="s" size={16} c={on ? f.btnInk : f.ink}>{q.name.trim() || 'My split'} ({q.days.filter(Boolean).length})</T></Tap>; })}
+            {s.splits.map((q) => { const on = q.id === s.splitId; return <Tap key={q.id} role="radio" on={on} label={`${q.name}, ${q.days.filter(Boolean).length} days`} onPress={() => { if (on) return; if (split && s.sessions.some((k) => k.start >= weekStart)) setSwitchTo(q.id); else { pickSplit(q.id); setNote(''); } }} style={{ paddingHorizontal: 16, borderRadius: 22, backgroundColor: on ? f.btn : f.body }}><T w="s" size={16} c={on ? f.btnInk : f.ink}>{q.name.trim() || 'My split'} ({q.days.filter(Boolean).length})</T></Tap>; })}
             <Tap label="New split" onPress={() => setFresh(true)} style={{ width: 44, borderRadius: 22, backgroundColor: f.body, alignItems: 'center' }}><Icon name="plus" c={f.ink} /></Tap>
           </ScrollView>}
           <View style={{ paddingHorizontal: 20, width: '100%', maxWidth: 600, alignSelf: 'center' }}>
@@ -66,6 +67,7 @@ export function SplitScreen() {
             <T w="b" size={18} style={{ marginTop: 20, marginBottom: 8 }}>Days a week</T>
             <Choice value={count} onChange={resize} options={[1, 2, 3, 4, 5, 6, 7].map((v) => ({ v, t: String(v) }))} />
             {!!note && <T size={15} style={{ marginTop: 10 }}>{note}</T>}
+            {coming && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: t.panel, borderRadius: 18, padding: 14, marginTop: 14 }}><Icon name="clock" /><T w="s" size={16} style={{ flex: 1 }}>{coming.name.trim() || 'My split'} starts {new Date(s.nextSplit!.from).toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric' })}</T><Btn title="Cancel" h={44} onPress={() => planSplit(null)} /></View>}
             <View style={{ gap: 8, marginTop: 16 }}>{split.map((v, i) => { const w = v === '*' ? null : s.workouts.find((k) => k.id === v), c = v === '*' ? { bg: t.ink, ink: t.bg } : w ? FIELD[w.color] : null, ok = !!done[i], missed = !!v && !ok && i < now, mob = mobs.filter((r) => s.mobPlan[i].includes(r.id)); return (
               <View key={i}><Tap label={`${DAY[i]}, ${v === '*' ? 'next in turn' : w?.name ?? 'rest'}${ok ? ', done' : ''}`} onPress={() => setPick(i)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60 }}>
                 <View style={{ width: 52 }}><T w={i === now ? 'b' : 'r'} size={17} c={i === now ? t.ink : t.sub}>{DAY[i].slice(0, 3)}</T>{i === now && <View style={{ width: 26, height: 4, borderRadius: 2, backgroundColor: PLATE.red, marginTop: 2 }} />}</View>
@@ -87,11 +89,12 @@ export function SplitScreen() {
             <Btn title="Stop using it" h={50} style={{ marginTop: 10 }} onPress={() => pickSplit(null)} />
             <Btn title="Delete split" icon="trash" h={50} c={t.red} style={{ marginTop: 10 }} onPress={() => setAsk(true)} />
           </>}
-          {!split && <><H>{s.splits.length ? 'Or start a new one' : 'Pick a starting point'}</H>{presets}<H>No split, just a number</H><T c={t.sub} style={{ marginBottom: 10 }}>How many workouts a week you want to hit, on any days.</T><Choice value={s.weekGoal} onChange={(v) => set({ weekGoal: v })} options={[1, 2, 3, 4, 5, 6, 7].map((v) => ({ v, t: String(v) }))} /></>}
+          {!split && <><H>{s.splits.length ? 'Or start a new one' : 'Pick a starting point'}</H>{presets}<H>No split, just a number</H><T c={t.sub} style={{ marginBottom: 10 }}>How many workouts a week you want to hit, on any days.</T><Choice value={s.weekGoal} onChange={(v) => set((o) => aimNow(v, o))} options={[1, 2, 3, 4, 5, 6, 7].map((v) => ({ v, t: String(v) }))} /></>}
         </View>
       </ScrollView>
       <ActiveBar inset={ins.bottom} />
       <Sheet open={fresh} onClose={() => setFresh(false)} title="New split">{presets}</Sheet>
+      <Sheet open={!!target} onClose={() => setSwitchTo(null)} title={`Switch to ${target?.name.trim() || 'this split'}?`}><T style={{ marginBottom: 16 }}>You have already trained this week. Your workouts, bests, rank and streak stay either way.</T><Btn title="Switch now" bg={t.ink} c={t.bg} onPress={() => { pickSplit(switchTo); setNote(''); setSwitchTo(null); }} /><Btn title="Start Monday" style={{ marginTop: 10 }} onPress={() => { planSplit(switchTo); setSwitchTo(null); }} /></Sheet>
       <Sheet open={ask} onClose={() => setAsk(false)} title={`Delete ${cur?.name ?? 'this split'}?`}><T style={{ marginBottom: 16 }}>Your workouts and history stay.</T><Btn title="Delete split" bg={PLATE.red} onPress={() => { setAsk(false); if (cur) dropSplit(cur.id); }} /></Sheet>
       <Sheet open={pick !== null} onClose={() => setPick(null)} title={pick === null ? '' : DAY[pick]}>
         {pick !== null && <View style={{ gap: 8 }}>

@@ -1,0 +1,210 @@
+-- Topset server. Paste all of this into the Supabase SQL editor and press Run. It is safe to run again.
+-- Nobody can read or change a table directly. The app can only call the functions near the bottom, and each one checks who is asking.
+
+create table if not exists public.profiles (
+  id uuid primary key default gen_random_uuid(), name text not null, key_hash bytea not null unique,
+  card jsonb not null default '{}', points int not null default 0, month text not null default '', step int not null default 0, streak int not null default 0,
+  wins int not null default 0, losses int not null default 0, open_to_fights boolean not null default true, created timestamptz not null default now(), seen timestamptz not null default now());
+create unique index if not exists profiles_name on public.profiles (lower(name));
+create table if not exists public.groups (id uuid primary key default gen_random_uuid(), code text not null unique, name text not null, owner uuid not null references public.profiles on delete cascade, created timestamptz not null default now());
+create table if not exists public.members (group_id uuid not null references public.groups on delete cascade, profile_id uuid not null references public.profiles on delete cascade, joined timestamptz not null default now(), primary key (group_id, profile_id));
+create index if not exists members_profile on public.members (profile_id);
+create table if not exists public.fights (id uuid primary key default gen_random_uuid(), a uuid not null references public.profiles on delete cascade, b uuid not null references public.profiles on delete cascade, rounds jsonb not null, a_won boolean not null, a_step int not null, b_step int not null, told boolean not null default false, created timestamptz not null default now());
+create index if not exists fights_a on public.fights (a, created desc);
+create index if not exists fights_b on public.fights (b, created desc);
+create table if not exists public.splits (code text primary key, owner uuid references public.profiles on delete set null, data jsonb not null, uses int not null default 0, created timestamptz not null default now());
+-- Backups are locked on the phone before they are sent. The key never leaves the phone, so they cannot be read here.
+create table if not exists public.backups (profile_id uuid primary key references public.profiles on delete cascade, data text not null, n int not null default 0, at timestamptz not null default now(), old_data text, old_n int, old_at timestamptz);
+create table if not exists public.hits (k text not null, day date not null, n int not null default 0, primary key (k, day));
+
+do $$ declare t text; begin
+  foreach t in array array['profiles','groups','members','fights','splits','backups','hits'] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('revoke all on public.%I from anon, authenticated', t);
+  end loop; end $$;
+
+-- ---------- helpers, not callable from outside
+create or replace function public.t_limit(p_k text, p_max int) returns void language plpgsql security definer set search_path = '' as $$
+declare v int; begin
+  insert into public.hits (k, day, n) values (p_k, current_date, 1) on conflict (k, day) do update set n = public.hits.n + 1 returning n into v;
+  if v > p_max then raise exception 'too many tries today'; end if;
+end $$;
+create or replace function public.t_ip() returns text language sql stable security definer set search_path = '' as $$
+  select coalesce(nullif(split_part(coalesce(nullif(current_setting('request.headers', true), ''), '{}')::json ->> 'x-forwarded-for', ',', 1), ''), 'none') $$;
+create or replace function public.t_me(p_key text) returns uuid language plpgsql security definer set search_path = '' as $$
+declare v uuid; begin
+  if p_key is null or length(p_key) < 32 or length(p_key) > 128 then raise exception 'not signed in'; end if;
+  select id into v from public.profiles where key_hash = sha256(convert_to(p_key, 'UTF8'));
+  if v is null then raise exception 'not signed in'; end if;
+  return v;
+end $$;
+create or replace function public.t_code(p_len int) returns text language plpgsql volatile security definer set search_path = '' as $$
+declare a constant text := '23456789ABCDEFGHJKMNPQRSTUVWXYZ'; o text := ''; b bytea; begin
+  while length(o) < p_len loop b := uuid_send(gen_random_uuid()); for i in 0..5 loop if length(o) < p_len and get_byte(b, i) < 248 then o := o || substr(a, get_byte(b, i) % 31 + 1, 1); end if; end loop; end loop;
+  return o;
+end $$;
+create or replace function public.t_name(p_name text) returns text language plpgsql immutable security definer set search_path = '' as $$
+declare v text := btrim(coalesce(p_name, '')); w text; begin
+  if v !~ '^[A-Za-z0-9_]{3,15}$' then raise exception 'bad name'; end if;
+  w := translate(lower(v), '01345_7', 'oieas t'); w := replace(w, ' ', '');
+  if w ~ '(nigg|fagg|retard|rapist|hitler|nazi|cunt|whore|slut|porn|topset|admin|moderator|support)' then raise exception 'bad name'; end if;
+  return v;
+end $$;
+create or replace function public.t_shared(p_a uuid, p_b uuid) returns boolean language sql stable security definer set search_path = '' as $$
+  select p_a = p_b or exists (select 1 from public.members x join public.members y on y.group_id = x.group_id where x.profile_id = p_a and y.profile_id = p_b) $$;
+create or replace function public.t_num(p jsonb, p_k text, p_max numeric) returns numeric language sql immutable security definer set search_path = '' as $$
+  select case when jsonb_typeof(p -> p_k) = 'number' then greatest(0, least(p_max, (p ->> p_k)::numeric)) else 0 end $$;
+create or replace function public.t_self(p_id uuid) returns jsonb language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('id', p.id, 'name', p.name, 'wins', p.wins, 'losses', p.losses, 'fights', p.open_to_fights, 'step', p.step,
+    'groups', coalesce((select jsonb_agg(jsonb_build_object('id', g.id, 'code', g.code, 'name', g.name, 'mine', g.owner = p.id, 'size', (select count(*) from public.members c where c.group_id = g.id)) order by m.joined) from public.members m join public.groups g on g.id = m.group_id where m.profile_id = p.id), '[]'::jsonb),
+    'backup', (select jsonb_build_object('n', b.n, 'at', b.at) from public.backups b where b.profile_id = p.id))
+  from public.profiles p where p.id = p_id $$;
+
+-- ---------- what the app can call
+create or replace function public.ping() returns text language sql security definer set search_path = '' as $$ select 'ok'::text $$;
+
+create or replace function public.sign_up(p_key text, p_name text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v uuid; n text := public.t_name(p_name); begin
+  if p_key is null or length(p_key) < 32 or length(p_key) > 128 then raise exception 'not signed in'; end if;
+  perform public.t_limit('up:' || public.t_ip(), 80);
+  if exists (select 1 from public.profiles where lower(name) = lower(n)) then raise exception 'name taken'; end if;
+  insert into public.profiles (name, key_hash) values (n, sha256(convert_to(p_key, 'UTF8'))) returning id into v;
+  return public.t_self(v);
+exception when unique_violation then raise exception 'name taken';
+end $$;
+create or replace function public.me(p_key text) returns jsonb language plpgsql security definer set search_path = '' as $$
+begin perform public.t_limit('me:' || public.t_ip(), 3000); return public.t_self(public.t_me(p_key)); end $$;
+create or replace function public.rename_me(p_key text, p_name text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v uuid := public.t_me(p_key); n text := public.t_name(p_name); begin
+  perform public.t_limit('name:' || v, 10);
+  if exists (select 1 from public.profiles where lower(name) = lower(n) and id <> v) then raise exception 'name taken'; end if;
+  update public.profiles set name = n where id = v; return public.t_self(v);
+end $$;
+/* Sends the public card and brings back anything new. */
+create or replace function public.put_card(p_key text, p_card jsonb, p_points int, p_month text, p_step int, p_streak int, p_fights boolean) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v uuid := public.t_me(p_key); news jsonb; begin
+  perform public.t_limit('card:' || v, 400);
+  if jsonb_typeof(p_card) <> 'object' or length(p_card::text) > 40000 then raise exception 'too big'; end if;
+  if p_month !~ '^\d{4}-\d{2}$' then raise exception 'bad month'; end if;
+  update public.profiles set card = p_card, points = greatest(0, least(2000, p_points)), month = p_month, step = greatest(0, least(39, p_step)), streak = greatest(0, least(2000, p_streak)), open_to_fights = p_fights, seen = now() where id = v;
+  with t as (update public.fights f set told = true where f.b = v and not f.told returning f.*)
+  select coalesce(jsonb_agg(jsonb_build_object('id', t.id, 'name', p.name, 'with', t.a, 'rounds', (select jsonb_agg(jsonb_build_object('k', r ->> 'k', 'a', r -> 'b', 'b', r -> 'a')) from jsonb_array_elements(t.rounds) r), 'won', not t.a_won, 'mine', t.b_step, 'theirs', t.a_step, 'at', t.created) order by t.created), '[]'::jsonb) into news from t join public.profiles p on p.id = t.a;
+  return public.t_self(v) || jsonb_build_object('news', news);
+end $$;
+create or replace function public.new_group(p_key text, p_name text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v uuid := public.t_me(p_key); n text := btrim(regexp_replace(coalesce(p_name, ''), '[[:cntrl:]<>]', '', 'g')); g uuid; begin
+  if length(n) < 2 or length(n) > 24 then raise exception 'bad name'; end if;
+  perform public.t_limit('group:' || v, 10);
+  if (select count(*) from public.members where profile_id = v) >= 20 then raise exception 'too many groups'; end if;
+  insert into public.groups (code, name, owner) values (public.t_code(6), n, v) returning id into g;
+  insert into public.members (group_id, profile_id) values (g, v);
+  return public.t_self(v);
+end $$;
+create or replace function public.join_group(p_key text, p_code text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v uuid := public.t_me(p_key); g uuid; begin
+  perform public.t_limit('join:' || v, 40);
+  select id into g from public.groups where code = upper(regexp_replace(coalesce(p_code, ''), '[^A-Za-z0-9]', '', 'g'));
+  -- Returned, not raised: an error would undo the count above, and codes could be guessed forever.
+  if g is null then return jsonb_build_object('error', 'no such code'); end if;
+  if (select count(*) from public.members where profile_id = v) >= 20 then raise exception 'too many groups'; end if;
+  if (select count(*) from public.members where group_id = g) >= 300 then raise exception 'group is full'; end if;
+  insert into public.members (group_id, profile_id) values (g, v) on conflict do nothing;
+  return public.t_self(v);
+end $$;
+/* Leaves a group, or removes someone when it is yours. The next person takes over, and an empty group is deleted. */
+create or replace function public.leave_group(p_key text, p_group uuid, p_who uuid default null) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v uuid := public.t_me(p_key); w uuid := coalesce(p_who, v); o uuid; begin
+  select owner into o from public.groups where id = p_group;
+  if w <> v and o is distinct from v then raise exception 'not yours'; end if;
+  delete from public.members where group_id = p_group and profile_id = w;
+  if o = w then
+    select profile_id into o from public.members where group_id = p_group order by joined limit 1;
+    if o is null then delete from public.groups where id = p_group; else update public.groups set owner = o where id = p_group; end if;
+  end if;
+  return public.t_self(v);
+end $$;
+create or replace function public.board(p_key text, p_group uuid, p_month text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v uuid := public.t_me(p_key); begin
+  if not exists (select 1 from public.members where group_id = p_group and profile_id = v) then raise exception 'not in group'; end if;
+  return (select coalesce(jsonb_agg(q.j order by q.pts desc, q.step desc, q.name), '[]'::jsonb) from (
+    select p.name, p.step, case when p.month = p_month then p.points else 0 end as pts, jsonb_build_object('id', p.id, 'name', p.name, 'step', p.step, 'streak', p.streak, 'wins', p.wins, 'losses', p.losses, 'points', case when p.month = p_month then p.points else 0 end, 'me', p.id = v, 'fights', p.open_to_fights, 'seen', p.seen) as j
+    from public.members m join public.profiles p on p.id = m.profile_id where m.group_id = p_group) q);
+end $$;
+create or replace function public.profile_of(p_key text, p_id uuid) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v uuid := public.t_me(p_key); begin
+  if not public.t_shared(v, p_id) then raise exception 'not in group'; end if;
+  return (select jsonb_build_object('id', p.id, 'name', p.name, 'step', p.step, 'streak', p.streak, 'wins', p.wins, 'losses', p.losses, 'fights', p.open_to_fights, 'card', p.card, 'since', p.created, 'seen', p.seen, 'me', p.id = v,
+    'won', (select count(*) from public.fights f where (f.a = v and f.b = p.id and f.a_won) or (f.b = v and f.a = p.id and not f.a_won)), 'lost', (select count(*) from public.fights f where (f.a = v and f.b = p.id and not f.a_won) or (f.b = v and f.a = p.id and f.a_won)),
+    'today', exists (select 1 from public.fights f where f.a = v and f.b = p.id and f.created > now() - interval '20 hours')) from public.profiles p where p.id = p_id);
+end $$;
+/* The last four weeks of both people, one round for each thing. The closest round goes last. */
+create or replace function public.fight(p_key text, p_id uuid) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v uuid := public.t_me(p_key); x public.profiles; y public.profiles; r jsonb := '[]'; k text; m numeric; s numeric; p numeric; q numeric; w int := 0; l int := 0; d numeric := 0; won boolean; f uuid; begin
+  if v = p_id then raise exception 'not yourself'; end if;
+  if not public.t_shared(v, p_id) then raise exception 'not in group'; end if;
+  select * into x from public.profiles where id = v; select * into y from public.profiles where id = p_id;
+  if not y.open_to_fights then raise exception 'not fighting'; end if;
+  if exists (select 1 from public.fights g where g.a = v and g.b = p_id and g.created > now() - interval '20 hours') then raise exception 'already fought today'; end if;
+  perform public.t_limit('fight:' || v, 60);
+  foreach k in array array['workouts','effort','gain','strength'] loop
+    m := case k when 'workouts' then 28 when 'effort' then 600 when 'gain' then 60 else 200 end;
+    p := public.t_num(x.card -> 'stats', k, m); q := public.t_num(y.card -> 'stats', k, m);
+    s := (p - q) / greatest(1, p, q); d := d + s; if p > q then w := w + 1; elsif q > p then l := l + 1; end if;
+    r := r || jsonb_build_array(jsonb_build_object('k', k, 'a', p, 'b', q, 'gap', abs(s)));
+  end loop;
+  won := case when w <> l then w > l when d <> 0 then d > 0 else x.step >= y.step end;
+  select jsonb_agg(e - 'gap' order by (e ->> 'gap')::numeric desc) into r from jsonb_array_elements(r) e;
+  insert into public.fights (a, b, rounds, a_won, a_step, b_step) values (v, p_id, r, won, x.step, y.step) returning id into f;
+  update public.profiles set wins = wins + (id = case when won then v else p_id end)::int, losses = losses + (id = case when won then p_id else v end)::int where id in (v, p_id);
+  return jsonb_build_object('id', f, 'name', y.name, 'with', y.id, 'rounds', r, 'won', won, 'mine', x.step, 'theirs', y.step, 'at', now());
+end $$;
+create or replace function public.past_fights(p_key text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v uuid := public.t_me(p_key); begin
+  return (select coalesce(jsonb_agg(q.j order by q.created desc), '[]'::jsonb) from (select f.created, jsonb_build_object('id', f.id, 'name', p.name, 'with', p.id, 'won', (f.a = v) = f.a_won, 'mine', case when f.a = v then f.a_step else f.b_step end, 'theirs', case when f.a = v then f.b_step else f.a_step end, 'at', f.created,
+    'rounds', case when f.a = v then f.rounds else (select jsonb_agg(jsonb_build_object('k', r ->> 'k', 'a', r -> 'b', 'b', r -> 'a')) from jsonb_array_elements(f.rounds) r) end) as j
+    from public.fights f join public.profiles p on p.id = case when f.a = v then f.b else f.a end where f.a = v or f.b = v order by f.created desc limit 30) q);
+end $$;
+create or replace function public.share_split(p_key text, p_data jsonb) returns text language plpgsql security definer set search_path = '' as $$
+declare v uuid := public.t_me(p_key); c text; begin
+  perform public.t_limit('split:' || v, 30);
+  if jsonb_typeof(p_data) <> 'object' or length(p_data::text) > 30000 then raise exception 'too big'; end if;
+  select code into c from public.splits where owner = v and data = p_data limit 1; if c is not null then return c; end if;
+  c := public.t_code(7); insert into public.splits (code, owner, data) values (c, v, p_data); return c;
+end $$;
+create or replace function public.read_split(p_code text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare d jsonb; begin
+  perform public.t_limit('read:' || public.t_ip(), 600);
+  update public.splits s set uses = uses + 1 where s.code = upper(regexp_replace(coalesce(p_code, ''), '[^A-Za-z0-9]', '', 'g')) returning jsonb_build_object('data', s.data, 'by', (select name from public.profiles where id = s.owner), 'uses', s.uses) into d;
+  return coalesce(d, jsonb_build_object('error', 'no such code'));
+end $$;
+create or replace function public.put_backup(p_key text, p_data text, p_n int) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v uuid := public.t_me(p_key); begin
+  perform public.t_limit('backup:' || v, 60);
+  if p_data is null or length(p_data) < 20 or length(p_data) > 3000000 then raise exception 'too big'; end if;
+  insert into public.backups (profile_id, data, n) values (v, p_data, greatest(0, p_n)) on conflict (profile_id) do update
+    -- The copy before this one is kept for at least a day, and never swapped for a smaller one.
+    set old_data = case when public.backups.old_at is null or public.backups.old_at < now() - interval '1 day' or excluded.n < public.backups.n then public.backups.data else public.backups.old_data end,
+        old_n = case when public.backups.old_at is null or public.backups.old_at < now() - interval '1 day' or excluded.n < public.backups.n then public.backups.n else public.backups.old_n end,
+        old_at = case when public.backups.old_at is null or public.backups.old_at < now() - interval '1 day' or excluded.n < public.backups.n then public.backups.at else public.backups.old_at end,
+        data = excluded.data, n = excluded.n, at = now();
+  return public.t_self(v);
+end $$;
+create or replace function public.get_backup(p_key text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v uuid := public.t_me(p_key); begin
+  perform public.t_limit('get:' || v, 60);
+  return (select jsonb_build_object('data', data, 'n', n, 'at', at, 'old_data', old_data, 'old_n', old_n, 'old_at', old_at) from public.backups where profile_id = v);
+end $$;
+create or replace function public.delete_me(p_key text) returns text language plpgsql security definer set search_path = '' as $$
+declare v uuid := public.t_me(p_key); g uuid; begin
+  for g in select id from public.groups where owner = v loop perform public.leave_group(p_key, g, null); end loop;
+  delete from public.splits where owner = v; delete from public.profiles where id = v; return 'ok';
+end $$;
+
+grant usage on schema public to anon;
+do $$ declare f record; open_ones constant text[] := array['ping','sign_up','me','rename_me','put_card','new_group','join_group','leave_group','board','profile_of','fight','past_fights','share_split','read_split','put_backup','get_backup','delete_me']; begin
+  for f in select p.oid::regprocedure as sig, p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and (p.proname like 't\_%' or p.proname = any (open_ones)) loop
+    execute format('revoke all on function %s from public, anon, authenticated', f.sig);
+    if f.proname = any (open_ones) then execute format('grant execute on function %s to anon', f.sig); end if;
+  end loop; end $$;
+notify pgrst, 'reload schema';
+select 'Topset is ready' as result;

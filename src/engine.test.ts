@@ -151,7 +151,8 @@ test('every mix of home gear gives a full session that only uses what you have',
 });
 test('gym days never show home-only moves, and every exercise has a picture', () => {
   assert.ok(buildDay(DEFAULT_PLAN.A, S, 'gym', false).every((q) => !BY_ID[q.ex].homeOnly)); const art = fs.readFileSync('src/data/images.ts', 'utf8');
-  EXERCISES.forEach((x) => assert.ok(art.includes(`'${x.id}':`) || figureOf(x.id), x.id)); EXERCISES.forEach((x) => x.harder && assert.ok(BY_ID[x.harder], x.harder));
+  // These show the muscles they work instead of a drawing.
+  const map = ['tbar-row', 'machine-row', 'bb-thrust', 'face-pull', 'cable-lateral']; EXERCISES.forEach((x) => assert.ok(art.includes(`'${x.id}':`) || figureOf(x.id) || map.includes(x.id), x.id)); EXERCISES.forEach((x) => x.harder && assert.ok(BY_ID[x.harder], x.harder));
 });
 test('split: a missed day moves, order stays flexible', () => {
   const W = [{ id: 'pull', name: 'Pull', slots: TEMPLATES[1].slots }, { id: 'push', name: 'Push', slots: TEMPLATES[0].slots }, { id: 'legs', name: 'Legs', slots: TEMPLATES[2].slots }];

@@ -11,6 +11,7 @@ import type { Nav, Routes } from '../nav';
 import { logMob, prepDone, set, tickPrep, useApp } from '../store';
 import { FIELD, MOB, useTheme } from '../theme';
 import { Crew } from '../crew/Crew';
+import { noise } from '../sound';
 import { MoveFigure } from '../Figure';
 import { Bar, Btn, Icon, Sheet, T, Tap, Thumb, clock, useNow } from '../ui';
 import { useRoutines } from './Mobility';
@@ -33,7 +34,7 @@ export function Prep() {
   const swap = (v: WarmStyle) => { if (v === 'own' && !own.length) { set({ warmOwn: warmupFor(wk?.slots ?? [], style === 'sets' ? 'stand' : style, place, own) }); setChoose(true); } set({ warmStyle: v }); jump(0); };
   const flip = (q: string) => { set({ warmOwn: own.includes(q) ? own.filter((k) => k !== q) : [...own, q] }); jump(0); };
   useEffect(() => { if (all && kind === 'mob') logMob(id); }, [all, kind, id]);
-  useEffect(() => { if (end && now >= end) { cheer(); next(); } }, [now, end]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (end && now >= end) { cheer(); noise('bell'); next(); } }, [now, end]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <TopBar bg={f.bg} c={f.ink} title={kind === 'mob' ? plan?.name : kind === 'move' ? 'Mobility' : 'Warm-up'} />

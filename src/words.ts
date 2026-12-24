@@ -1,6 +1,6 @@
 // What the mascots say. Short, warm, and never a telling-off.
 import type { AtlasMood, BellMood, BumperMood } from './crew/art';
-import { bestMax, oneRepMax, startOfWeek, weekStreak, type Session } from './engine';
+import { bestMax, oneRepMax, startOfWeek, weekStreak, type Aim, type Session } from './engine';
 
 export type Say = { h: string; p: string } & ({ who: 'bumper'; mood: BumperMood } | { who: 'atlas'; mood: AtlasMood } | { who: 'bell'; mood: BellMood });
 /** The same workout always gets the same line. */
@@ -27,7 +27,7 @@ const DONE: Say[] = [
 /** Best sets beaten in this workout. */
 export const beaten = (s: Session, all: Session[]): number => { const before = all.filter((q) => q.start < s.start); return s.items.filter((i) => { const old = bestMax(i.ex, before); return old > 0 && Math.max(0, ...i.sets.filter((q) => q.w > 0).map(oneRepMax)) > old * 1.002; }).length; };
 
-export function afterWorkout(s: Session, all: Session[], goal: number): Say {
+export function afterWorkout(s: Session, all: Session[], goal: number, aims: Aim[] = []): Say {
   if (s.feel === 3) return pickOf(HARD, s.id);
   const wins = beaten(s, all), here = all.filter((q) => q.start <= s.start).sort((a, b) => a.start - b.start), last = here[here.length - 2], n = here.length;
   if (s.feel === 1 && !wins) return pickOf(EASY, s.id);
@@ -35,7 +35,7 @@ export function afterWorkout(s: Session, all: Session[], goal: number): Say {
   if (last && s.start - last.start > 13 * DAY) return { who: 'bumper', mood: 'hello', h: 'Good to have you back', p: 'Starting again is the hard part, and you just did it.' };
   if (n % 50 === 0) return { who: 'bumper', mood: 'party', h: `${n} workouts!`, p: 'Not many people get this far.' };
   if (wins >= 3) return { who: 'atlas', mood: 'flex', h: `${wins} new bests`, p: 'In one workout. That is a big day.' };
-  const week = here.filter((q) => q.start >= startOfWeek(s.start)).length, run = weekStreak(here, goal, s.start);
+  const week = here.filter((q) => q.start >= startOfWeek(s.start)).length, run = weekStreak(here, goal, s.start, aims);
   if (week === goal && run >= 2) return { who: 'bumper', mood: 'cool', h: `${run} weeks on fire`, p: `That makes ${goal} this week, and ${run} full weeks in a row.` };
   if (week === goal) return { who: 'bumper', mood: 'party', h: 'Week complete', p: `${goal} of ${goal}. Anything more this week is a bonus.` };
   if (wins) return { who: 'atlas', mood: 'cheer', h: wins === 1 ? 'A new best' : 'Two new bests', p: 'You are stronger than last time. That is the whole game.' };

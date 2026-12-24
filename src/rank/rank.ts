@@ -2,10 +2,10 @@ import { BY_ID, type Pattern } from '../data/exercises';
 import { oneRepMax, type Session, type SetLog } from '../engine';
 
 /** Forty steps: eight tiers of five levels. */
-export const TIERS = ['Iron', 'Bronze', 'Silver', 'Gold', 'Platinum', 'Ace', 'Crown', 'Legend'] as const;
-export const ROMAN = ['I', 'II', 'III', 'IV', 'V'] as const;
+export const TIERS = ['Couch Escapee', 'Noodle Arms', 'Newbie Gains', 'Gym Rat', 'Absolute Unit', 'Certified Chad', 'Greek Statue', 'Titan'] as const;
+export const LEVELS = [1, 2, 3, 4, 5] as const;
 export const tierOf = (i: number) => Math.floor(i / 5), levelOf = (i: number) => (i % 5) + 1;
-export const rankName = (i: number) => `${TIERS[tierOf(i)]} ${ROMAN[i % 5]}`;
+export const rankName = (i: number) => `${TIERS[tierOf(i)]} ${levelOf(i)}`;
 
 // 1.00 is a solid intermediate lifter of the same size and sex, about two years in. 0.48 is a first month, 1.70 is elite.
 const EDGE = [0.18, 0.38, 0.54, 0.72, 0.9, 1.08, 1.28, 1.5, 1.85];
@@ -23,6 +23,7 @@ export const NORM: Record<string, number> = {
   'bb-bench': 217, 'smith-bench': 215, 'machine-press': 215, 'db-bench': 88, 'incline-db': 86, 'incline-machine': 195, 'floor-press': 85, 'bag-press': 175,
   'db-shoulder': 64, 'machine-shoulder': 165, arnold: 57, pulldown: 180, 'underhand-pulldown': 182, 'close-pulldown': 182, 'cable-row': 185, 'db-row': 97, 'bag-row': 150,
   'back-squat': 287, 'smith-squat': 280, 'leg-press': 430, 'hack-squat': 290, 'goblet-squat': 100, 'db-squat': 78, lunge: 64, 'db-rdl': 92, 'bb-rdl': 270, 'bag-goodmorning': 150,
+  deadlift: 336, 'bb-ohp': 140, 'bb-row': 190, 'tbar-row': 180, 'machine-row': 190, 'incline-bb': 188,
 };
 /** Moves with no weight on them: reps an intermediate lifter gets, how much each rep is worth, and the best score they can give. */
 const REPS: Record<string, { man: number; woman: number; top: number }> = {
@@ -70,16 +71,20 @@ export interface Rank {
   share: number;
   areas: Record<Area, LiftRank | null>; lifts: LiftRank[]; ups: RankUp[];
   /** What is still needed for a first rank. */
-  need: { workouts: number; areas: Area[] };
+  need: { areas: Area[] };
 }
-/** The best a first rank can be. Ace, Crown and Legend have to be climbed to. */
+/** The best a first rank can be. The top three tiers have to be climbed to. */
 export const FIRST_TOP = 24;
-const PLACE = 3;
-/** Walks the history from the start. Ranks never drop. */
+/** For the first few workouts the rank can jump freely, because it is still finding out how strong you are. */
+const SETTLE = 3;
+/** What each part of the body with nothing logged takes off. */
+const GAP = 0.9;
+const mix = (got: LiftRank[]) => (got.reduce((a, q) => a + q.score, 0) / got.length) * GAP ** (3 - got.length);
+/** Walks the history from the start. The first workout with a real lift gives a rank, and ranks never drop. */
 export function rankOf(sessions: Session[], who: Who): Rank {
   const best = new Map<string, LiftRank>(), ups: RankUp[] = [];
   const areas: Record<Area, LiftRank | null> = { push: null, pull: null, legs: null };
-  let step: number | null = null, proving = false, n = 0, score = 0;
+  let step: number | null = null, proving = false, n = 0, score = 0, seen = 0;
   for (const s of [...sessions].sort((a, b) => a.start - b.start)) {
     const lb = weightAt(who, s.start); let counted = false, close = false;
     for (const i of s.items) {
@@ -93,26 +98,27 @@ export function rankOf(sessions: Session[], who: Who): Rank {
       }
     }
     if (!counted) continue; n++;
-    const got = AREAS.map((a) => areas[a.id]); if (got.some((a) => !a) || n < PLACE) continue;
-    score = got.reduce((a, q) => a + q!.score, 0) / 3; const raw = stepOf(score);
+    const got = AREAS.flatMap((a) => areas[a.id] ?? []), free = n <= SETTLE || got.length > seen; seen = got.length;
+    score = Math.max(score, mix(got)); const raw = stepOf(score);
     if (step === null) { step = Math.min(FIRST_TOP, raw); ups.push({ t: s.start, id: s.id, from: step, to: step, first: true }); proving = raw > step; continue; }
     if (raw <= step) continue;
     const from: number = step, wall: number = tierOf(from) * 5 + 4; let to: number = wall;
-    if (raw <= wall) to = raw;
+    if (free && from <= FIRST_TOP) { to = Math.min(FIRST_TOP, raw); proving = raw > to; }
+    else if (raw <= wall) to = raw;
     else if (proving && close) { to = Math.min(raw, wall + 5); proving = tierOf(raw) > tierOf(to); }
     else proving = true;
     step = to; if (to > from) ups.push({ t: s.start, id: s.id, from, to });
   }
   const lifts = [...best.values()].sort((a, b) => b.score - a.score), next = step === null ? 1 : Math.min(39, step + 1);
   const lo = step === null ? 0 : MARK[step], hi = MARK[next];
-  return { step, score, proving, share: step === 39 ? 1 : step === null ? Math.min(1, n / PLACE) : proving ? 1 : Math.max(0, Math.min(1, (score - lo) / (hi - lo))), areas, lifts, ups, need: { workouts: Math.max(0, PLACE - n), areas: AREAS.filter((a) => !areas[a.id]).map((a) => a.id) } };
+  return { step, score, proving, share: step === 39 ? 1 : step === null ? 0 : proving ? 1 : Math.max(0, Math.min(1, (score - lo) / (hi - lo))), areas, lifts, ups, need: { areas: AREAS.filter((a) => !areas[a.id]).map((a) => a.id) } };
 }
 
 export interface Way { ex: string; w: number; r: number; reps?: boolean }
 /** For each area, the set on your best lift that would reach the next step on its own. Easiest first. */
 export function waysUp(k: Rank, who: Who, stepSize: (ex: string) => number, now = Date.now()): Way[] {
   if (k.step === null || k.step >= 39 || k.proving) return [];
-  const short = 3 * (MARK[k.step + 1] - k.score), lb = weightAt(who, now), out: (Way & { d: number })[] = [];
+  const have = 3 - k.need.areas.length, short = (have * (MARK[k.step + 1] - k.score)) / GAP ** k.need.areas.length, lb = weightAt(who, now), out: (Way & { d: number })[] = [];
   for (const { id } of AREAS) {
     const a = k.areas[id]; if (!a) continue; const want = a.score + short, d = short / a.score;
     if (a.w > 0) { const r = 8, inc = stepSize(a.ex) || 5, w = Math.ceil((want * normFor(a.ex, who.sex, lb)) / (1 + r / 30) / inc - 1e-6) * inc; out.push({ ex: a.ex, w, r, d }); }

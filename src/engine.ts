@@ -6,7 +6,7 @@ export interface SetLog { w: number; r: number; left: Left }
 export interface Item { ex: string; target: number; sets: SetLog[]; pair?: boolean }
 export type Place = 'gym' | 'home';
 /** `day` is the workout's id. Name and colour are kept too, so history survives edits and deletes. */
-export interface Session { id: string; day: string; name?: string; color?: Color; place: Place; start: number; end: number; /** Time spent paused. */ idle?: number; note?: string; /** 1 easy, 2 good, 3 hard */ feel?: 1 | 2 | 3; items: Item[] }
+export interface Session { id: string; day: string; name?: string; /** The split in use that day. */ split?: string; /** Which app it came from, when it was brought in. */ from?: string; color?: Color; place: Place; start: number; end: number; /** Time spent paused. */ idle?: number; note?: string; /** 1 easy, 2 good, 3 hard */ feel?: 1 | 2 | 3; items: Item[] }
 export interface Range { lo: number; hi: number }
 export interface Settings {
   big: Range; small: Range;
@@ -280,12 +280,20 @@ export const startOfWeek = (t = Date.now()) => {
 };
 
 /** Weeks in a row with at least `goal` sessions. The current week counts once it gets there. */
-export function weekStreak(sessions: Session[], goal = 3, now = Date.now()): number {
+/** How many workouts a week was the aim, and from when. Oldest first. A week is judged by the aim it had, so changing splits never breaks a streak. */
+export interface Aim { t: number; n: number }
+/** The aim for the week that starts here. When it changed during the week, the easier one counts. */
+export function aimFor(week: number, goal: number, aims: Aim[] = []): number {
+  const end = week + 7 * DAY + 2 * 3600000; let base = aims[0]?.n ?? goal, best = Infinity;
+  for (const a of aims) { if (a.t <= week) base = a.n; else if (a.t < end) best = Math.min(best, a.n); }
+  return Math.max(1, Math.min(base, best));
+}
+export function weekStreak(sessions: Session[], goal = 3, now = Date.now(), aims: Aim[] = []): number {
   const per = new Map<number, number>();
   sessions.forEach((q) => { const k = startOfWeek(q.start); per.set(k, (per.get(k) ?? 0) + 1); });
   const d = new Date(startOfWeek(now));
-  let n = (per.get(d.getTime()) ?? 0) >= goal ? 1 : 0;
-  for (;;) { d.setDate(d.getDate() - 7); if ((per.get(startOfWeek(d.getTime())) ?? 0) >= goal) n++; else return n; }
+  let n = (per.get(d.getTime()) ?? 0) >= aimFor(d.getTime(), goal, aims) ? 1 : 0;
+  for (;;) { d.setDate(d.getDate() - 7); const w = startOfWeek(d.getTime()); if ((per.get(w) ?? 0) >= aimFor(w, goal, aims)) n++; else return n; }
 }
 
 /** Lifts done with a dumbbell in each hand, where the weight shown is for one of them. */
@@ -330,11 +338,11 @@ export function records(sessions: Session[]): Best[] {
 }
 
 /** Suggests a lighter week after six solid weeks, or when several main lifts are stuck at once. */
-export function wantsEasyWeek(sessions: Session[], goal: number, lastEasy = 0, now = Date.now()): string | null {
+export function wantsEasyWeek(sessions: Session[], goal: number, lastEasy = 0, now = Date.now(), aims: Aim[] = []): string | null {
   const since = sessions.filter((q) => q.start > lastEasy);
   const stuck = [...new Set(since.flatMap((q) => q.items.map((i) => i.ex)))].filter((id) => BY_ID[id]?.size === 'big' && BY_ID[id].kind === 'weight' && isStalled(historyOf(id, since)));
   if (stuck.length >= 3) return `${stuck.length} of your main lifts have stopped moving.`;
-  const weeks = weekStreak(since, goal, now);
+  const weeks = weekStreak(since, goal, now, aims);
   return weeks >= 6 ? `You have trained ${weeks} full weeks in a row.` : null;
 }
 
@@ -365,13 +373,13 @@ const MEDALS: [MedalSet, 'n' | 'weeks' | 'lb' | 'bests' | 'kinds' | keyof typeof
   ['Exploring', 'kinds', 10, '10', 'Curious', 'Try 10 exercises'], ['Exploring', 'kinds', 20, '20', 'Explorer', 'Try 20 exercises'], ['Exploring', 'kinds', 40, '40', 'Seen it all', 'Try 40 exercises'],
 ];
 /** Walks the history once and notes the moment each medal was earned. */
-export function medals(sessions: Session[], goal: number): Medal[] {
+export function medals(sessions: Session[], goal: number, aims: Aim[] = []): Medal[] {
   const now: Record<string, number> = { n: 0, weeks: 0, lb: 0, bests: 0, kinds: 0, ...Object.fromEntries(Object.keys(CLUB).map((k) => [k, 0])) }, top = new Map<string, number>(), seen = new Set<string>(), at = new Map<number, number>();
-  let week = 0, inWeek = 0, run = 0;
+  let week = 0, inWeek = 0, run = 0, aim = goal;
   for (const s of [...sessions].sort((a, b) => a.start - b.start)) {
     const w = startOfWeek(s.start);
-    if (w !== week) { const gap = Math.round((w - week) / (7 * DAY)); if (gap > 1 || inWeek < goal) run = 0; week = w; inWeek = 0; }
-    if (++inWeek === goal) { run++; now.weeks = Math.max(now.weeks, run); }
+    if (w !== week) { const gap = Math.round((w - week) / (7 * DAY)); if (gap > 1 || inWeek < aim) run = 0; week = w; inWeek = 0; aim = aimFor(w, goal, aims); }
+    if (++inWeek === aim) { run++; now.weeks = Math.max(now.weeks, run); }
     now.n++;
     for (const i of s.items) {
       const x = BY_ID[i.ex]; if (!x || !i.sets.length) continue; seen.add(i.ex);

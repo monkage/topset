@@ -1,6 +1,7 @@
 import { useNavigation } from '@react-navigation/native';
 import { useKeepAwake } from 'expo-keep-awake';
 import { Crew } from '../crew/Crew';
+import { noise } from '../sound';
 import { missed } from '../words';
 import { NewBest, type Best } from '../NewBest';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -44,7 +45,7 @@ export function Workout() {
   useEffect(() => nav.addListener('blur', () => setSheet(null)), [nav]);
   const restLeft = a?.restEnd ? Math.ceil((a.restEnd - now) / 1000) : 0;
   const rang = useRef(0);
-  useEffect(() => { if (a?.restEnd && restLeft <= 0 && rang.current !== a.restEnd) { rang.current = a.restEnd; cheer(); patchActive({ restEnd: 0 }); } }, [restLeft, a?.restEnd]);
+  useEffect(() => { if (a?.restEnd && restLeft <= 0 && rang.current !== a.restEnd) { rang.current = a.restEnd; cheer(); noise('bell'); patchActive({ restEnd: 0 }); } }, [restLeft, a?.restEnd]);
   if (!a || !item) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
 
   const tag = tagOf(a, workouts), f = FIELD[tag.color];
@@ -62,7 +63,7 @@ export function Workout() {
     if (edit !== null) { setSets(at, item.sets.map((q, i) => (i === edit ? s : q))); setEdit(null); setW(tip.w); setR(tip.r); return; }
     const before = Math.max(bestMax(x.id, sessions), ...item.sets.filter((q) => q.w).map(oneRepMax), 0);
     const pb = x.kind === 'weight' && bestMax(x.id, sessions) > 0 && oneRepMax(s) > before * 1.002;
-    thump(); if (pb) { cheer(); setPop((n) => n + 1); setWon({ n: Date.now(), name: x.name, set: amount(x.kind, w, r), up: Math.round(oneRepMax(s) - before) }); }
+    thump(); if (!pb) noise('pop'); if (pb) { cheer(); setPop((n) => n + 1); setWon({ n: Date.now(), name: x.name, set: amount(x.kind, w, r), up: Math.round(oneRepMax(s) - before) }); }
     setFlash(pb ? 'Best set yet on this lift.' : x.kind !== 'time' && r < sug.lo && count > 0 ? missed(`${x.id}${count}`) : '');
     const sets = [...item.sets, s];
     setSets(at, sets);

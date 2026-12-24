@@ -4,6 +4,8 @@ import android.app.Activity
 import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
 import android.net.Uri
 import android.provider.OpenableColumns
 import expo.modules.kotlin.Promise
@@ -82,6 +84,10 @@ class KeepModule : Module() {
     }
     Function("seenRestore") { Notes.drop(context, Notes.RESTORED) }
 
+    // Short sounds. SoundPool never stops the music someone is training to.
+    Function("sound") { name: String -> if (!hushed()) Sounds.play(context, name) }
+    Function("hushed") { hushed() }
+
     // Health Connect opens the app this way when someone taps its privacy policy link.
     OnNewIntent { asked = it.action }
     Function("asksPrivacy") {
@@ -89,6 +95,16 @@ class KeepModule : Module() {
       val yes = asked == "androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" || asked == "android.intent.action.VIEW_PERMISSION_USAGE"
       asked = null
       yes
+    }
+  }
+
+  /** On silent or vibrate nothing plays out loud, but headphones still get sound. */
+  private fun hushed(): Boolean {
+    val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    if (audio.ringerMode == AudioManager.RINGER_MODE_NORMAL) return false
+    return audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).none {
+      it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || it.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
+        it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET || it.type == AudioDeviceInfo.TYPE_USB_HEADSET || it.type == BLE_HEADSET
     }
   }
 

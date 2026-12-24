@@ -5,7 +5,7 @@ import { BY_ID } from './data/exercises';
 import { cancelRest, scheduleRest } from './lib/rest';
 
 export function startWorkout(w: Pick<Workout, 'id' | 'name' | 'color'>, slots: Slot[]) {
-  set((s) => ({ active: { id: `w${Date.now()}`, day: w.id, name: w.name, color: w.color, place: s.place, start: Date.now(), last: Date.now(), end: 0, at: 0, restEnd: 0, items: slots.map((q) => ({ ex: q.ex, target: q.sets, pair: q.pair, sets: [] })) } }));
+  set((s) => ({ active: { id: `w${Date.now()}`, day: w.id, name: w.name, color: w.color, split: s.split ? s.splits.find((q) => q.id === s.splitId)?.name.trim() || undefined : undefined, place: s.place, start: Date.now(), last: Date.now(), end: 0, at: 0, restEnd: 0, items: slots.map((q) => ({ ex: q.ex, target: q.sets, pair: q.pair, sets: [] })) } }));
 }
 export const patchActive = (p: Partial<Active>) => set((s) => (s.active ? { active: { ...s.active, last: Date.now(), ...p } } : {}));
 export function setSets(i: number, sets: SetLog[]) {

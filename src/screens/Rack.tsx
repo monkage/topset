@@ -11,7 +11,7 @@ import { Bar, Sheet, T, Tap } from '../ui';
 import { ActiveBar, TopBar, useTop } from './shared';
 
 const n0 = (n: number) => n.toLocaleString('en-CA');
-export function useMedals() { const s = useApp((q) => q.sessions), g = useApp((q) => q.weekGoal); return useMemo(() => medals(s, g), [s, g]); }
+export function useMedals() { const s = useApp((q) => q.sessions), g = useApp((q) => q.weekGoal), a = useApp((q) => q.aims); return useMemo(() => medals(s, g, a), [s, g, a]); }
 export function MedalSheet({ m, onClose }: { m: Medal | null; onClose: () => void }) {
   const t = useTheme();
   return (

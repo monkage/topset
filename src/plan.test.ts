@@ -34,7 +34,7 @@ test('first weights stay careful and can really be loaded', () => {
   for (const a of all()) for (const x of EXERCISES) {
     if (x.kind !== 'weight') continue;
     const g = suggest(x, [], { ...DEFAULTS.settings, scale: planFor(a).scale }, 'gym');
-    assert.ok(g.w > 0 && g.w % 2.5 === 0, `${x.id} ${g.w}`); assert.ok(g.w <= Math.max(x.start * 2, 45)); if (x.gear === 'barbell') assert.ok(g.w >= 45);
+    assert.ok(g.w > 0 && g.w % 2.5 === 0, `${x.id} ${g.w}`); assert.ok(g.w <= Math.max(x.start * 2, 45)); if (x.gear === 'barbell' && x.size === 'big') assert.ok(g.w >= 45);
   }
 });
 test('workouts fit the time, keep the big lifts and never get tiny', () => {

@@ -2,50 +2,50 @@
 import { BY_ID, GEAR_LABEL, MUSCLE_LABEL, type Color, type Exercise, type Gear, type HomeGear, type Muscle, type Slot, type Workout } from './data/exercises';
 import type { Routine } from './data/mobility';
 import type { WarmStyle } from './data/moves';
-import type { Goal, Item, Range, Session, SetLog, Settings } from './engine';
+import type { Aim, Goal, Item, Range, Session, SetLog, Settings } from './engine';
 import type { Answers } from './plan';
 import type { Food, Me, Meal, Pick as Dish } from './food';
 import type { Cardio, CardioKind, Weigh } from './health';
 import type { AppState, Part, SavedSplit } from './store';
 
 /** What stays on this phone and never goes into a backup file. */
-export type OnlyHere = 'ready' | 'example' | 'active' | 'clips' | 'photos' | 'health' | 'later' | 'agreed' | 'keep' | 'trouble' | 'setUp';
+export type OnlyHere = 'ready' | 'example' | 'active' | 'clips' | 'photos' | 'health' | 'later' | 'agreed' | 'keep' | 'trouble' | 'setUp' | 'online';
 export type Saved = Omit<AppState, OnlyHere>;
 export const FORMAT = 3, MAX_TEXT = 20 * 1024 * 1024;
 
-type Check<X> = (v: unknown) => X | undefined;
+export type Check<X> = (v: unknown) => X | undefined;
 type Must<X> = { [K in keyof X as undefined extends X[K] ? never : K]-?: Check<X[K]> };
 type May<X> = { [K in keyof X as undefined extends X[K] ? K : never]-?: Check<NonNullable<X[K]>> };
 const BAD = new Set(['__proto__', 'constructor', 'prototype']);
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
-const str = (max = 200): Check<string> => (v) => (typeof v === 'string' ? v.slice(0, max) : undefined);
-const num = (lo: number, hi: number): Check<number> => (v) => (typeof v === 'number' && v >= lo && v <= hi ? v : undefined);
-const bool: Check<boolean> = (v) => (typeof v === 'boolean' ? v : undefined);
-const one = <X extends string | number>(...all: X[]): Check<X> => (v) => all.find((q) => q === v);
-const orNull = <X,>(c: Check<X>): Check<X | null> => (v) => (v === null ? null : c(v));
+export const str = (max = 200): Check<string> => (v) => (typeof v === 'string' ? v.slice(0, max) : undefined);
+export const num = (lo: number, hi: number): Check<number> => (v) => (typeof v === 'number' && v >= lo && v <= hi ? v : undefined);
+export const bool: Check<boolean> = (v) => (typeof v === 'boolean' ? v : undefined);
+export const one = <X extends string | number>(...all: X[]): Check<X> => (v) => all.find((q) => q === v);
+export const orNull = <X,>(c: Check<X>): Check<X | null> => (v) => (v === null ? null : c(v));
 /** Keeps the good entries and leaves out the rest. */
-const list = <X,>(c: Check<X>, max = 20000): Check<X[]> => (v) => (Array.isArray(v) ? v.slice(-max).map(c).filter((q): q is Awaited<X> & X => q !== undefined) : undefined);
-const map = <X,>(c: Check<X>, key: RegExp = /^.{1,80}$/): Check<Record<string, X>> => (v) => {
+export const list = <X,>(c: Check<X>, max = 20000): Check<X[]> => (v) => (Array.isArray(v) ? v.slice(-max).map(c).filter((q): q is Awaited<X> & X => q !== undefined) : undefined);
+export const map = <X,>(c: Check<X>, key: RegExp = /^.{1,80}$/): Check<Record<string, X>> => (v) => {
   if (!isObj(v)) return undefined;
   const out: Record<string, X> = {};
   for (const [k, q] of Object.entries(v)) { const r = !BAD.has(k) && key.test(k) ? c(q) : undefined; if (r !== undefined) out[k] = r; }
   return out;
 };
 /** An object is only used when everything it must have is there. Extras are dropped. The types make sure no field is forgotten. */
-const obj = <X extends object>(must: Must<X>, may: May<X>): Check<X> => (v) => {
+export const obj = <X extends object>(must: Must<X>, may: May<X>): Check<X> => (v) => {
   if (!isObj(v)) return undefined;
   const out: Record<string, unknown> = {};
   for (const [k, c] of Object.entries(must as Record<string, Check<unknown>>)) { const r = c(v[k]); if (r === undefined) return undefined; out[k] = r; }
   for (const [k, c] of Object.entries(may as Record<string, Check<unknown>>)) { const r = v[k] === undefined ? undefined : c(v[k]); if (r !== undefined) out[k] = r; }
   return out as X;
 };
-const when = <X,>(c: Check<X>, ok: (x: X) => boolean): Check<X> => (v) => { const r = c(v); return r !== undefined && ok(r) ? r : undefined; };
+export const when = <X,>(c: Check<X>, ok: (x: X) => boolean): Check<X> => (v) => { const r = c(v); return r !== undefined && ok(r) ? r : undefined; };
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/, id = str(80), time = num(0, 4e12), lb = num(0, 2000), reps = num(0, 10000);
 const web = when(str(2000), (u) => /^https?:\/\/[^\s"'<>]+$/i.test(u));
-const color = one<Color>('blue', 'yellow', 'red', 'green', 'pink', 'black'), place = one('gym' as const, 'home' as const);
-const muscle = one(...(Object.keys(MUSCLE_LABEL) as Muscle[])), gear = one(...(Object.keys(GEAR_LABEL) as Gear[]));
+export const color = one<Color>('blue', 'yellow', 'red', 'green', 'pink', 'black'), place = one('gym' as const, 'home' as const);
+export const muscle = one(...(Object.keys(MUSCLE_LABEL) as Muscle[])), gear = one(...(Object.keys(GEAR_LABEL) as Gear[]));
 const homeGear = one<HomeGear>('dumbbells', 'bench', 'chair', 'bed', 'backpack', 'bands', 'bar');
 const range = when(obj<Range>({ lo: num(1, 1000), hi: num(1, 1000) }, {}), (r) => r.lo <= r.hi);
 const food4 = when(list(num(0, 1000), 4), (q) => q.length === 4) as Check<[number, number, number, number]>;
@@ -54,7 +54,7 @@ const dish = obj<Dish>(DISH, DISH_MAY);
 const eaten = obj<Food>({ ...DISH, id }, { ...DISH_MAY, meal: one<Meal>('breakfast', 'lunch', 'dinner', 'snack') });
 const PATTERN = [...new Set(Object.values(BY_ID).map((x) => x.pattern))], CARDIO: CardioKind[] = ['walk', 'run', 'bike', 'row', 'stairs', 'cross', 'sport'];
 
-const custom: Check<Exercise> = obj<Exercise>({
+export const custom: Check<Exercise> = obj<Exercise>({
   id, name: str(80), gear, pattern: one(...PATTERN), main: list(muscle, 20), also: list(muscle, 20), size: one('big' as const, 'small' as const), kind: one('weight' as const, 'reps' as const, 'time' as const), step: num(0, 200), start: lb, home: bool, cues: list(str(500), 20),
 }, { hidden: bool, homeOnly: bool, harder: id, needs: list((v: unknown) => (Array.isArray(v) ? list(homeGear, 10)(v) : homeGear(v)), 10) as Check<NonNullable<Exercise['needs']>> });
 
@@ -64,7 +64,7 @@ const shape = (known: (ex: string) => boolean): { [K in keyof Saved]-?: Check<Sa
   const setLog = obj<SetLog>({ w: lb, r: reps, left: one(0 as const, 1 as const, 3 as const) }, {});
   const item = obj<Item>({ ex, target: num(0, 100), sets: list(setLog, 100) }, { pair: bool });
   const slot = obj<Slot>({ ex, sets: num(1, 100) }, { pair: bool });
-  const session = when(obj<Session>({ id, day: id, place, start: time, end: time, items: list(item, 100) }, { name: str(80), color, idle: time, note: str(5000), feel: one(1 as const, 2 as const, 3 as const) }), (q) => q.items.length > 0);
+  const session = when(obj<Session>({ id, day: id, place, start: time, end: time, items: list(item, 100) }, { name: str(80), split: str(80), from: str(40), color, idle: time, note: str(5000), feel: one(1 as const, 2 as const, 3 as const) }), (q) => q.items.length > 0);
   const week = when(list(orNull(id), 7), (d) => d.length === 7);
   const parts = map(list(obj<{ t: number; v: number }>({ t: time, v: num(0, 1000) }, {})), /^(waist|chest|arm|thigh|hips)$/) as Check<Partial<Record<Part, { t: number; v: number }[]>>>;
   const on = map(bool);
@@ -81,7 +81,8 @@ const shape = (known: (ex: string) => boolean): { [K in keyof Saved]-?: Check<Sa
     cardio: list(obj<Cardio>({ id, t: time, kind: one(...CARDIO), min: num(0, 2880) }, { km: num(0, 1000) })),
     goals: list(obj<Goal>({ ex, lb, reps, t: time, from: lb }, {}), 200),
     remind: obj<AppState['remind']>({ on: bool, hour: num(0, 23), minute: num(0, 59) }, {}),
-    myFoods: list(dish, 2000), scanned: map(dish), usual: list(obj<AppState['usual'][number]>({ id, name: str(80), items: list(dish, 100) }, {}), 500), showFood: bool, pals: bool,
+    myFoods: list(dish, 2000), scanned: map(dish), usual: list(obj<AppState['usual'][number]>({ id, name: str(80), items: list(dish, 100) }, {}), 500), showFood: bool, pals: bool, sounds: bool, ownGoal: orNull(obj<NonNullable<AppState['ownGoal']>>({ kcal: num(800, 10000), p: num(0, 1000), c: num(0, 2000), f: num(0, 1000) }, {})),
+    aims: list(obj<Aim>({ t: time, n: num(1, 7) }, {}), 2000), nextSplit: orNull(obj<NonNullable<AppState['nextSplit']>>({ id, from: time }, {})),
     weekGoal: num(1, 7), split: orNull(week), splits: list(obj<SavedSplit>({ id, name: str(80), days: week }, {}), 200), splitId: orNull(id),
     warmStyle: one<WarmStyle>('stand', 'floor', 'sets', 'own'), warmOwn: list(id, 100), homeSet: bool, easyAsk: time, gymName: str(40),
     sessions: list(session), body: list(obj<Weigh>({ t: time, lb: num(20, 1500) }, { from: one('h' as const) })),
@@ -98,7 +99,7 @@ export function clean(from: Record<string, unknown>): Partial<Saved> {
   return r;
 }
 export const pack = (s: AppState): string => {
-  const { ready: _1, example: _2, active: _3, clips: _4, photos: _5, health: _6, later: _7, agreed: _8, keep: _9, trouble: _0, setUp: _a, ...rest } = s;
+  const { ready: _1, example: _2, active: _3, clips: _4, photos: _5, health: _6, later: _7, agreed: _8, keep: _9, trouble: _0, setUp: _a, online: _b, ...rest } = s;
   return JSON.stringify(rest satisfies Saved);
 };
 export const wrap = (packed: string): string => `{"app":"topset","v":${FORMAT},"saved":"${new Date().toISOString()}",${packed.slice(1)}`;

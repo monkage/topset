@@ -42,9 +42,10 @@ import { SetUp, SetUpScreen } from './src/screens/SetUp';
 import { Welcome } from './src/screens/Welcome';
 import { useReminders } from './src/remind';
 import { syncHealth } from './src/sync';
-import { UpdatePopup } from './src/UpdatePopup';
+import { UpdatePopup, VERSION } from './src/UpdatePopup';
 import { exampleHistory } from './src/seed';
-import { flush, load, rawText, useApp } from './src/store';
+import { flush, load, rawText, turnWeek, useApp } from './src/store';
+import { PREVIEW } from './src/preview';
 import { F, useTheme } from './src/theme';
 import { Icon, type IconName } from './src/ui';
 
@@ -66,11 +67,11 @@ export default function App() {
   const ready = useApp((s) => s.ready); const t = useTheme();
   const [fonts, failed] = useFonts({ SofiaSans_400Regular, SofiaSans_600SemiBold, SofiaSans_800ExtraBold, SofiaSansExtraCondensed_800ExtraBold });
   const trouble = useApp((s) => s.trouble), fresh = useApp((s) => !s.setUp && !s.sessions.length && !s.active), agreed = useApp((s) => (s.agreed?.v ?? 0) >= LEGAL_V), [restored, setRestored] = useState(false), [policy, setPolicy] = useState(false);
-  const start = () => load(Platform.OS === 'web' ? () => exampleHistory() : undefined).then(() => { if (afterRestore()) setRestored(true); });
+  const start = () => load(PREVIEW ? () => exampleHistory() : undefined, VERSION).then(() => { if (afterRestore()) setRestored(true); });
   useEffect(() => { if (ready && agreed) { syncHealth(); return startKeeping(); } }, [ready, agreed]);
   useEffect(() => {
     start(); if (asksPrivacy()) setPolicy(true);
-    const sub = AppState.addEventListener('change', (s) => { if (s !== 'active') flush(); else { checkQuiet(); syncHealth(); if (asksPrivacy()) setPolicy(true); } });
+    const sub = AppState.addEventListener('change', (s) => { if (s !== 'active') flush(); else { checkQuiet(); turnWeek(); syncHealth(); if (asksPrivacy()) setPolicy(true); } });
     const quiet = setInterval(() => checkQuiet(), 5000);
     return () => { sub.remove(); clearInterval(quiet); };
   }, []);
