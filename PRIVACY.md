@@ -11,7 +11,7 @@ Topset is a free app made by monkage, one person. Questions and requests about p
 ## What is saved on your phone
 
 - Your workouts, splits, notes, links, goals and settings.
-- What you choose to enter about yourself: weight, body measurements, height, age, sex, food, water and cardio.
+- What you choose to tell it about yourself, such as your training goal and experience, weight, body measurements, height, age, sex, food, water and cardio.
 - If you connect Health Connect: your steps, weight, height, sleep and resting heart rate.
 - Videos and photos you add.
 

@@ -1,0 +1,15 @@
+appId: com.monkage.topset
+---
+- repeat:
+    times: 4
+    commands:
+      - tapOn: { text: 'Exercises', retryTapIfNoChange: false }
+      - extendedWaitUntil: { visible: 'Pick a muscle', timeout: 6000 }
+      - tapOn: { text: 'Food', retryTapIfNoChange: false }
+      - extendedWaitUntil: { visible: 'calories left today', timeout: 6000 }
+      - tapOn: { text: 'Progress', retryTapIfNoChange: false }
+      - extendedWaitUntil: { visible: '(Your total|Medals)', timeout: 6000 }
+      - tapOn: { text: 'Settings', retryTapIfNoChange: false }
+      - extendedWaitUntil: { visible: 'Reps per set', timeout: 6000 }
+      - tapOn: { text: 'Today', retryTapIfNoChange: false }
+      - extendedWaitUntil: { visible: '(Start workout|Train anyway)', timeout: 6000 }

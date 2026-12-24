@@ -10,7 +10,7 @@ const full = (): AppState => ({
   custom: [{ id: 'my1', name: 'Belt squat', gear: 'machine', pattern: 'squat', main: ['quadriceps'], also: ['gluteal'], size: 'big', kind: 'weight', step: 5, start: 20, home: true, cues: ['Slow'], needs: ['chair', ['bed', 'bench']] }],
   links: { my1: ['https://youtu.be/abc'] }, notes: { 'db-bench': 'Seat 4' }, measures: { waist: [{ t: 1.7e12, v: 33.5 }] },
   settings: { ...DEFAULTS.settings, per: { 'db-bench': { lo: 6, hi: 9, step: 2.5 } }, easyUntil: 1.8e12 },
-  routines: [{ id: 'r1', name: 'Hips', moves: ['a', 'b'] }], mobPlan: [['r1'], [], [], [], [], [], []], mobLog: { '2026-12-01': ['r1'] }, me: { sex: 'm', age: 20, cm: 178, goal: 'gain' },
+  routines: [{ id: 'r1', name: 'Hips', moves: ['a', 'b'] }], mobPlan: [['r1'], [], [], [], [], [], []], mobLog: { '2026-12-01': ['r1'] }, about: { aim: 'muscle', level: 'some', now: 2, days: 4, minutes: 45, place: 'gym', sex: 'm', age: 20, cm: 178, lb: 170, steps: 5500 }, me: { sex: 'm', age: 20, cm: 178, goal: 'gain' },
   sleep: { '2026-12-01': 430 }, pulse: { '2026-12-01': 58 }, healthCm: 178, myFoods: [{ name: 'Nihari', kcal: 420, p: 30 }], scanned: { '0123': { name: 'Bar', kcal: 200, p: 20, per: [400, 40, 30, 10] } }, usual: [{ id: 'u1', name: 'Lunch', items: [{ name: 'Rice', kcal: 200, p: 4 }] }],
   split: ['A', null, 'B', null, 'A', null, null], splits: [{ id: 's1', name: 'Mine', days: ['A', null, 'B', null, 'A', null, null] }], splitId: 's1',
 });

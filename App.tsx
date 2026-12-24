@@ -36,7 +36,7 @@ import { asksPrivacy } from './src/lib/keep';
 import { afterRestore } from './src/restored';
 import { BackupScreen, CannotRead } from './src/screens/Backup';
 import { LegalCover, LegalScreen } from './src/screens/Legal';
-import { SetUp } from './src/screens/SetUp';
+import { SetUp, SetUpScreen } from './src/screens/SetUp';
 import { Welcome } from './src/screens/Welcome';
 import { useReminders } from './src/remind';
 import { syncHealth } from './src/sync';
@@ -76,7 +76,7 @@ export default function App() {
   if (!ready || !(fonts || failed)) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
   if (trouble === 'read') return <SafeAreaProvider><StatusBar style="light" /><CannotRead onRetry={start} raw={rawText} /></SafeAreaProvider>;
   if (!agreed || policy) return <SafeAreaProvider><StatusBar style={policy && !t.dark ? 'dark' : 'light'} />{policy ? <LegalCover doc="privacy" onClose={() => setPolicy(false)} /> : <Welcome restored={restored} />}</SafeAreaProvider>;
-  if (fresh) return <SafeAreaProvider><StatusBar style="dark" /><SetUp /></SafeAreaProvider>;
+  if (fresh) return <SafeAreaProvider><SetUp onDone={() => {}} /></SafeAreaProvider>;
   const base = t.dark ? DarkTheme : DefaultTheme;
   return (
     <SafeAreaProvider>
@@ -94,6 +94,7 @@ export default function App() {
           <Stack.Screen name="Routine" component={RoutineScreen} />
           <Stack.Screen name="Workouts" component={WorkoutList} />
           <Stack.Screen name="Health" component={HealthScreen} />
+          <Stack.Screen name="SetUp" component={SetUpScreen} options={{ animation: 'slide_from_bottom' }} />
           <Stack.Screen name="Backup" component={BackupScreen} />
           <Stack.Screen name="Legal" component={LegalScreen} />
           <Stack.Screen name="Home" component={HomeGearScreen} />

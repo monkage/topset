@@ -17,7 +17,7 @@ adb shell bmgr enable true; adb shell settings put secure backup_auto_restore 1
 adb shell bmgr transport com.android.localtransport/.LocalTransport
 adb install "$APK"; ok $? "installs"
 # A first start can be slow, so it is tried several times, with and without animations.
-SEEN=0; for try in 1 2 3 4 5 6; do adb shell settings put global animator_duration_scale $((try % 2)); adb shell pm clear $PKG >/dev/null; adb shell am start -n $PKG/.MainActivity >/dev/null; HIT=0; for look in 1 2 3 4 5 6; do sleep 5; adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q "Read the terms" && { HIT=1; break; }; done; [ $HIT = 1 ] && SEEN=$((SEEN+1)) || adb exec-out screencap -p > "$OUT/blank-$try.png"; done
+SEEN=0; for try in 1 2 3 4 5 6; do adb shell settings put global animator_duration_scale $((try % 2)); adb shell pm clear $PKG >/dev/null; sleep 2; adb shell am start -n $PKG/.MainActivity >/dev/null; HIT=0; for look in 1 2 3 4 5 6; do sleep 5; adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q "Read the terms" && { HIT=1; break; }; done; [ $HIT = 1 ] && SEEN=$((SEEN+1)) || adb exec-out screencap -p > "$OUT/blank-$try.png"; done
 adb shell settings put global animator_duration_scale 0; echo "first screen seen $SEEN of 6 times"; [ $SEEN = 6 ]; ok $? "the first screen shows up on every fresh start ($SEEN of 6)"
 adb shell pm clear $PKG >/dev/null
 flow 1-restore-file.yaml "opens, asks to agree, restores a backup file"
@@ -28,7 +28,7 @@ adb exec-out screencap -p > "$OUT/after-pick.png"
 flow 1b-restored.yaml "the workouts in the file are in the app"
 flow 2-log-set.yaml "starts a workout and logs a set"
 flow 2b-finish.yaml "finishes and saves the workout"
-sleep 12; adb shell cat /sdcard/Download/topset-test.json > /tmp/auto.json; N=$(node -p "JSON.parse(require('fs').readFileSync('/tmp/auto.json','utf8')).sessions.length"); echo "$N workouts in the backup file"; [ "$N" = 15 ]; ok $? "the backup file updates by itself after a workout"
+sleep 12; adb shell cat /sdcard/Download/topset-test.json > /tmp/auto.json; N=$(node -p "JSON.parse(require('fs').readFileSync('/tmp/auto.json','utf8')).sessions.length"); echo "$N workouts in the backup file"; S=$(node -p "JSON.parse(require('fs').readFileSync('/tmp/topset-test.json','utf8')).sessions.length"); [ "$N" = $((S+1)) ]; ok $? "the backup file updates by itself after a workout"
 flow 3-backup-page.yaml "a copy on the same phone does not count as backed up" -e STEP=1 -e EXPECT='Not backed up'
 BEFORE=$(adb shell stat -c %Y /sdcard/Download/topset-test.json)
 flow 3b-save-file.yaml "opens the file screen to choose a place"
@@ -45,6 +45,7 @@ encrypted false; adb shell bmgr backupnow $PKG | tee "$OUT/backup-plain.txt"
 adb uninstall $PKG; adb install "$APK"; sleep 5
 flow 5-empty.yaml "without a screen lock nothing is sent to the cloud"
 flow 6-set-up.yaml "a new person can set it up"
+flow 7-tabs.yaml "every tap on a tab works the first time"
 adb logcat -d -s AndroidRuntime:E ReactNativeJS:V ExpoModulesCore:V DocumentsUI:W BackupManagerService:V FullBackup:V BackupXmlParserLogging:V > "$OUT/logcat.txt"
 ! grep -q "FATAL EXCEPTION" "$OUT/logcat.txt"; ok $? "no crashes"
 find ~/.maestro/tests -name '[01][0-9]*-*.png' -exec cp {} "$OUT" \; 2>/dev/null; ls ~/.maestro/tests/* | head -40
