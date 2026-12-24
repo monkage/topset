@@ -52,11 +52,12 @@ flow 4d-friends.yaml "joining, a group, a friend's profile and a fight" -e CODE=
 H=$((14 - 10#$(date -u +%H))); adb shell cmd alarm set-timezone "Etc/GMT$([ $H -gt 0 ] && echo "-$H" || echo "+$((-H))")" >/dev/null 2>&1; echo "phone time $(adb shell date)"
 flow 4f-alerts.yaml "turns on fight alerts"
 node tools/phone/fight.mjs "$CODE"; sleep 3; adb shell am kill $PKG; sleep 3
-JOB=$(adb shell dumpsys jobscheduler | grep -oE "JOB #u0a[0-9]+/[0-9]+: [0-9a-f]+ (@[^ ]+ )?$PKG" | grep -oE "/[0-9]+:" | tr -d '/:' | sort -u | tr '\n' ' '); echo "jobs $JOB"
-for j in $JOB; do adb shell cmd jobscheduler run -f $PKG "$j"; done
+adb shell dumpsys jobscheduler | grep -A3 "JOB .*$PKG" > "$OUT/jobs.txt"; JOBS=$(grep "JOB " "$OUT/jobs.txt" | grep -oE "/[0-9]+" | tr -d '/' | sort -u | head -12 | tr '\n' ' '); echo "jobs $JOBS"; grep "JOB " "$OUT/jobs.txt" | head -5
+for j in $JOBS 0; do adb shell cmd jobscheduler run -f -n androidx.work.systemjobscheduler $PKG "$j"; adb shell cmd jobscheduler run -f $PKG "$j"; done
 for try in $(seq 1 12); do sleep 5; adb shell dumpsys notification --noredact > "$OUT/alerts.txt"; grep -q "RackHog picked a fight" "$OUT/alerts.txt" && break; done
 grep -q "RackHog picked a fight" "$OUT/alerts.txt"; ok $? "with the app closed, the phone says that someone started a fight"
 flow 4g-alert-tap.yaml "tapping the alert opens Friends"
+adb logcat -d | grep -E "BackgroundTask|WM-Worker|WM-SystemJob|TaskService" | tail -40 | cut -c1-220 > "$OUT/alert-job.txt"; adb shell cmd statusbar collapse; adb shell input keyevent KEYCODE_HOME; sleep 1
 flow 4e-code.yaml "a split comes over by code" -e SPLIT="$SPLIT"
 adb shell dumpsys gfxinfo $PKG | grep -E 'Total frames|Janky|percentile' > "$OUT/frames.txt"; adb shell dumpsys meminfo $PKG | grep -E 'TOTAL|Graphics' >> "$OUT/frames.txt"
 adb shell settings put global animator_duration_scale 0

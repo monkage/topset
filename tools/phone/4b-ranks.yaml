@@ -4,11 +4,12 @@ appId: com.monkage.topset
 - extendedWaitUntil: { visible: 'Progress', timeout: 60000 }
 - repeat:
     times: 4
-    while: { notVisible: 'Your rank' }
+    while: { notVisible: '(Your rank|From your training)' }
     commands:
       - tapOn: 'Progress'
       - extendedWaitUntil: { visible: '(Your total|Medals)', timeout: 9000 }
 - takeScreenshot: 091-progress-moving
+- scrollUntilVisible: { element: 'All ranks', timeout: 30000, speed: 50 }
 - tapOn: 'All ranks'
 - extendedWaitUntil: { visible: '.*(of the way to|hit the mark for).*', timeout: 20000 }
 - waitForAnimationToEnd: { timeout: 2000 }
