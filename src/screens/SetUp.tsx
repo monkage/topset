@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { setStatusBarStyle } from 'expo-status-bar';
 import { GEAR_LABEL, HOME_LABEL, TEMPLATES, type Color, type Gear, type HomeGear } from '../data/exercises';
 import { tick } from '../lib/haptic';
-import { BLANK, easyDays, fitTime, planFor, type Answers } from '../plan';
+import { BLANK, bigStep, easyDays, fitTime, planFor, type Answers } from '../plan';
 import { addSplit, get, pickSplit, saveWeight, set, setSettings, useApp } from '../store';
 import { FIELD, PLATE, useTheme } from '../theme';
 import { Btn, Choice, Icon, Pop, Stepper, T, Tap } from '../ui';
@@ -102,7 +102,7 @@ export function SetUp({ onDone }: { onDone: () => void }) {
         {step === 'days' && <>
           <Choice value={a.days} onChange={(days) => { setTouched(true); put({ days }); }} options={[2, 3, 4, 5, 6].map((v) => ({ v, t: String(v) }))} />
           <T w="b" size={20} style={{ marginTop: 20 }}>{planFor(a).preset}</T><T size={17} style={{ marginTop: 2 }}>{planFor(a).why[0].p}</T>
-          <T c={t.sub} style={{ marginTop: 14 }}>{a.now !== null && a.days - a.now > 2 ? `That is a lot more than now. ${easyDays(a)} is easier to keep up, and you can add days later.` : a.days === easyDays(a) ? 'A good fit for where you are now.' : 'Miss a day and it waits for you.'}</T>
+          <T c={t.sub} style={{ marginTop: 14 }}>{bigStep(a) ? `That is a lot more than now. ${easyDays(a)} is easier to keep up, and you can add days later.` : a.days === easyDays(a) ? 'A good fit for where you are now.' : 'Miss a day and it waits for you.'}</T>
         </>}
         {step === 'place' && <>
           <Choice value={a.place} onChange={(place) => put({ place })} options={[{ v: 'gym', t: 'At a gym' }, { v: 'home', t: 'At home' }]} />

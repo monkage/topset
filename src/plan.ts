@@ -12,6 +12,9 @@ export const BLANK: Answers = { aim: null, level: null, now: null, days: 3, minu
 /** A number of days that is likely to last, from how often you train now. */
 export const easyDays = (a: Pick<Answers, 'now' | 'level'>): number => (a.now === null ? 3 : a.now === 0 ? (a.level === 'years' ? 3 : 2) : a.now === 2 ? 3 : a.now === 4 ? 4 : 5);
 
+/** True when the days asked for are far more than now, and more than would be suggested. */
+export const bigStep = (a: Pick<Answers, 'now' | 'level' | 'days'>): boolean => a.now !== null && a.days - a.now > 2 && a.days > easyDays(a);
+
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 /** How much to scale the built-in first weights, which suit a man of about 170 lb who is new. Kept low on purpose: the next set goes up if it was easy. */
 export function firstWeights(a: Answers): number {
@@ -61,6 +64,6 @@ export function planFor(a: Answers, now = Date.now()): Plan {
   if (a.minutes) why.push({ icon: 'clock', h: `About ${a.minutes} minutes`, p: a.minutes <= 30 ? 'Only the lifts that do the most.' : a.minutes <= 45 ? 'The big lifts first, then as much as fits.' : 'Room for the big lifts and the smaller ones.' });
   if (food) why.push({ icon: 'food', h: `${food.kcal.toLocaleString('en-CA')} calories a day`, p: `${food.goal === 'lose' ? 'To lose slowly and keep your strength.' : food.goal === 'gain' ? 'A little extra to build with.' : 'To hold your weight.'} About ${food.protein[0]} to ${food.protein[1]} g of protein. ${low && a.aim === 'lean' ? 'Your weight is already on the low side for your height, so this holds it steady.' : 'It is an estimate and gets better as you log.'}` });
   else if (young) why.push({ icon: 'food', h: 'No calorie target', p: 'Those are for adults. You can still log food, water and steps.' });
-  if (a.days - (a.now ?? a.days) > 2) why.push({ icon: 'heart', h: 'That is a big step up', p: `It is fine to start with ${easyDays(a)} days and add more once it feels normal. You can change it any time.` });
+  if (bigStep(a)) why.push({ icon: 'heart', h: 'That is a big step up', p: `It is fine to start with ${easyDays(a)} days and add more once it feels normal. You can change it any time.` });
   return { big, small, rest, weeklySets: a.level === 'years' ? 12 : fresh && a.level ? 8 : 10, scale, preset, me, food, why };
 }

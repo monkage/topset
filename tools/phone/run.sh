@@ -28,7 +28,7 @@ adb exec-out screencap -p > "$OUT/after-pick.png"
 flow 1b-restored.yaml "the workouts in the file are in the app"
 flow 2-log-set.yaml "starts a workout and logs a set"
 flow 2b-finish.yaml "finishes and saves the workout"
-sleep 12; adb shell cat /sdcard/Download/topset-test.json > /tmp/auto.json; N=$(node -p "JSON.parse(require('fs').readFileSync('/tmp/auto.json','utf8')).sessions.length"); echo "$N workouts in the backup file"; [ "$N" = 15 ]; ok $? "the backup file updates by itself after a workout"
+sleep 12; adb shell cat /sdcard/Download/topset-test.json > /tmp/auto.json; N=$(node -p "JSON.parse(require('fs').readFileSync('/tmp/auto.json','utf8')).sessions.length"); echo "$N workouts in the backup file"; S=$(node -p "JSON.parse(require('fs').readFileSync('/tmp/topset-test.json','utf8')).sessions.length"); [ "$N" = $((S+1)) ]; ok $? "the backup file updates by itself after a workout"
 flow 3-backup-page.yaml "a copy on the same phone does not count as backed up" -e STEP=1 -e EXPECT='Not backed up'
 BEFORE=$(adb shell stat -c %Y /sdcard/Download/topset-test.json)
 flow 3b-save-file.yaml "opens the file screen to choose a place"
@@ -45,6 +45,7 @@ encrypted false; adb shell bmgr backupnow $PKG | tee "$OUT/backup-plain.txt"
 adb uninstall $PKG; adb install "$APK"; sleep 5
 flow 5-empty.yaml "without a screen lock nothing is sent to the cloud"
 flow 6-set-up.yaml "a new person can set it up"
+flow 7-tabs.yaml "every tap on a tab works the first time"
 adb logcat -d -s AndroidRuntime:E ReactNativeJS:V ExpoModulesCore:V DocumentsUI:W BackupManagerService:V FullBackup:V BackupXmlParserLogging:V > "$OUT/logcat.txt"
 ! grep -q "FATAL EXCEPTION" "$OUT/logcat.txt"; ok $? "no crashes"
 find ~/.maestro/tests -name '[01][0-9]*-*.png' -exec cp {} "$OUT" \; 2>/dev/null; ls ~/.maestro/tests/* | head -40

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { BY_ID, DEFAULT_PLAN, EXERCISES, TEMPLATES } from './data/exercises';
 import { minutesFor, suggest } from './engine';
 import { bmi } from './food';
-import { BLANK, easyDays, firstWeights, fitTime, planFor, type Answers } from './plan';
+import { BLANK, bigStep, easyDays, firstWeights, fitTime, planFor, type Answers } from './plan';
 import { DEFAULTS } from './store';
 
 const all = function* (): Generator<Answers> {
@@ -44,6 +44,10 @@ test('workouts fit the time, keep the big lifts and never get tiny', () => {
     if (out.some((q) => BY_ID[q.ex].size === 'small') && out.length > 3) assert.equal(out.filter((q) => BY_ID[q.ex].size === 'big').length, slots.filter((q) => BY_ID[q.ex].size === 'big').length);
   }
   assert.deepEqual(fitTime(DEFAULT_PLAN.A, 0, 90), DEFAULT_PLAN.A);
+});
+test('the days it suggests never come with a warning', () => {
+  for (const now of [0, 2, 4, 6, null] as const) for (const level of ['new', 'some', 'years', null] as const) { const q = { now, level }; assert.equal(bigStep({ ...q, days: easyDays(q) }), false); }
+  assert.equal(bigStep({ now: 0, level: 'new', days: 5 }), true);
 });
 test('the suggested days are a step up from now, not a leap', () => {
   assert.equal(easyDays({ now: 0, level: 'new' }), 2); assert.equal(easyDays({ now: 2, level: 'new' }), 3); assert.equal(easyDays({ now: 6, level: 'years' }), 5); assert.equal(easyDays({ now: null, level: null }), 3);

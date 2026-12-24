@@ -33,6 +33,12 @@ appId: com.monkage.topset
 - extendedWaitUntil: { visible: '(Start workout|Train anyway)', timeout: 20000 }
 - waitForAnimationToEnd: { timeout: 3000 }
 - takeScreenshot: 15-first-today
-- tapOn: 'Food'
-- extendedWaitUntil: { visible: 'calories left today', timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- repeat:
+    times: 3
+    while: { notVisible: 'calories left today' }
+    commands:
+      - tapOn: 'Food'
+      - waitForAnimationToEnd: { timeout: 2000 }
+- assertVisible: 'calories left today'
 - takeScreenshot: 16-first-food
