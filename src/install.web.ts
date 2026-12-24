@@ -9,5 +9,5 @@ export const insideApp = () => /Instagram|FBAN|FBAV|Snapchat|musical_ly|TikTok|L
 export function settle() {
   if (PREVIEW) return;
   navigator.storage?.persist?.().catch(() => {});
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
 }

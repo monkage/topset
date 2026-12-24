@@ -34,7 +34,7 @@ export function RankRow() {
     <Tap label={k.step === null ? `No rank yet. ${START}` : `${rankName(k.step)}. ${nextLine(k)}`} onPress={() => nav.navigate('Ranks')} style={{ backgroundColor: c.bg, borderRadius: 24, height: 148, overflow: 'hidden', paddingLeft: 124, paddingRight: 16, justifyContent: 'center', alignItems: 'stretch' }}>
       <Rays step={k.step} at={0.6} />
       <View style={{ position: 'absolute', left: 0, bottom: 2, opacity: k.step === null ? 0.55 : 1 }}><Form step={step} size={122} /></View>
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}><T w="x" size={38} c={c.ink} style={{ flex: 1 }}>{k.step === null ? 'No rank yet' : rankName(k.step)}</T>{k.step !== null && <Badge step={k.step} size={58} />}</View>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}><T w="x" size={k.step !== null && rankName(k.step).length > 12 ? 30 : 38} c={c.ink} style={{ flex: 1 }}>{k.step === null ? 'No rank yet' : rankName(k.step)}</T>{k.step !== null && <Badge step={k.step} size={58} />}</View>
       {k.step !== null && <View style={{ marginVertical: 7 }}><Bar value={k.share} h={10} color={c.bar} bg={SHADE} /></View>}
       <T size={15} w="s" c={c.ink}>{k.proving ? 'One more like that to move up' : nextLine(k)}</T>
     </Tap>
@@ -64,7 +64,7 @@ export function Ranks() {
           <View style={{ alignItems: 'center', opacity: k.step === null ? 0.6 : 1 }}><Form step={k.step ?? 0} size={size} still={k.step === null} /></View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
             {k.step !== null && <View style={{ marginLeft: -10 }}><Badge step={k.step} size={118} /></View>}
-            <View style={{ flex: 1 }}><T w="x" size={58} c={c.ink} accessibilityRole="header" style={{ letterSpacing: -0.5 }}>{k.step === null ? 'No rank yet' : rankName(k.step)}</T>{k.step !== null && <View style={{ alignSelf: 'flex-start', backgroundColor: '#14151A', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6, marginTop: 8 }}><T w="b" size={15} c="#FFFFFF">{ADDS[k.step]}</T></View>}</View>
+            <View style={{ flex: 1 }}><T w="x" size={k.step !== null && rankName(k.step).length > 12 ? 44 : 58} c={c.ink} accessibilityRole="header" style={{ letterSpacing: -0.5 }}>{k.step === null ? 'No rank yet' : rankName(k.step)}</T>{k.step !== null && <View style={{ alignSelf: 'flex-start', backgroundColor: '#14151A', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6, marginTop: 8 }}><T w="b" size={15} c="#FFFFFF">{ADDS[k.step]}</T></View>}</View>
           </View>
           {k.step !== null && <View style={{ marginTop: 14 }}><Bar value={k.share} h={16} color={c.bar} bg={SHADE} /></View>}
           <T w="b" size={17} c={c.ink} style={{ marginTop: 10 }}>{nextLine(k)}</T>

@@ -9,7 +9,7 @@ fs.writeFileSync(`${OUT}/app.js`, js);
 fs.writeFileSync(`${OUT}/index.html`, `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Topset workout app</title>
-<meta name="claude:search" content="Topset, a strength workout tracker app preview. It suggests the next weight from your last sets, logs reps with a rest timer, shows a body map of the muscles each workout covers, and has drawings and form cues for 48 exercises. Blue and yellow workout days, large condensed numbers.">
+<meta name="claude:search" content="Topset, a strength workout tracker app preview. It suggests the next weight from your last sets, logs reps with a rest timer, shows a body map of the muscles each workout covers, and has drawings and form cues for 94 exercises. Blue and yellow workout days, large condensed numbers.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:light dark}

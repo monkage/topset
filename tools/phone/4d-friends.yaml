@@ -13,7 +13,6 @@ appId: com.monkage.topset
 - scrollUntilVisible: { element: 'I have a recovery code', timeout: 30000, speed: 60, centerElement: true }
 - tapOn: 'iron_ihsan'
 - inputText: 'gym_tester'
-- pressKey: enter
 - hideKeyboard
 - tapOn: 'Join'
 - extendedWaitUntil: { visible: 'Save your recovery code', timeout: 30000 }
