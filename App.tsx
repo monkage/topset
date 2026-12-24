@@ -49,6 +49,8 @@ import { UpdatePopup, VERSION } from './src/UpdatePopup';
 import { exampleHistory } from './src/seed';
 import { flush, load, rawText, turnWeek, useApp } from './src/store';
 import { PREVIEW } from './src/preview';
+import { needsInstall, settle } from './src/install';
+import { Install } from './src/screens/Install';
 import { F, useTheme } from './src/theme';
 import { Icon, type IconName } from './src/ui';
 
@@ -69,11 +71,11 @@ function Tabs() {
 export default function App() {
   const ready = useApp((s) => s.ready); const t = useTheme();
   const [fonts, failed] = useFonts({ SofiaSans_400Regular, SofiaSans_600SemiBold, SofiaSans_800ExtraBold, SofiaSansExtraCondensed_800ExtraBold });
-  const trouble = useApp((s) => s.trouble), fresh = useApp((s) => !s.setUp && !s.sessions.length && !s.active), agreed = useApp((s) => (s.agreed?.v ?? 0) >= LEGAL_V), [restored, setRestored] = useState(false), [policy, setPolicy] = useState(false);
+  const trouble = useApp((s) => s.trouble), fresh = useApp((s) => !s.setUp && !s.sessions.length && !s.active), agreed = useApp((s) => (s.agreed?.v ?? 0) >= LEGAL_V), [restored, setRestored] = useState(false), [policy, setPolicy] = useState(false), [wait, setWait] = useState(needsInstall);
   const start = () => load(PREVIEW ? () => exampleHistory() : undefined, VERSION).then(() => { if (afterRestore()) setRestored(true); });
   useEffect(() => { if (ready && agreed) { syncHealth(); const a = startKeeping(), b = startOnline(); return () => { a(); b(); }; } }, [ready, agreed]);
   useEffect(() => {
-    start(); if (asksPrivacy()) setPolicy(true);
+    settle(); start(); if (asksPrivacy()) setPolicy(true);
     const sub = AppState.addEventListener('change', (s) => { if (s !== 'active') flush(); else { checkQuiet(); turnWeek(); syncHealth(); if (asksPrivacy()) setPolicy(true); } });
     const quiet = setInterval(() => checkQuiet(), 5000);
     return () => { sub.remove(); clearInterval(quiet); };
@@ -81,6 +83,7 @@ export default function App() {
   useReminders();
   if (!ready || !(fonts || failed)) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
   if (trouble === 'read') return <SafeAreaProvider><StatusBar style="light" /><CannotRead onRetry={start} raw={rawText} /></SafeAreaProvider>;
+  if (wait) return <SafeAreaProvider><StatusBar style="light" /><Install onSkip={() => setWait(false)} /></SafeAreaProvider>;
   if (!agreed || policy) return <SafeAreaProvider><StatusBar style={policy && !t.dark ? 'dark' : 'light'} />{policy ? <LegalCover doc="privacy" onClose={() => setPolicy(false)} /> : <Welcome restored={restored} />}</SafeAreaProvider>;
   if (fresh) return <SafeAreaProvider><SetUp onDone={() => {}} /></SafeAreaProvider>;
   const base = t.dark ? DarkTheme : DefaultTheme;

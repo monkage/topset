@@ -36,6 +36,8 @@ export interface Target {
   /** Expected change in lb per week. */
   pace: number;
   goal: Me['goal'];
+  /** True when these are your own numbers. */
+  own?: boolean;
   /** Set when the goal asked for was changed for safety. */
   note?: string;
 }
@@ -71,6 +73,11 @@ export function target({ me, lb, steps, liftMinutes, eaten, weights, now = Date.
     protein: [Math.round((kg * 1.2) / 5) * 5, Math.round((kg * 1.6) / 5) * 5], fat: Math.round((kcal * 0.28) / 9 / 5) * 5, carbs: Math.round((kcal * 0.72 - kg * 1.4 * 4) / 4 / 5) * 5, pace: ((kcal - burn) * 7) / 3500, goal, note,
   };
 }
+
+/** The lowest daily number the app will hold, even when someone types their own. */
+export const floorFor = (me: Me, lb: number, burn: number) => (bmi(me.cm, lb) < 18.5 ? Math.round(burn / 10) * 10 : me.sex === 'm' ? 1500 : 1200);
+/** Your own numbers in place of the worked-out ones. */
+export function withOwn(t: Target, own: { kcal: number; p: number; c: number; f: number }, floor: number): Target { const kcal = Math.max(floor, own.kcal); return { ...t, kcal, protein: [own.p || t.protein[0], own.p || t.protein[1]], carbs: own.c, fat: own.f, pace: ((kcal - t.burn) * 7) / 3500, own: true, note: kcal > own.kcal ? 'Your own number was too low for you, so this is the least the app will use.' : undefined }; }
 
 const row = (name: string, g: number, kcal: number, p: number, c: number, f: number): Pick => ({ name, g, kcal, p, c, f, per: [kcal, p, c, f].map((v) => Math.round((v / g) * 1000) / 10) as [number, number, number, number] });
 /** Everyday foods in everyday portions, with rounded, typical values. Labels win when you have one. */

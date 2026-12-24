@@ -9,7 +9,12 @@ concurrency: { group: "phone-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   phone:
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 85
+    env:
+      # This build talks to a server on the test machine, never to the real one.
+      TOPSET_TEST: '1'
+      EXPO_PUBLIC_TOPSET_URL: http://127.0.0.1:5544
+      EXPO_PUBLIC_TOPSET_KEY: test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,7 +26,7 @@ jobs:
       - run: npm run check && npm test
       - uses: actions/cache/restore@v4
         id: apk
-        with: { path: app-test.apk, key: "apk-${{ hashFiles('src/**', 'modules/**', 'plugins/**', 'assets/**', 'App.tsx', 'app.json', 'package-lock.json') }}" }
+        with: { path: app-test.apk, key: "apk-${{ hashFiles('src/**', 'app.config.js', 'modules/**', 'plugins/**', 'assets/**', 'App.tsx', 'app.json', 'package-lock.json') }}" }
       - if: steps.apk.outputs.cache-hit != 'true'
         run: npx expo prebuild --platform android --no-install
       - name: Build
@@ -30,7 +35,7 @@ jobs:
         run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64 && cp app/build/outputs/apk/release/app-release.apk ../app-test.apk
       - uses: actions/cache/save@v4
         if: steps.apk.outputs.cache-hit != 'true'
-        with: { path: app-test.apk, key: "apk-${{ hashFiles('src/**', 'modules/**', 'plugins/**', 'assets/**', 'App.tsx', 'app.json', 'package-lock.json') }}" }
+        with: { path: app-test.apk, key: "apk-${{ hashFiles('src/**', 'app.config.js', 'modules/**', 'plugins/**', 'assets/**', 'App.tsx', 'app.json', 'package-lock.json') }}" }
       - name: Get the test tool
         run: curl -fsSL https://get.maestro.mobile.dev | bash
       - name: Let the emulator run fast

@@ -2,13 +2,13 @@
   "expo": {
     "name": "Topset",
     "slug": "topset",
-    "version": "1.12.0",
+    "version": "1.13.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "android": {
       "package": "com.monkage.topset",
-      "versionCode": 13,
+      "versionCode": 14,
       "adaptiveIcon": {
         "backgroundColor": "#0B49F5",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -56,7 +56,9 @@
     "web": {
       "favicon": "./assets/favicon.png",
       "bundler": "metro",
-      "output": "single"
+      "output": "single",
+      "name": "Topset",
+      "themeColor": "#0B49F5"
     },
     "plugins": [
       "expo-video",

@@ -6,6 +6,7 @@ import { GEAR_LABEL, type Gear } from '../data/exercises';
 import { set, setSettings, useApp } from '../store';
 import { useTheme } from '../theme';
 import { Crew } from '../crew/Crew';
+import { PREVIEW } from '../preview';
 import { noise } from '../sound';
 import { FriendsRow } from './Friends';
 import { Btn, Choice, Icon, Stepper, T, Tap } from '../ui';
@@ -63,8 +64,9 @@ export function SettingsScreen() {
       <H>Appearance</H>
       <Choice value={look} onChange={(v) => set({ appearance: v })} options={[{ v: 'auto', t: 'Match phone' }, { v: 'light', t: 'Light' }, { v: 'dark', t: 'Dark' }]} />
       <H>Updates</H>
-      <T c={t.sub} style={{ marginBottom: 12 }}>You have Topset {VERSION}. When a new version is out, a popup asks if you want it.</T>
-      <Btn title={canUpdate ? (looking ? 'Checking' : 'Check now') : 'Show me the popup'} icon="repeat" h={50} disabled={looking} onPress={async () => { if (!canUpdate) { showExample(); return; } setLooking(true); setFound(''); const r = await checkUpdate(true); setLooking(false); setFound(r === 'latest' ? 'You have the newest version.' : r === 'failed' ? 'Could not check. Try again when you are online.' : ''); }} />
+      <T c={t.sub} style={{ marginBottom: 12 }}>You have Topset {VERSION}. {canUpdate || PREVIEW ? 'When a new version is out, a popup asks if you want it.' : 'It updates by itself. Close it and open it again to get a new version.'}</T>
+      {(canUpdate || PREVIEW) &&
+      <Btn title={canUpdate ? (looking ? 'Checking' : 'Check now') : 'Show me the popup'} icon="repeat" h={50} disabled={looking} onPress={async () => { if (!canUpdate) { showExample(); return; } setLooking(true); setFound(''); const r = await checkUpdate(true); setLooking(false); setFound(r === 'latest' ? 'You have the newest version.' : r === 'failed' ? 'Could not check. Try again when you are online.' : ''); }} />}
       {!!found && <T accessibilityLiveRegion="polite" style={{ marginTop: 12 }}>{found}</T>}
       <T size={14} c={t.sub} style={{ marginTop: 30 }}>Exercise drawings by Everkinetic, CC BY-SA 4.0, recoloured. Food data by TempoLife (tempolife.app), CC BY 4.0, from USDA FoodData Central. Scanned products by Open Food Facts, ODbL. Body map by react-native-body-highlighter, MIT. Weights are suggestions, not medical advice.</T>
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}><Btn title="Privacy policy" h={48} style={{ flex: 1 }} onPress={() => nav.navigate('Legal', { doc: 'privacy' })} /><Btn title="Terms" h={48} style={{ flex: 1 }} onPress={() => nav.navigate('Legal', { doc: 'terms' })} /></View>

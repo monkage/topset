@@ -44,6 +44,11 @@ flow 4-welcome-back.yaml "after deleting and reinstalling, everything is back"
 adb shell settings put global animator_duration_scale 1; adb shell dumpsys gfxinfo $PKG reset >/dev/null
 flow 4b-ranks.yaml "ranks, the ladder and the rank-up moment work with animations on"
 flow 4c-crew.yaml "the mascots show up and change mood"
+# Friends and shared splits, against the real server code running on this machine.
+(npm i --no-save @electric-sql/pglite >/dev/null 2>&1; nohup node server/local.mjs > "$OUT/server.txt" 2>&1 &); for i in $(seq 40); do sleep 2; curl -fsS -X POST http://127.0.0.1:5544/rest/v1/rpc/ping -d '{}' >/dev/null 2>&1 && break; done
+read -r CODE SPLIT < <(node tools/phone/friend.mjs); echo "group $CODE split $SPLIT"; adb reverse tcp:5544 tcp:5544
+flow 4d-friends.yaml "joining, a group, a friend's profile and a fight" -e CODE="$CODE"
+flow 4e-code.yaml "a split comes over by code" -e SPLIT="$SPLIT"
 adb shell dumpsys gfxinfo $PKG | grep -E 'Total frames|Janky|percentile' > "$OUT/frames.txt"; adb shell dumpsys meminfo $PKG | grep -E 'TOTAL|Graphics' >> "$OUT/frames.txt"
 adb shell settings put global animator_duration_scale 0
 adb shell bmgr wipe com.android.localtransport/.LocalTransport $PKG

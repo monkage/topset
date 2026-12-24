@@ -1,0 +1,6 @@
+// The server on your own computer, for trying things: npm i --no-save @electric-sql/pglite && node server/local.mjs
+// Then build with EXPO_PUBLIC_TOPSET_URL=http://127.0.0.1:5544 and EXPO_PUBLIC_TOPSET_KEY=test
+import { PGlite } from '@electric-sql/pglite'; import fs from 'node:fs'; import http from 'node:http';
+const db = new PGlite(); await db.exec('create role anon nologin; create role authenticated nologin; grant usage on schema public to anon, authenticated;'); await db.exec(fs.readFileSync('server/setup.sql', 'utf8')); await db.exec('set role anon');
+http.createServer((q, r) => { let b = ''; q.on('data', (d) => (b += d)); q.on('end', async () => { const h = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Content-Type': 'application/json' }; if (q.method === 'OPTIONS') { r.writeHead(200, h); r.end(); return; }
+  const f = /^\/rest\/v1\/rpc\/(\w+)$/.exec(q.url)?.[1], a = JSON.parse(b || '{}'), k = Object.keys(a); try { const x = await db.query(`select public.${f}(${k.map((n, i) => `${n} => $${i + 1}`).join(',')}) as r`, k.map((n) => (a[n] && typeof a[n] === 'object' ? JSON.stringify(a[n]) : a[n]))); r.writeHead(200, h); r.end(JSON.stringify(x.rows[0].r)); } catch (e) { console.log(f, e.message); r.writeHead(400, h); r.end(JSON.stringify({ message: e.message })); } }); }).listen(5544, '127.0.0.1', () => console.log('up'));

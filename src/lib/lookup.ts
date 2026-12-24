@@ -15,4 +15,13 @@ export async function lookup(code: string): Promise<Found> {
     remember(code, food); return { food, from: 'web' };
   } catch { return { miss: 'offline' }; } finally { clearTimeout(k); }
 }
+/** Packaged food by name. Returns null when the database could not be reached. */
+export async function brands(q: string): Promise<Pick[] | null> {
+  const stop = new AbortController(), k = setTimeout(() => stop.abort(), 12000);
+  try {
+    const r = await fetch(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q.trim())}&search_simple=1&action=process&json=1&page_size=24&fields=code,product_name,brands,serving_quantity,nutriments`, { signal: stop.signal, headers: { 'User-Agent': 'Topset/1.13 (https://github.com/monkage/topset)' } });
+    if (!r.ok) return null; const d = (await r.json()) as { products?: { code?: string }[] };
+    const seen = new Set<string>(); return (d.products ?? []).flatMap((p) => { const x = fromLabel(String(p.code ?? ''), { product: p } as never); if (!x || seen.has(x.name)) return []; seen.add(x.name); return [x]; }).slice(0, 20);
+  } catch { return null; } finally { clearTimeout(k); }
+}
 export const remember = (code: string, food: Pick) => set((s) => ({ scanned: { ...s.scanned, [code]: { ...food, code } } }));

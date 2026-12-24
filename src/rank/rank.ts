@@ -39,7 +39,8 @@ const WOMAN: Record<Area, number> = { push: 0.51, pull: 0.57, legs: 0.58 };
 export function normFor(ex: string, sex: Who['sex'], lb: number): number {
   const a = areaOf(ex)!, w = Math.max(95, Math.min(330, lb));
   const m = NORM[ex] * (w / 180) ** 0.67, f = NORM[ex] * WOMAN[a] * (w / 140) ** 0.67;
-  return sex === 'm' ? m : sex === 'f' ? f : (m + f) / 2;
+  // Without knowing, it stays on the careful side. A rank that goes up later beats one that was too good to be true.
+  return sex === 'f' ? f : m;
 }
 const HALF_YEAR = 182 * 86400000;
 /** The heaviest you were in the half year before, so losing weight never lifts a rank. */
@@ -48,13 +49,13 @@ export function weightAt(who: Who, t: number): number {
   if (top) return top;
   const known = who.body.filter((b) => b.lb > 60);
   const past = known.filter((b) => b.t <= t); if (past.length) return past.reduce((a, b) => (b.t > a.t ? b : a)).lb;
-  return known.length ? known.reduce((a, b) => (b.t < a.t ? b : a)).lb : who.sex === 'f' ? 145 : who.sex === 'm' ? 175 : 160;
+  return known.length ? known.reduce((a, b) => (b.t < a.t ? b : a)).lb : who.sex === 'f' ? 145 : 175;
 }
 const GLITCH = 2.4;
 /** How good one set is. More than 12 reps counts as 12, so nobody has to test a single, or grind out thirty. */
 export function scoreSet(ex: string, q: SetLog, sex: Who['sex'], lb: number): number {
   const b = REPS[ex];
-  if (b && !(q.w > 0)) { const n = sex === 'm' ? b.man : sex === 'f' ? b.woman : (b.man + b.woman) / 2; return q.r > 0 ? Math.min(b.top, (1 + q.r / 30) / (1 + n / 30)) * Math.min(1, 0.35 + (q.r / n) * 0.9) : 0; }
+  if (b && !(q.w > 0)) { const n = sex === 'f' ? b.woman : b.man; return q.r > 0 ? Math.min(b.top, (1 + q.r / 30) / (1 + n / 30)) * Math.min(1, 0.35 + (q.r / n) * 0.9) : 0; }
   if (!(q.w > 0) || !NORM[ex] || !(q.r > 0)) return 0;
   const v = oneRepMax({ ...q, r: Math.min(12, q.r), left: q.r >= 12 ? 0 : q.left }) / normFor(ex, sex, lb);
   return v > GLITCH ? 0 : v;

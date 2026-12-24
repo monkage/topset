@@ -1,0 +1,23 @@
+// Puts the website and the iPhone version together in out/: node tools/site.mjs <folder with the web export>
+import crypto from 'node:crypto'; import fs from 'node:fs'; import path from 'node:path';
+const FROM = process.argv[2] ?? 'dist', OUT = 'out', APP = `${OUT}/app`, V = JSON.parse(fs.readFileSync('app.json', 'utf8')).expo.version;
+fs.rmSync(OUT, { recursive: true, force: true }); fs.cpSync('site', OUT, { recursive: true }); fs.cpSync(FROM, APP, { recursive: true });
+const art = fs.readFileSync('tools/show/art.js', 'utf8'), show = JSON.parse(/PAGE: string = (".*");/s.exec(fs.readFileSync('src/form/page.ts', 'utf8'))[1]);
+fs.writeFileSync(`${OUT}/art.js`, art); fs.writeFileSync(`${OUT}/fight.html`, show.replace('<head>', `<head><script>try{window.TOPSET=JSON.parse(decodeURIComponent(location.hash.slice(1)))}catch(e){}</script>`));
+fs.writeFileSync(`${OUT}/index.html`, fs.readFileSync(`${OUT}/index.html`, 'utf8').replaceAll('%V%', V).replace('/*MOVES*/', fs.readFileSync('tools/show/moves.css', 'utf8')));
+fs.writeFileSync(`${OUT}/.nojekyll`, '');
+// ---------- the app: icon, name and working without internet
+fs.writeFileSync(`${APP}/manifest.json`, JSON.stringify({ name: 'Topset', short_name: 'Topset', start_url: './', scope: './', display: 'standalone', orientation: 'portrait', background_color: '#0B49F5', theme_color: '#0B49F5', description: 'Free workout tracker', icons: [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }, { src: 'icon-180.png', sizes: '180x180', type: 'image/png' }] }));
+for (const n of ['icon-512.png', 'icon-180.png']) fs.copyFileSync(`site/${n}`, `${APP}/${n}`);
+let html = fs.readFileSync(`${APP}/index.html`, 'utf8');
+html = html.replace(/<meta name="viewport"[^>]*>/, '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">').replace(/<meta name="theme-color"[^>]*>/, '').replace('</head>', `<meta name="theme-color" content="#0B49F5"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Topset"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="description" content="Topset, a free workout tracker."><style>html,body{background:#0B49F5;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}input,textarea{font-size:max(16px,1em)}button:focus-visible,[role]:focus-visible{outline:3px solid #7fa0ff;outline-offset:2px}input,textarea{outline:none}@media(min-width:700px){body{background:#d5d8dd}#root{max-width:430px;max-height:932px;margin:auto;inset:0;position:absolute;border-radius:32px;overflow:hidden}}</style></head>`);
+fs.writeFileSync(`${APP}/index.html`, html);
+const all = []; const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((f) => { const p = path.join(d, f.name); if (f.isDirectory()) walk(p); else if (!/\.(map|ico)$|metadata\.json$/.test(f.name)) all.push(path.relative(APP, p)); }); walk(APP);
+const hash = crypto.createHash('sha256'); all.sort().forEach((f) => hash.update(f).update(fs.readFileSync(`${APP}/${f}`))); const id = hash.digest('hex').slice(0, 12);
+fs.writeFileSync(`${APP}/sw.js`, `// Keeps the whole app on the phone, so it opens without internet. A new version is fetched quietly and used the next time it opens.
+const NAME='topset-${id}',FILES=${JSON.stringify(['./', ...all.filter((f) => f !== 'index.html')])};
+self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(NAME),old=(await caches.keys()).filter(k=>k.startsWith('topset-')&&k!==NAME);for(const f of FILES){const u=new URL(f,location).href;let r=null;if(f!=='./')for(const k of old){r=await(await caches.open(k)).match(u);if(r&&/[0-9a-f]{16,}/.test(f))break;r=null}if(!r){r=await fetch(u,{cache:'no-cache'});if(!r.ok)throw new Error(f)}await c.put(u,r)}self.skipWaiting()})()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('topset-')&&k!==NAME)await caches.delete(k);await self.clients.claim()})()));
+self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;e.respondWith((async()=>{const c=await caches.open(NAME),hit=await c.match(e.request.mode==='navigate'?new URL('./',location).href:u.origin+u.pathname);return hit||fetch(e.request)})())});
+`);
+console.log(all.length, 'files,', Math.round(all.reduce((a, f) => a + fs.statSync(`${APP}/${f}`).size, 0) / 1e5) / 10, 'MB, version', id);

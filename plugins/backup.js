@@ -50,7 +50,8 @@ module.exports = (config) => {
       'android:backupAgent': 'com.monkage.topset.keep.KeepAgent',
       'android:dataExtractionRules': '@xml/backup_new',
       'android:fullBackupContent': '@xml/backup_old',
-      'android:usesCleartextTraffic': 'false',
+      // Only the test build may talk to the test machine without HTTPS. The real app never can.
+      'android:usesCleartextTraffic': process.env.TOPSET_TEST === '1' ? 'true' : 'false',
     });
     return c;
   });

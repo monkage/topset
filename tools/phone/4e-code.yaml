@@ -1,0 +1,23 @@
+appId: com.monkage.topset
+---
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: 'Today', timeout: 60000 }
+- repeat:
+    times: 4
+    while: { notVisible: 'Reps per set' }
+    commands:
+      - tapOn: 'Settings'
+- tapOn: 'Bring workouts from another app'
+- extendedWaitUntil: { visible: 'Bring it over', timeout: 15000 }
+- tapOn: 'A split'
+- extendedWaitUntil: { visible: 'Code, message, or an AI answer', timeout: 10000 }
+- tapOn: 'Code, message, or an AI answer'
+- inputText: ${SPLIT}
+- hideKeyboard
+- tapOn: 'Read it'
+- extendedWaitUntil: { visible: 'From PlateGoblin', timeout: 20000 }
+- takeScreenshot: 120-split
+- scrollUntilVisible: { element: 'Just save it', timeout: 20000, speed: 60 }
+- tapOn: 'Just save it'
+- extendedWaitUntil: { visible: 'Goblin split.*', timeout: 15000 }
+- takeScreenshot: 121-saved

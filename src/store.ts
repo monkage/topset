@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
-import { DEFAULT_WORKOUTS, registerCustom, type Color, type Exercise, type Slot, type Workout } from './data/exercises';
+import { BY_ID, DEFAULT_WORKOUTS, registerCustom, type Color, type Exercise, type Slot, type Workout } from './data/exercises';
 import { clean, open, pack, wrap, type Keep } from './backup';
 import type { Aim, Goal, Place, Session, Settings, Split } from './engine';
 import type { Cardio, Weigh } from './health';
@@ -9,6 +9,7 @@ import { ROUTINES, routinesOf, type Routine } from './data/mobility';
 import type { WarmStyle } from './data/moves';
 import type { Answers } from './plan';
 import { startOfWeek } from './engine';
+import { b64, squeeze, unb64, unsqueeze } from './pack';
 
 export interface Clip { uri: string; from: number; to: number }
 export interface Active extends Session {
@@ -82,6 +83,8 @@ export interface AppState {
   pals: boolean;
   /** Sound effects. */
   sounds: boolean;
+  /** Food as a plain list of numbers instead of a plate. */
+  foodList: boolean;
   /** Your own daily numbers, instead of the ones worked out for you. */
   ownGoal: { kcal: number; p: number; c: number; f: number } | null;
   /** Your place on the Topset server, if you joined. The key is what proves it is you. */
@@ -118,7 +121,7 @@ export const DEFAULTS: AppState = {
     gear: { dumbbell: true, barbell: false, smith: true, cable: true, machine: true, plates: true, bodyweight: true },
     home: { dumbbells: true, bench: false, chair: true, bed: true, backpack: true, bands: false, bar: false },
   },
-  workouts: DEFAULT_WORKOUTS, custom: [], links: {}, notes: {}, measures: {}, routines: [], mobPlan: [[], [], [], [], [], [], []], mobLog: {}, showMob: true, showClock: true, autoPause: true, prep: { day: '', done: [] }, me: null, about: null, food: {}, water: {}, steps: {}, health: { on: false, got: [], last: 0, sent: 0 }, healthCm: null, sleep: {}, pulse: {}, cardio: [], goals: [], remind: { on: false, hour: 17, minute: 0 }, later: { v: '', until: 0 }, setUp: false, agreed: null, keep: { file: null, copied: { at: 0, n: 0 }, hush: 0 }, trouble: null, myFoods: [], scanned: {}, usual: [], showFood: true, pals: true, sounds: true, ownGoal: null, online: null, photos: [], weekGoal: 3, aims: [], nextSplit: null, split: null, splits: [], splitId: null, warmStyle: 'stand', warmOwn: [], homeSet: false, easyAsk: 0, gymName: 'Gym', sessions: [], active: null, body: [], clips: {},
+  workouts: DEFAULT_WORKOUTS, custom: [], links: {}, notes: {}, measures: {}, routines: [], mobPlan: [[], [], [], [], [], [], []], mobLog: {}, showMob: true, showClock: true, autoPause: true, prep: { day: '', done: [] }, me: null, about: null, food: {}, water: {}, steps: {}, health: { on: false, got: [], last: 0, sent: 0 }, healthCm: null, sleep: {}, pulse: {}, cardio: [], goals: [], remind: { on: false, hour: 17, minute: 0 }, later: { v: '', until: 0 }, setUp: false, agreed: null, keep: { file: null, copied: { at: 0, n: 0 }, hush: 0 }, trouble: null, myFoods: [], scanned: {}, usual: [], showFood: true, pals: true, sounds: true, foodList: false, ownGoal: null, online: null, photos: [], weekGoal: 3, aims: [], nextSplit: null, split: null, splits: [], splitId: null, warmStyle: 'stand', warmOwn: [], homeSet: false, easyAsk: 0, gymName: 'Gym', sessions: [], active: null, body: [], clips: {},
 };
 
 const KEY = 'topset.v1';
@@ -158,7 +161,9 @@ const SAFE = 'topset.safe.', VER = 'topset.ver';
 interface Copy { at: number; v: string; n: number; raw: Record<string, string> }
 const COPIES = ['update', 'day'] as const;
 export type CopyName = (typeof COPIES)[number];
-const readCopy = async (k: CopyName): Promise<Copy | null> => { try { const v = await AsyncStorage.getItem(SAFE + k); return v ? (JSON.parse(v) as Copy) : null; } catch { return null; } };
+const readCopy = async (k: CopyName): Promise<Copy | null> => { try { const v = await AsyncStorage.getItem(SAFE + k); return v ? (JSON.parse(unsqueeze(unb64(v), 60e6)) as Copy) : null; } catch { return null; } };
+// Squeezed to about a tenth, so the copies never crowd out the real thing.
+const writeCopy = (k: CopyName, c: Copy) => AsyncStorage.setItem(SAFE + k, b64(squeeze(JSON.stringify(c))));
 async function fromCopies(key: string): Promise<string | null> { for (const k of ['day', 'update'] as const) { const v = (await readCopy(k))?.raw?.[key]; if (sound(v ?? null)) return v!; } return null; }
 /** Copies everything exactly as it is, before a new version of the app touches it, and once a day. */
 export async function safeguard(version: string, now = Date.now()) {
@@ -170,8 +175,8 @@ export async function safeguard(version: string, now = Date.now()) {
     if (!sound(raw[KEY])) return;
     const n = keys.filter((k) => k.includes('.s.')).reduce((a, k) => { try { return a + (JSON.parse(raw[k]) as unknown[]).length; } catch { return a; } }, 0);
     // An empty app never replaces a copy that has workouts in it.
-    if (daily && !(n === 0 && day && day.n > 0)) await AsyncStorage.setItem(`${SAFE}day`, JSON.stringify({ at: now, v: old ?? '', n, raw } satisfies Copy));
-    if (fresh) { await AsyncStorage.setItem(`${SAFE}update`, JSON.stringify({ at: now, v: old ?? '', n, raw } satisfies Copy)); await AsyncStorage.setItem(VER, version); }
+    if (daily && !(n === 0 && day && day.n > 0)) await writeCopy('day', { at: now, v: old ?? '', n, raw });
+    if (fresh) { await writeCopy('update', { at: now, v: old ?? '', n, raw }); await AsyncStorage.setItem(VER, version); }
   } catch { /* The copies are extra. Never in the way of opening the app. */ }
 }
 export const safeCopies = async (): Promise<{ k: CopyName; at: number; v: string; n: number }[]> => (await Promise.all(COPIES.map(async (k) => ({ k, c: await readCopy(k) })))).flatMap(({ k, c }) => (c ? [{ k, at: c.at, v: c.v, n: c.n }] : []));
@@ -312,7 +317,9 @@ export function bringIn(sessions: Session[], custom: Exercise[], split?: { split
   before = state; const own = [...state.custom, ...custom]; registerCustom(own);
   // A workout that became part of the split carries on where it left off.
   const add = split ? sessions.map((s) => ({ ...s, day: split.days[(s.name ?? '').toLowerCase()] ?? s.day })) : sessions;
-  set((s) => ({ example: false, custom: own, sessions: [...s.sessions, ...add].sort((a, b) => a.start - b.start), ...(split ? { splits: split.splits, workouts: split.workouts } : {}) }));
+  // Whatever was used in those workouts is clearly in the gym.
+  const gear = { ...state.settings.gear }; add.forEach((s) => s.items.forEach((i) => { const g = BY_ID[i.ex]?.gear; if (g && g !== 'bag' && g !== 'band') gear[g] = true; }));
+  set((s) => ({ settings: { ...s.settings, gear }, example: false, custom: own, sessions: [...s.sessions, ...add].sort((a, b) => a.start - b.start), ...(split ? { splits: split.splits, workouts: split.workouts } : {}) }));
 }
 /** Puts back what the last restore replaced. Works until the app is closed. */
 export function undoRestore() { if (!before) return; const { keep, agreed, online } = state; registerCustom(before.custom); set({ ...before, keep, agreed, online }); before = null; }

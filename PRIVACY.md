@@ -1,8 +1,8 @@
 # Topset privacy policy
 
-Last changed December 23, 2026
+Last changed December 24, 2026
 
-Topset has no account, no ads, no tracking and no server of its own. What you log stays on your phone, and the maker of the app never receives it and cannot see it.
+Topset has no ads and no tracking. What you log stays on your phone, and the maker of the app never receives it. The one exception is Friends, which is off until you join. What it sends is listed below.
 
 ## Who makes it
 
@@ -19,12 +19,26 @@ This is used only to show your progress and work out suggestions. Android keeps 
 
 ## What leaves your phone
 
-Topset sends nothing to its maker. These services are contacted only for the job described, and like any website they can see your internet address.
+If you have not joined Friends, Topset sends nothing to its maker. These services are contacted only for the job described, and like any website they can see your internet address.
 
-- Open Food Facts: when you scan a product you have not scanned before, its barcode is sent to look it up.
+- Open Food Facts: when you scan a product you have not scanned before, its barcode is sent to look it up. When you tap to search packaged food online, the words you typed are sent.
 - GitHub: the app asks which version is newest, and downloads an update if you say yes.
 - Google barcode reader: the camera picture is read on your phone and never sent. Google's reader may send Google technical details, such as your phone model, the app version and how fast it ran.
 - Links you tap, such as a YouTube video, open in another app with its own rules.
+
+## Friends, only if you join
+
+Joining makes an account on the Topset server. It needs a name you make up, and no email, phone number or password. The server is run by the maker of Topset and hosted by Supabase, a company that may keep the data outside your province or country. These things are kept there:
+
+- Your name, your groups, and a scrambled form of a secret made on your phone, used to recognise you.
+- Your profile, which people in your groups can see: rank, streak, points, number of medals, results of fights, your last eight workouts with their times and exercises, which muscles you trained this week, your best lifts and how much they went up. The weights you lift and your split are shown too, unless you turn them off.
+- Splits you share with a code. Anyone with the code can see that split and your name.
+- Your online backup, if it is on. It holds everything in a backup file, and it is locked on your phone with your recovery code before it is sent. The maker of Topset cannot open it.
+- Your internet address with a count of tries, to stop guessing and spam. It is deleted after about two days. Supabase may keep its own short-term logs.
+
+## What friends never see
+
+Your body weight, measurements, age, sex, height, food, water, steps, sleep, heart rate, notes, photos and videos are never part of your profile. Your rank is worked out on your phone using your weight and sex, and only the result is sent.
 
 ## Backups
 
@@ -36,7 +50,7 @@ These copies belong to you. The maker of Topset has no access to any of them.
 
 ## Health Connect
 
-Connecting is optional and Android asks you about each type of data. Topset reads steps, weight, height, sleep and resting heart rate to show them and to adjust food and training suggestions. It writes your workouts, cardio and weight so your other health apps can use them. This data is never sold, never used for ads, and never sent to anyone. It is part of the backups above. You can disconnect at any time in Topset or in Health Connect.
+Connecting is optional and Android asks you about each type of data. Topset reads steps, weight, height, sleep and resting heart rate to show them and to adjust food and training suggestions. It writes your workouts, cardio and weight so your other health apps can use them. This data is never sold, never used for ads, and never shown to friends. It is part of the backups above. You can disconnect at any time in Topset or in Health Connect.
 
 ## Permissions
 
@@ -47,7 +61,7 @@ Connecting is optional and Android asks you about each type of data. Topset read
 
 ## How long it is kept, and how to delete it
 
-It stays until you delete it. In Settings, Backup and your data, you can export a copy, erase your history, or erase everything. Uninstalling also removes it from the phone. A backup file stays where you put it until you delete it yourself. Google backups can be deleted in your Google account, and workouts sent to Health Connect can be deleted there.
+It stays until you delete it. In Settings, Backup and your data, you can export a copy, erase your history, or erase everything. Uninstalling also removes it from the phone. A backup file stays where you put it until you delete it yourself. Google backups can be deleted in your Google account, and workouts sent to Health Connect can be deleted there. If you joined Friends, open it, tap the settings button and delete your account. That removes your name, profile, fights, shared splits and online backup from the server right away. Copies in the hosting company's own backups disappear within about a month.
 
 ## Children
 

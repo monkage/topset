@@ -14,8 +14,8 @@ export const LOOK = [
 export const lookOf = (step: number | null) => LOOK[step === null ? 0 : tierOf(step)];
 /** What each of the forty steps adds. */
 export const ADDS = [
-  'Got off the couch', 'Water, not popcorn', 'Real shoes', 'A headband', 'First aura, wide awake', 'Shows up', 'Wristbands', 'Tiny dumbbells', 'A biceps, finally', 'Two biceps',
-  'One plate a side', 'Second plate', 'Gloves and chalk', 'Third plate, more aura', 'Fourth plate', 'Backwards cap', 'Shaker bottle', 'Gold chain', 'More aura', 'Never leaves',
+  'Got off the couch', 'Water, not popcorn', 'Real shoes', 'Headband and first aura', 'Wide awake', 'Shows up', 'Wristbands', 'Tiny dumbbells', 'A biceps, finally', 'Two biceps',
+  'One plate a side', 'Second plate', 'Gloves and chalk', 'Third plate, first aura', 'Fourth plate', 'Backwards cap', 'Shaker bottle', 'Gold chain', 'First aura', 'Never leaves',
   'Lifting belt', 'Wrist wraps', 'Iron chains', 'Steam and veins', 'Cracks the floor', 'Shades', 'Diamond chain', 'Mirror selfie', 'Glow up', 'The crown',
   'Fresh marble', 'Laurel wreath', 'Gold sash', 'Cracks fill with gold', 'Gold discus', 'The statue wakes up', 'The cape', 'Sky armour', 'Holds lightning', 'The storm itself',
 ];

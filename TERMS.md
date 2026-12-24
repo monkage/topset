@@ -1,6 +1,6 @@
 # Topset terms of use
 
-Last changed December 23, 2026
+Last changed December 24, 2026
 
 These terms are an agreement between you and monkage, the person who makes Topset. By ticking the box and using the app you agree to them. If you do not agree, please do not use it.
 
@@ -24,7 +24,13 @@ You must be at least 13. If you are under the age of majority where you live, a 
 
 ## Your data and backups
 
-Your data is yours. It is kept on your phone and in backups that you control, as the privacy policy explains. Phones break and backups can fail, so keep a copy of anything you cannot afford to lose. The maker of Topset has no copy and cannot get your data back for you.
+Your data is yours. It is kept on your phone and in backups that you control, as the privacy policy explains. Phones break and backups can fail, so keep a copy of anything you cannot afford to lose. The maker of Topset has no copy that can be opened and cannot get your data back for you. If you use the online backup, your recovery code is the only key to it. Lose the code and the phone, and the backup cannot be opened by anyone.
+
+## Friends
+
+Friends is optional. Pick a name that is not someone else's and is not hateful, sexual or threatening, and do not use Friends to bother or shame anyone. You decide who gets your group code, and everyone with it can see your profile. Fights and ranks are for fun and are not advice to train harder than is safe for you.
+
+The maker of Topset can remove a name, group or account that breaks these rules, and can change, pause or close Friends and the online backup at any time. To report someone, open an issue at the address below without naming private details.
 
 ## Free, and provided as it is
 

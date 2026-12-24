@@ -57,13 +57,13 @@ export const codeFrom = (text: string): string | null => { const q = /(?:^|\s)([
 
 const same = (a: Slot[], b: Slot[]) => a.length === b.length && a.every((q, i) => q.ex === b[i].ex && q.sets === b[i].sets && !!q.pair === !!b[i].pair);
 /** Adds a shared split to what is already there, and uses workouts you already have when they are the same. Nothing of yours changes. */
-export function addShare(s: Pick<AppState, 'splits' | 'workouts' | 'custom'>, q: ShareSplit, now = Date.now()): { workouts: AppState['workouts']; custom: Exercise[]; splits: AppState['splits']; id: string } {
+export function addShare(s: Pick<AppState, 'splits' | 'workouts' | 'custom'>, q: ShareSplit, now = Date.now(), by?: string | null): { workouts: AppState['workouts']; custom: Exercise[]; splits: AppState['splits']; id: string } {
   const k = now.toString(36), swap = new Map<string, string>(), fresh: Exercise[] = [];
   q.custom.forEach((x, i) => { const have = s.custom.find((c) => c.name.trim().toLowerCase() === x.name.trim().toLowerCase() && c.gear === x.gear); if (have) swap.set(x.id, have.id); else if (Object.hasOwn(BY_ID, x.id) || s.custom.some((c) => c.id === x.id)) { const id = `c${k}${i}`; swap.set(x.id, id); fresh.push({ ...x, id }); } else fresh.push(x); });
   const made: AppState['workouts'] = [], ids = q.workouts.map((w, i) => {
     const slots = w.slots.map((o) => ({ ...o, ex: swap.get(o.ex) ?? o.ex })), have = [...s.workouts, ...made].find((o) => o.name.trim().toLowerCase() === w.name.trim().toLowerCase() && same(o.slots, slots)); if (have) return have.id;
     const id = `k${k}${i}`; made.push({ id, name: w.name.trim() || 'Workout', color: w.color, slots }); return id;
   });
-  const id = `s${k}`, names = new Set(s.splits.map((o) => o.name)); let name = q.name.trim() || 'My split'; for (let i = 2; names.has(name); i++) name = `${q.name.trim().slice(0, 20)} ${i}`;
+  const id = `s${k}`, names = new Set(s.splits.map((o) => o.name)); let name = q.name.trim() || 'My split'; if (names.has(name) && by) name = `${by}'s split`.slice(0, 24); for (let i = 2; names.has(name); i++) name = `${(by ? `${by}'s split` : q.name.trim()).slice(0, 20)} ${i}`;
   return { workouts: [...s.workouts, ...made], custom: [...s.custom, ...fresh], splits: [...s.splits, { id, name, days: q.days.map((d) => (typeof d === 'number' ? ids[d] : d)) }], id };
 }

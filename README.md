@@ -1,8 +1,8 @@
 # Topset
 
-A free workout app for Android. This is a personal project. No account, no ads, and I do not collect any data. React Native (Expo) and TypeScript.
+A free workout app for Android, and for iPhone as a web app. This is a personal project. No ads and no tracking. Everything stays on your phone unless you join Friends, which is optional. React Native (Expo) and TypeScript.
 
-[Get the newest version](https://github.com/monkage/topset/releases/latest) | [Privacy policy](PRIVACY.md) | [Terms](TERMS.md) | [Security](SECURITY.md)
+[Website](https://monkage.github.io/topset/) | [Get the newest version](https://github.com/monkage/topset/releases/latest) | [Privacy policy](PRIVACY.md) | [Terms](TERMS.md) | [Security](SECURITY.md)
 
 ## Disclaimer
 
@@ -14,6 +14,12 @@ Topset is a personal project, free and shared as it is, with no warranty of any 
 - `src/data/exercises.ts`: the exercises, form cues, starter workouts and templates.
 - `src/store.ts`: what gets saved on the phone.
 - `src/backup.ts`: what a backup holds and how one is checked. `plugins/backup.js` sets what Android may back up.
+- `src/bring.ts`: reads Hevy, Strong and spreadsheets.
+- `src/rank/rank.ts`: how ranks are worked out.
+- `src/online.ts`, `src/net.ts`, `src/lock.ts`: friends, the server, and locking the online backup.
+- `server/setup.sql`: everything the server does. Paste it into Supabase to set one up. `server/check.mjs` tests it.
+- `tools/show/`: the drawings, sounds, rank-ups and fights. Run `python3 tools/show/build.py` after changing them.
+- `site/`: the website.
 - `src/screens/`: one file per screen.
 - `src/data/legal.ts`: the privacy policy and terms. Run `npm run legal` after changing them, and raise `LEGAL_V` if the meaning changed.
 
@@ -22,6 +28,14 @@ Topset is a personal project, free and shared as it is, with no warranty of any 
     npm install
     npm run web      # in a browser, with example history
     npm test
+
+## The server
+
+Friends and the online backup need a free Supabase project. Without one, the app builds and works the same with those parts left out.
+
+1. Make a project, open the SQL editor, paste `server/setup.sql` and run it.
+2. In this repository, under Settings, Secrets and variables, Actions, Variables, add `TOPSET_URL` (the project's address) and `TOPSET_PUBLIC_KEY` (the publishable key, never the secret one).
+3. Under Settings, Pages, set Source to GitHub Actions for the website and the iPhone version.
 
 ## Try it on an emulated phone
 

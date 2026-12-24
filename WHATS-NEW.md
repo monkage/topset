@@ -1,5 +1,6 @@
-- Ranks: climb from Iron to Legend, eight tiers with five levels each
-- Every main lift has its own rank, and the app shows what gets you to the next one
-- Meet Bumper, Atlas and Bell, the new crew. You can turn them off in Settings
-- New bests, rank-ups and hard days now get a proper moment
-- 17 new medals to earn, and a new icon
+- Train with friends: groups, profiles, a monthly board, and fights with a proper knockout
+- New ranks: Bumper evolves from Couch Escapee to Titan, 40 levels, and your first workout already gets you one
+- Bring your workouts over from Hevy, Strong, a spreadsheet or your notes
+- Share your split with a code, or copy a friend's. Changing splits no longer breaks your streak
+- Food: your own numbers, recipes, packaged food by name, copying days, weekly charts and a plain number view
+- Sound effects, 15 more lifts, an online backup only you can open, and copies to go back to if anything goes wrong

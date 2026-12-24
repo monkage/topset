@@ -40,7 +40,7 @@ export function Welcome({ restored }: { restored: boolean }) {
           <View style={{ position: 'absolute', right: 8, top: -Math.min(104, w * 0.25) }}><Crew always who="bumper" mood={back ? 'happy' : 'hello'} color="yellow" on="dark" size={Math.min(168, w * 0.4)} /></View>
           <T w="x" size={back ? 62 : 84} c="#FFFFFF" accessibilityRole="header">{back ? 'Welcome back' : again ? 'New terms' : mine ? 'One new step' : 'Topset'}</T>
           {(back || mine) && <T w="b" size={18} c="#FFFFFF" style={{ marginBottom: 6 }}>{back ? `Your ${n} ${n === 1 ? 'workout is' : 'workouts are'} here again.` : 'Your workouts are safe. Please read this once, then carry on.'}</T>}
-          <Point icon="home" h="It stays with you" p="No account, no ads, no tracking. What you log is on your phone and in your own backups." />
+          <Point icon="home" h="It stays with you" p="No ads and no tracking. Everything is on your phone. Nothing goes online unless you decide to train with friends." />
           <Point icon="bulb" h="Suggestions, not medical advice" p="You decide what to lift. Ask a doctor first if you have a health problem, and stop if something hurts." />
           <View style={{ flexGrow: 1, minHeight: 12 }} />
           <View style={{ backgroundColor: DEEP, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 6, marginTop: 6 }}>

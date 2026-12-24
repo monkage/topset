@@ -17,6 +17,9 @@ jobs:
     timeout-minutes: 60
     env:
       TOPSET_KEY: ${{ secrets.TOPSET_KEY }}
+      # The server's address and its public key. Both end up inside the app, so neither is a secret.
+      EXPO_PUBLIC_TOPSET_URL: ${{ vars.TOPSET_URL }}
+      EXPO_PUBLIC_TOPSET_KEY: ${{ vars.TOPSET_PUBLIC_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,6 +29,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - run: npm ci
       - run: npm run check && npm test
+      - name: Check the server settings
+        run: |
+          case "$EXPO_PUBLIC_TOPSET_KEY" in sb_secret_*|eyJ*) echo "::error::TOPSET_PUBLIC_KEY is not the publishable key. Use the one that starts with sb_publishable_."; exit 1;; esac
+          if [ -n "$EXPO_PUBLIC_TOPSET_URL" ]; then echo "Server: on"; else echo "::notice::No server yet, so Friends and the online backup are left out of this build."; fi
       - run: npx expo prebuild --platform android --no-install
       - name: Build
         working-directory: android
@@ -64,6 +71,6 @@ jobs:
         run: |
           V=$(node -p "require('./app.json').expo.version")
           if gh release view "v$V" >/dev/null 2>&1; then echo "v$V is already out. Raise the version in app.json to release again."; exit 0; fi
-          cp android/app/build/outputs/apk/release/app-release.apk "topset-$V.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "topset-$V.apk" && cp "topset-$V.apk" topset.apk
           { cat WHATS-NEW.md; echo; echo "To install, open this page on an Android phone and tap the .apk file."; echo; echo "Free and shared as it is, with no warranty. Not medical advice. You use it and train at your own risk. By installing it you accept the [terms](https://github.com/monkage/topset/blob/main/TERMS.md)."; } > notes.md
-          gh release create "v$V" "topset-$V.apk" --target "$GITHUB_SHA" --title "Topset $V" --notes-file notes.md
+          gh release create "v$V" "topset-$V.apk" topset.apk --target "$GITHUB_SHA" --title "Topset $V" --notes-file notes.md

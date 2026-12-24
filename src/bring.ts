@@ -213,7 +213,9 @@ export function habitOf(sessions: Session[]): Habit | null {
   const workouts = often.map((l) => { const s = l[l.length - 1]; return { name: s.name ?? 'Workout', color: s.color ?? 'blue' as Color, slots: s.items.slice(0, 14).map((i) => ({ ex: i.ex, sets: Math.max(1, Math.min(8, i.sets.length)) })) }; });
   // Two workouts next to each other should not share a colour.
   const seen = new Set<Color>(); workouts.forEach((w) => { if (seen.has(w.color)) w.color = HUE.find((c) => !seen.has(c)) ?? w.color; seen.add(w.color); });
-  return { name: often.length === 1 ? workouts[0].name.slice(0, 24) : 'My old split', workouts, days, titles: often.map((l) => (l[0].name ?? '').toLowerCase()) };
+  // In the order of the week, so Push, Pull, Legs reads as Push, Pull, Legs.
+  const order = workouts.map((_, i) => i).sort((a, b) => (days.indexOf(a) < 0 ? 9 : days.indexOf(a)) - (days.indexOf(b) < 0 ? 9 : days.indexOf(b)));
+  return { name: often.length === 1 ? workouts[0].name.slice(0, 24) : 'My old split', workouts: order.map((i) => workouts[i]), days: days.map((d) => (d === null ? null : order.indexOf(d))), titles: order.map((i) => (often[i][0].name ?? '').toLowerCase()) };
 }
 /** A split typed in a file: one line per exercise, with the day or workout it belongs to. */
 export function planToHabit(plan: Found['plan'], pick: Record<string, string | null>, custom: Exercise[]): Habit {

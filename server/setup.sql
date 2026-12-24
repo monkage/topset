@@ -61,7 +61,8 @@ create or replace function public.t_self(p_id uuid) returns jsonb language sql s
   from public.profiles p where p.id = p_id $$;
 
 -- ---------- what the app can call
-create or replace function public.ping() returns text language sql security definer set search_path = '' as $$ select 'ok'::text $$;
+-- Called once a day so the free project stays awake. It also clears the try counters, which hold internet addresses, after two days.
+create or replace function public.ping() returns text language plpgsql security definer set search_path = '' as $$ begin delete from public.hits where day < current_date - 1; return 'ok'; end $$;
 
 create or replace function public.sign_up(p_key text, p_name text) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare v uuid; n text := public.t_name(p_name); begin

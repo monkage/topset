@@ -1,0 +1,18 @@
+name: Keep the server awake
+# Free Supabase projects go to sleep after a week without a visit. One small call a day stops that.
+on:
+  schedule:
+    - cron: '23 11 * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      URL: ${{ vars.TOPSET_URL }}
+      KEY: ${{ vars.TOPSET_PUBLIC_KEY }}
+    steps:
+      - run: |
+          if [ -z "$URL" ] || [ -z "$KEY" ]; then echo "No server set up yet."; exit 0; fi
+          curl -fsS --retry 4 --retry-delay 20 --retry-all-errors -X POST "${URL%/}/rest/v1/rpc/ping" -H "apikey: $KEY" -H "Content-Type: application/json" -d '{}'

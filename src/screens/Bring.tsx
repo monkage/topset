@@ -14,7 +14,8 @@ import { addShare, codeFrom, shareFrom, type ShareSplit } from '../pack';
 import { rankOf, type Rank } from '../rank/rank';
 import { bringIn, get, pickSplit, planSplit, set, undoRestore, useApp } from '../store';
 import { FIELD, useTheme } from '../theme';
-import { Btn, Choice, Icon, Sheet, T, Tap } from '../ui';
+import { Btn, Choice, Icon, Sheet, Stepper, T, Tap } from '../ui';
+import { BLANK } from '../plan';
 import { Field } from './Edit';
 import { RankUpShow, useWho } from './Ranks';
 import { H, Page } from './shared';
@@ -33,13 +34,13 @@ export function SplitLook({ q }: { q: Pick<ShareSplit, 'days' | 'workouts' | 'cu
 /** Saves a split someone shared, now or for next Monday. */
 export function SaveSplit({ q, by, onDone }: { q: ShareSplit; by?: string | null; onDone: (msg: string) => void }) {
   const t = useTheme(), using = useApp((s) => !!s.split);
-  const save = (when: 'now' | 'monday' | 'later') => { const r = addShare(get(), q); set({ splits: r.splits, workouts: r.workouts }); if (r.custom.length !== get().custom.length) bringIn([], r.custom.slice(get().custom.length)); if (when === 'now') pickSplit(r.id); else if (when === 'monday') planSplit(r.id); onDone(when === 'now' ? 'Saved, and you are using it now.' : when === 'monday' ? 'Saved. It starts on Monday.' : 'Saved with your splits.'); };
+  const save = (when: 'now' | 'monday' | 'later') => { const r = addShare(get(), q, Date.now(), by); set({ splits: r.splits, workouts: r.workouts }); if (r.custom.length !== get().custom.length) bringIn([], r.custom.slice(get().custom.length)); if (when === 'now') pickSplit(r.id); else if (when === 'monday') planSplit(r.id); onDone(when === 'now' ? 'Saved, and you are using it now.' : when === 'monday' ? 'Saved. It starts on Monday.' : 'Saved with your splits.'); };
   return <View><T w="x" size={34}>{q.name}</T>{!!by && <T c={t.sub} style={{ marginBottom: 4 }}>From {by}</T>}<View style={{ marginVertical: 12 }}><SplitLook q={q} /></View><Btn title={using ? 'Save and start Monday' : 'Save and use it'} bg={t.ink} c={t.bg} onPress={() => save(using ? 'monday' : 'now')} />{using && <Btn title="Save and switch now" style={{ marginTop: 8 }} onPress={() => save('now')} />}<Btn title="Just save it" h={50} style={{ marginTop: 8 }} onPress={() => save('later')} /></View>;
 }
 
 type Kind = 'app' | 'sheet' | 'notes';
 export function Bring() {
-  const nav = useNavigation<Nav>(), t = useTheme(), start = useRoute<RouteProp<Routes, 'Bring'>>().params?.split, who = useWho();
+  const nav = useNavigation<Nav>(), t = useTheme(), start = useRoute<RouteProp<Routes, 'Bring'>>().params?.split, who0 = useWho(), [noBody] = useState(!who0.sex || !who0.body.length), [sex, setSex] = useState<'m' | 'f' | null>(who0.sex), [lb, setLb] = useState(who0.body[who0.body.length - 1]?.lb ?? 170);
   const [what, setWhat] = useState<'log' | 'split'>(start ? 'split' : 'log'), [kind, setKind] = useState<Kind>('app'), [text, setText] = useState(''), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false), [copied, setCopied] = useState(false);
   const [table, setTable] = useState<string[][] | string | null>(null), [found, setFound] = useState<Found | null>(null), [unit, setUnit] = useState<'lb' | 'kg' | null>(null), [dmy, setDmy] = useState<boolean | null>(null), [list, setList] = useState<Match[]>([]), [fix, setFix] = useState<number | null>(null), [q, setQ] = useState('');
   const [got, setGot] = useState<{ q: ShareSplit; by: string | null } | null>(null), [done, setDone] = useState<{ n: number; twice: number; habit: Habit | null; k: Rank } | null>(null), [show, setShow] = useState(false);
@@ -60,7 +61,9 @@ export function Bring() {
   const pick = useMemo(() => Object.fromEntries(list.map((m) => [m.name, m.ex])), [list]);
   const made = useMemo(() => (found?.rows.length ? build(found, unit ?? 'lb', pick, get().sessions) : null), [found, unit, pick]);
   const save = () => {
-    if (!found || !made) return; const habit = habitOf(made.sessions), k = rankOf([...(get().example ? [] : get().sessions), ...made.sessions].sort((a, b) => a.start - b.start), who);
+    if (!found || !made) return;
+    if (noBody && sex) { const at = made.sessions[0]?.start ?? Date.now(); set((s) => ({ about: { ...BLANK, ...s.about, sex, lb }, body: s.body.length ? s.body : [{ t: Math.min(at, Date.now() - 1000), lb }] })); }
+    const who = { sex: noBody && sex ? sex : who0.sex, body: get().body }; const habit = habitOf(made.sessions), k = rankOf([...(get().example ? [] : get().sessions), ...made.sessions].sort((a, b) => a.start - b.start), who);
     if (get().example) set({ sessions: [], example: false });
     bringIn(made.sessions, made.custom); setDone({ n: made.sessions.length, twice: made.twice, habit, k }); if (k.step !== null) setTimeout(() => setShow(true), 700);
   };
@@ -92,6 +95,7 @@ export function Bring() {
       </>}
       {look.length > 0 && <><H>{look.length === 1 ? 'One needs a look' : `${look.length} need a look`}</H><T c={t.sub}>Tap one if the guess is wrong. New ones are added with their own history.</T></>}
       <View style={{ marginTop: 8 }}>{list.map((m, i) => <Tap key={m.name} label={`${m.name}, ${m.ex ? BY_ID[m.ex].name : 'new exercise'}`} onPress={() => setFix(i)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: i ? 1 : 0, borderColor: t.line, paddingVertical: 10 }}><View style={{ flex: 1 }}><T w="b" size={17}>{m.name}</T><T size={15} c={t.sub}>{m.ex ? BY_ID[m.ex].name : 'New exercise'}</T></View>{!m.sure ? <View style={{ backgroundColor: '#FFC400', borderRadius: 9, paddingHorizontal: 10, paddingVertical: 4 }}><T w="b" size={14} c="#101114">Check</T></View> : <Icon name={m.ex ? 'check' : 'plus'} size={20} c={t.sub} />}</Tap>)}</View>
+      {found.rows.length > 0 && noBody && <><H>For your rank</H><T c={t.sub} style={{ marginBottom: 10 }}>Ranks compare you with lifters of your size. These stay private.</T><Choice value={sex ?? 'none'} onChange={(v) => setSex(v as 'm' | 'f')} options={[{ v: 'm', t: 'Men' }, { v: 'f', t: 'Women' }]} /><View style={{ marginTop: 10 }}><Stepper label="Your weight" unit="lb" value={lb} step={1} min={70} max={500} big={50} type onChange={setLb} /></View></>}
       {ask && <T w="b" style={{ marginTop: 16 }}>Answer the {unit === null && dmy === null ? 'two questions' : 'question'} at the top first.</T>}
       {found.rows.length > 0 ? <Btn title={n ? `Bring in ${n} ${n === 1 ? 'workout' : 'workouts'}` : 'They are all in Topset already'} bg={t.ink} c={t.bg} disabled={ask || !n} style={{ marginTop: 18 }} onPress={save} /> : <Btn title="See the split" bg={t.ink} c={t.bg} style={{ marginTop: 18 }} onPress={planned} />}
       <Sheet open={fix !== null} onClose={() => { setFix(null); setQ(''); }} title={fix === null ? '' : list[fix].name}>{fix !== null && <View style={{ gap: 8 }}>

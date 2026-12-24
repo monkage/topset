@@ -1,0 +1,40 @@
+appId: com.monkage.topset
+---
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: 'Settings', timeout: 60000 }
+- repeat:
+    times: 4
+    while: { notVisible: 'Reps per set' }
+    commands:
+      - tapOn: 'Settings'
+- tapOn: 'Friends'
+- extendedWaitUntil: { visible: 'Train with friends', timeout: 15000 }
+- takeScreenshot: 110-join
+- scrollUntilVisible: { element: 'I have a recovery code', timeout: 30000, speed: 60, centerElement: true }
+- tapOn: 'iron_ihsan'
+- inputText: 'gym_tester'
+- pressKey: enter
+- hideKeyboard
+- tapOn: 'Join'
+- extendedWaitUntil: { visible: 'Save your recovery code', timeout: 30000 }
+- takeScreenshot: 111-joined
+- tapOn: 'I saved it'
+- scrollUntilVisible: { element: 'Join a group', timeout: 30000, speed: 60 }
+- tapOn: 'Join a group'
+- extendedWaitUntil: { visible: 'Six letters and numbers', timeout: 10000 }
+- tapOn: 'Six letters and numbers'
+- inputText: ${CODE}
+- hideKeyboard
+- tapOn: { text: 'Join', index: 0 }
+- extendedWaitUntil: { visible: '.*PlateGoblin,.*', timeout: 20000 }
+- takeScreenshot: 112-board
+- tapOn: '.*PlateGoblin,.*'
+- extendedWaitUntil: { visible: 'Fight', timeout: 20000 }
+- takeScreenshot: 113-profile
+- tapOn: 'Fight'
+- extendedWaitUntil: { visible: '(Take the win|Back to work)', timeout: 90000 }
+- takeScreenshot: 114-fight-end
+- waitForAnimationToEnd: { timeout: 1500 }
+- tapOn: '(Take the win|Back to work)'
+- extendedWaitUntil: { visible: 'Fought today', timeout: 15000 }
+- takeScreenshot: 115-after
