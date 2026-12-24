@@ -55,7 +55,8 @@ export function SetUp({ onDone }: { onDone: () => void }) {
   const go = (n: number) => {
     clearTimeout(hop.current);
     if (n < 0) return;
-    if (STEPS[n] === 'days' && !touched) put({ days: easyDays(a) });
+    // Read from the newest answers: this runs right after one was picked.
+    if (STEPS[n] === 'days' && !touched) setA((q) => ({ ...q, days: easyDays(q) }));
     setAt(Math.min(STEPS.length - 1, n)); scroll.current?.scrollTo({ y: 0, animated: false });
   };
   useEffect(() => { setStatusBarStyle(f.ink === '#FFFFFF' ? 'light' : 'dark'); }, [f.ink]);

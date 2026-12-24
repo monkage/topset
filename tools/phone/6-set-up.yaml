@@ -13,6 +13,8 @@ appId: com.monkage.topset
 - extendedWaitUntil: { visible: 'How often do you train now.*', timeout: 10000 }
 - tapOn: 'Three or four times'
 - extendedWaitUntil: { visible: 'How many days do you want.*', timeout: 10000 }
+- assertVisible: 'Upper, lower'
+- assertVisible: 'A good fit for where you are now.'
 - takeScreenshot: 12-days
 - tapOn: 'Next'
 - extendedWaitUntil: { visible: 'How long is a workout.*', timeout: 10000 }
