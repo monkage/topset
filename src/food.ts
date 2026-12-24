@@ -145,3 +145,11 @@ export function fromLabel(code: string, d: { status?: number; product?: { produc
   const g = Number(q.serving_quantity), brand = q.brands?.split(',')[0]?.trim(), name = q.product_name?.trim() || 'Scanned food';
   return portion({ name: (brand && !name.toLowerCase().includes(brand.toLowerCase()) ? `${name}, ${brand}` : name).slice(0, 60), kcal: 0, p: 0, code, per: [kcal, num('proteins_100g') ?? 0, num('carbohydrates_100g') ?? 0, num('fat_100g') ?? 0].map((v) => Math.round(v * 10) / 10) as [number, number, number, number] }, g > 0 && g < 1500 ? Math.round(g) : 100);
 }
+/** Reads a search of the product database. Anything without a name or calories is left out, and so are repeats. */
+export function readHits(raw: unknown): Pick[] {
+  const hits = (raw as { hits?: unknown } | null)?.hits, seen = new Set<string>(); if (!Array.isArray(hits)) return [];
+  return hits.flatMap((h) => {
+    if (!h || typeof h !== 'object') return []; const b = (h as { brands?: unknown }).brands, brands = Array.isArray(b) ? b.filter((x) => typeof x === 'string').map((x: string) => x.replace(/^[a-z]{2}:/, '')).join(', ') : typeof b === 'string' ? b : undefined;
+    const x = fromLabel(String((h as { code?: unknown }).code ?? ''), { product: { ...h, brands } }); if (!x || seen.has(x.name.toLowerCase())) return []; seen.add(x.name.toLowerCase()); return [x];
+  }).slice(0, 20);
+}

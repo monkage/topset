@@ -1,3 +1,4 @@
+import { readHits } from './food';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BY_ID, DEFAULT_PLAN, TEMPLATES } from './data/exercises';
@@ -250,4 +251,9 @@ test('when it names a number of reps to reach, reaching it really does raise the
     assert.equal(next.dir, 'up', `${id} ${w} lb ${range.lo}-${range.hi}, left ${left}: told ${n}, got "${next.why}"`);
   }
   assert.ok(told > 100);
+});
+
+test('packaged food by name: only real answers get through', () => {
+  const l = readHits({ hits: [{ code: '0888849044634', brands: ['xx:Quest'], serving_quantity: 60, nutriments: { 'energy-kcal_100g': 300, fat_100g: 11.7, carbohydrates_100g: 40, proteins_100g: 33.3 }, product_name: 'Quest bar' }, { code: '1', product_name: 'Quest bar' }, null, { code: 5, product_name: 7 }, { code: '0888849044635', brands: ['xx:Quest'], serving_quantity: 60, nutriments: { 'energy-kcal_100g': 301 }, product_name: 'Quest bar' }] });
+  assert.equal(l.length, 1); assert.match(l[0].name, /Quest/); assert.equal(l[0].kcal, 180); assert.equal(l[0].p, 20); assert.deepEqual(readHits(null), []); assert.deepEqual(readHits({ hits: 'x' }), []);
 });

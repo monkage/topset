@@ -1,4 +1,5 @@
-import { fromLabel, type Pick } from '../food';
+import { Platform } from 'react-native';
+import { fromLabel, readHits, type Pick } from '../food';
 import { get, set } from '../store';
 
 export type Found = { food: Pick; from: 'phone' | 'web' } | { miss: 'unknown' | 'offline' | 'empty' };
@@ -19,9 +20,8 @@ export async function lookup(code: string): Promise<Found> {
 export async function brands(q: string): Promise<Pick[] | null> {
   const stop = new AbortController(), k = setTimeout(() => stop.abort(), 12000);
   try {
-    const r = await fetch(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q.trim())}&search_simple=1&action=process&json=1&page_size=24&fields=code,product_name,brands,serving_quantity,nutriments`, { signal: stop.signal, headers: { 'User-Agent': 'Topset/1.13 (https://github.com/monkage/topset)' } });
-    if (!r.ok) return null; const d = (await r.json()) as { products?: { code?: string }[] };
-    const seen = new Set<string>(); return (d.products ?? []).flatMap((p) => { const x = fromLabel(String(p.code ?? ''), { product: p } as never); if (!x || seen.has(x.name)) return []; seen.add(x.name); return [x]; }).slice(0, 20);
+    const r = await fetch(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(q.trim().slice(0, 80))}&page_size=30&fields=code,product_name,brands,serving_quantity,nutriments`, { signal: stop.signal, ...(Platform.OS === 'web' ? {} : { headers: { 'User-Agent': 'Topset/1.13 (https://github.com/monkage/topset)' } }) });
+    return r.ok ? readHits(await r.json()) : null;
   } catch { return null; } finally { clearTimeout(k); }
 }
 export const remember = (code: string, food: Pick) => set((s) => ({ scanned: { ...s.scanned, [code]: { ...food, code } } }));
