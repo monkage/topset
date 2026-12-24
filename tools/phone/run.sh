@@ -67,7 +67,7 @@ adb shell dumpsys gfxinfo $PKG | grep -E 'Total frames|Janky|percentile' > "$OUT
 for k in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $k 1; done
 read -r SW SH < <(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr 'x' ' '); at() { adb shell input tap $((SW*$1/1000)) $((SH*$2/1000)); }
 film() { adb shell screenrecord --time-limit 6 --size 540x1200 /sdcard/film.mp4; adb pull /sdcard/film.mp4 "$OUT/$1.mp4" >/dev/null 2>&1; }
-adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 12; at 700 947; sleep 5; adb shell input swipe $((SW/2)) $((SH*3/4)) $((SW/2)) $((SH/4)) 1500; sleep 3; at 870 455; sleep 8; film film-ranks
+adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 12; at 700 947; sleep 5; adb shell input swipe $((SW/2)) $((SH*3/4)) $((SW/2)) $((SH/4)) 1500; sleep 3; at 870 779; sleep 8; film film-ranks
 for k in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $k 0; done
 adb shell bmgr wipe com.android.localtransport/.LocalTransport $PKG
 encrypted false; adb shell bmgr backupnow $PKG | tee "$OUT/backup-plain.txt"
