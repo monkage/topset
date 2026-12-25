@@ -27,7 +27,7 @@ appId: com.monkage.topset
 - tapOn: 'Bring workouts from another app'
 - extendedWaitUntil: { visible: '140 workouts brought in', timeout: 15000 }
 - takeScreenshot: 63-excel-out
-- tapOn: 'Wrong unit.*'
+- tapOn: { text: 'Wrong unit.*', index: ${NTH} }
 - extendedWaitUntil: { visible: 'If I fix it.*', timeout: 10000 }
 - takeScreenshot: 63b-excel-unit
 - tapOn: { text: 'The file was in .*', index: 0 }
@@ -36,7 +36,8 @@ appId: com.monkage.topset
 - tapOn: 'Undo the unit change'
 - extendedWaitUntil: { visible: 'The old weights are back on 140 workouts.*', timeout: 20000 }
 - takeScreenshot: 63d-excel-undone
-- tapOn: 'Take out'
+- scrollUntilVisible: { element: '140 workouts brought in', timeout: 15000, speed: 40 }
+- tapOn: { text: 'Take out', index: ${NTH} }
 - extendedWaitUntil: { visible: 'Take them out', timeout: 10000 }
 - tapOn: 'Take them out'
 - extendedWaitUntil: { visible: '140 workouts are out.*', timeout: 20000 }

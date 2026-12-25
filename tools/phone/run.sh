@@ -20,12 +20,12 @@ adb install "$APK"; ok $? "installs"
 excel() {
   npx tsx tools/phone/excel.ts /tmp/workouts.xlsx && adb push /tmp/workouts.xlsx /sdcard/Download/workouts.xlsx; adb shell content call --method scan_volume --uri content://media --arg external_primary >/dev/null 2>&1
   flow 2c-excel.yaml "opens the file screen for a spreadsheet"
-  for try in 1 2 3 4; do picking || break; XY=$(adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -oE 'text="workouts.xlsx"[^>]*bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | head -1 | grep -oE '[0-9]+' | tail -4 | tr '\n' ' '); set -- $XY; [ $# = 4 ] && adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)); sleep 3; done
+  local nth=$1; for try in 1 2 3 4; do picking || break; XY=$(adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -oE 'text="workouts.xlsx"[^>]*bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | head -1 | grep -oE '[0-9]+' | tail -4 | tr '\n' ' '); set -- $XY; [ $# = 4 ] && adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)); sleep 3; done
   T0=$(date +%s); for i in $(seq 40); do adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q "Check it first" && break; sleep 1; done; echo "read within $(($(date +%s)-T0+3)) s of the tap" | tee -a "$OUT/result.txt"
-  flow 2d-excel-in.yaml "a big Excel file is read and saved"
+  flow 2d-excel-in.yaml "a big Excel file is read and saved, its unit can be changed and changed back, and it comes out again" -e NTH="$nth"
 }
 picking() { adb shell dumpsys activity activities | grep -q "topResumedActivity=.*PickActivity"; }
-if [ -f tools/phone/QUICK ]; then adb shell settings put global animator_duration_scale 0; flow 2a-fresh.yaml "a fresh start"; excel; find ~/.maestro/tests -name '6[0-9]*-*.png' -exec cp {} "$OUT" \; 2>/dev/null; exit $FAIL; fi
+if [ -f tools/phone/QUICK ]; then adb shell settings put global animator_duration_scale 0; flow 2a-fresh.yaml "a fresh start"; excel 0; find ~/.maestro/tests -name '6[0-9]*-*.png' -exec cp {} "$OUT" \; 2>/dev/null; exit $FAIL; fi
 # A first start can be slow, so it is tried several times, with and without animations.
 SEEN=0; for try in 1 2 3 4 5 6; do adb shell settings put global animator_duration_scale $((try % 2)); adb shell pm clear $PKG >/dev/null; sleep 2; adb shell am start -n $PKG/.MainActivity >/dev/null; HIT=0; for look in 1 2 3 4 5 6; do sleep 5; adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q "Read the terms" && { HIT=1; break; }; done; [ $HIT = 1 ] && SEEN=$((SEEN+1)) || adb exec-out screencap -p > "$OUT/blank-$try.png"; done
 adb shell settings put global animator_duration_scale 0; echo "first screen seen $SEEN of 6 times"; [ $SEEN = 6 ]; ok $? "the first screen shows up on every fresh start ($SEEN of 6)"
@@ -92,7 +92,7 @@ film() { adb shell screenrecord --time-limit 6 --size 540x1200 /sdcard/film.mp4;
 adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 12; at 700 947; sleep 5; adb shell input swipe $((SW/2)) $((SH*3/4)) $((SW/2)) $((SH/4)) 1500; sleep 3; at 870 779; sleep 8; film film-ranks
 for k in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $k 0; done
 adb shell bmgr wipe com.android.localtransport/.LocalTransport $PKG
-excel
+excel 1
 encrypted false; adb shell bmgr backupnow $PKG | tee "$OUT/backup-plain.txt"
 adb uninstall $PKG; adb install "$APK"; sleep 5
 flow 5-empty.yaml "without a screen lock nothing is sent to the cloud"

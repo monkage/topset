@@ -43,7 +43,7 @@ export function SaveSplit({ q, by, onDone }: { q: ShareSplit; by?: string | null
 type Kind = 'app' | 'sheet' | 'notes';
 export function Bring() {
   const nav = useNavigation<Nav>(), t = useTheme(), start = useRoute<RouteProp<Routes, 'Bring'>>().params?.split, who0 = useWho(), [noBody] = useState(!who0.sex || !who0.body.length), [sex, setSex] = useState<'m' | 'f' | null>(who0.sex), [lb, setLb] = useState(who0.body[who0.body.length - 1]?.lb ?? 170);
-  const [what, setWhat] = useState<'log' | 'split'>(start ? 'split' : 'log'), [kind, setKind] = useState<Kind>('app'), [text, setText] = useState(''), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false), [copied, setCopied] = useState(false);
+  const [what, setWhat] = useState<'log' | 'split'>(start ? 'split' : 'log'), [kind, setKind] = useState<Kind>('app'), [text, setText] = useState(''), [msg, setMsg] = useState(''), [note, setNote] = useState(''), [busy, setBusy] = useState(false), [copied, setCopied] = useState(false);
   const [table, setTable] = useState<string[][] | string | null>(null), [found, setFound] = useState<Found | null>(null), [unit, setUnit] = useState<'lb' | 'kg' | null>(null), [dmy, setDmy] = useState<boolean | null>(null), [list, setList] = useState<Match[]>([]), [fix, setFix] = useState<number | null>(null), [q, setQ] = useState('');
   const [got, setGot] = useState<{ q: ShareSplit; by: string | null } | null>(null), [done, setDone] = useState<{ n: number; twice: number; habit: Habit | null; k: Rank } | null>(null), [show, setShow] = useState(false);
   const take = (src: string[][] | string) => {
@@ -51,7 +51,7 @@ export function Bring() {
     if (!f) { setMsg(typeof src === 'string' && !src.trim() ? 'There is nothing to read yet.' : 'No workouts found in that. It needs a line on top with names like date, exercise, weight and reps.'); return; }
     setMsg(''); setTable(src); setFound(f); setUnit(f.unit ?? f.guess ?? null); setDmy(f.twoWays ? null : false); setList(matches(f.rows.length ? f.rows : f.plan));
   };
-  const file = async () => { setMsg(''); try { const f = await openAny((n) => { setBusy(true); setMsg(`Reading ${n}. This takes a few seconds.`); }); if (f) { const zip = f.bytes[0] === 0x50 && f.bytes[1] === 0x4b; if (/\.(xls|numbers|pdf)$/i.test(f.name) && !zip) setMsg('That kind of file cannot be read. Save it as .xlsx or .csv first.'); else take(zip ? sheetOf(f.bytes) : strFromU8(f.bytes, false)); } } catch (e) { console.warn('bring', String(e)); setMsg(/too big/.test(String(e)) ? 'That file is too big.' : 'That file could not be opened. Save it as a .csv file and try that one.'); } setBusy(false); };
+  const file = async () => { setMsg(''); setNote(''); try { const f = await openAny((n) => { setBusy(true); setMsg(`Reading ${n}. This takes a few seconds.`); }); if (f) { const zip = f.bytes[0] === 0x50 && f.bytes[1] === 0x4b; if (/\.(xls|numbers|pdf)$/i.test(f.name) && !zip) setMsg('That kind of file cannot be read. Save it as .xlsx or .csv first.'); else take(zip ? sheetOf(f.bytes) : strFromU8(f.bytes, false)); } } catch (e) { console.warn('bring', String(e)); setMsg(/too big/.test(String(e)) ? 'That file is too big.' : 'That file could not be opened. Save it as a .csv file and try that one.'); } setBusy(false); };
   const pasted = async () => {
     const s = shareFrom(text); if (s) { setMsg(''); setGot({ q: s, by: null }); return; }
     const code = text.trim().length < 14 ? codeFrom(text) : null;
@@ -116,7 +116,8 @@ export function Bring() {
   ); }
   return (
     <Page title="Bring it over" onBack={() => nav.goBack()}>
-      <Imports say={setMsg} />
+      {!!note && <View style={{ backgroundColor: FIELD.yellow.bg, borderRadius: 16, padding: 14, marginBottom: 14 }}><T w="b" c="#101114" accessibilityLiveRegion="polite">{note}</T></View>}
+      <Imports say={setNote} />
       <Choice value={what} onChange={(v) => { setWhat(v); setMsg(''); setText(''); }} options={[{ v: 'log', t: 'My workouts' }, { v: 'split', t: 'A split' }]} />
       {what === 'log' ? <>
         <H>Where are they now?</H>
