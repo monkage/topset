@@ -9,7 +9,7 @@ export const DOCS: Record<Doc, { title: string; file: string; url: string; date:
   privacy: {
     title: 'Privacy policy', file: 'PRIVACY.md', url: 'https://github.com/monkage/topset/blob/main/PRIVACY.md', date: 'December 25, 2026',
     body: [
-      { p: ['Topset has no ads, and nobody tracks you. What you log stays on your phone, and the maker of the app never receives it. There are two exceptions, and both are up to you: Friends, which is off until you join, and feedback, when you write some. What they send is listed below. The app also counts how many people use it, without knowing who they are.'] },
+      { p: ['Topset has no ads, and nobody tracks you. What you log stays on your phone, and the maker of the app never receives it. There are two exceptions, and both are up to you: Friends, which is off until you join or log in with Google, and feedback, when you write some. What they send is listed below. The app also counts how many people use it, without knowing who they are.'] },
       { h: 'Who makes it', p: ['Topset is a free app made by monkage, one person. Questions and requests about privacy go to the address at the end.'] },
       { h: 'What is saved on your phone', li: [
         'Your workouts, splits, notes, links, goals and settings.',
@@ -34,7 +34,7 @@ export const DOCS: Record<Doc, { title: string; file: string; url: string; date:
         'On Android, if alerts are on, the app asks this server every few hours whether someone started a fight with you, even when the app is closed. It sends only the scrambled secret from above, and the alert is made on your phone. No outside alert service is used. You can turn it off in Friends, under the settings button.',
         'Your internet address with a count of tries, to stop guessing and spam. It is deleted after about two days. Supabase may keep its own short-term logs.',
       ] },
-      { h: 'Google login, only if you use it', p: ['Continue with Google asks for one permission: a hidden folder in your own Google Drive that belongs to Topset. Topset keeps one small file there, with your recovery code and your Topset name, and reads it back when you log in on another phone.'], li: [
+      { h: 'Google login, only if you use it', p: ['Continue with Google asks for one permission: a hidden folder in your own Google Drive that belongs to Topset. Topset keeps one small file there, with your recovery code and your Topset name, and reads it back when you log in on another phone. If you have no Topset account yet, logging in makes one. It is the same account Friends uses, with the same online backup, and everything under Friends above applies to it.'], li: [
         'Topset cannot see your other files, photos, email or contacts. The permission does not allow it.',
         'Your Google name and email address are never sent to the maker of Topset. On Android the app sees which account you picked, only to show it on your screen, and does not save it.',
         'The pass Google gives the app lasts about an hour. It stays on your phone and is not saved.',

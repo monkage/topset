@@ -2,7 +2,7 @@
 
 Last changed December 25, 2026
 
-Topset has no ads, and nobody tracks you. What you log stays on your phone, and the maker of the app never receives it. There are two exceptions, and both are up to you: Friends, which is off until you join, and feedback, when you write some. What they send is listed below. The app also counts how many people use it, without knowing who they are.
+Topset has no ads, and nobody tracks you. What you log stays on your phone, and the maker of the app never receives it. There are two exceptions, and both are up to you: Friends, which is off until you join or log in with Google, and feedback, when you write some. What they send is listed below. The app also counts how many people use it, without knowing who they are.
 
 ## Who makes it
 
@@ -45,7 +45,7 @@ Joining makes an account on the Topset server. It needs a name you make up, and 
 
 ## Google login, only if you use it
 
-Continue with Google asks for one permission: a hidden folder in your own Google Drive that belongs to Topset. Topset keeps one small file there, with your recovery code and your Topset name, and reads it back when you log in on another phone.
+Continue with Google asks for one permission: a hidden folder in your own Google Drive that belongs to Topset. Topset keeps one small file there, with your recovery code and your Topset name, and reads it back when you log in on another phone. If you have no Topset account yet, logging in makes one. It is the same account Friends uses, with the same online backup, and everything under Friends above applies to it.
 
 - Topset cannot see your other files, photos, email or contacts. The permission does not allow it.
 - Your Google name and email address are never sent to the maker of Topset. On Android the app sees which account you picked, only to show it on your screen, and does not save it.
