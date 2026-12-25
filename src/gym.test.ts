@@ -49,3 +49,8 @@ test('adding it keeps the old split and workouts, now or from Monday', async () 
   S.turnWeek(q.nextSplit!.from + 1); assert.deepEqual(S.get().split, r.days);
   await new Promise((k) => setTimeout(k, 5)); S.addWeek(gymSplit('Upper, lower', h, 4, [], 'b'), false); q = S.get(); assert.equal(q.splits.length, 3); assert.equal(q.splitId, q.splits[2].id); assert.equal(q.nextSplit, null);
 });
+test('what comes next is always from the split in use', async () => {
+  const S = await import('./store'), r = gymSplit('Push, pull, legs', has('goodlife'), 3, [], 'z'), base = { ...DEFAULTS, workouts: [...DEFAULTS.workouts, ...r.workouts], split: r.days }, did = (day: string) => [{ id: 'x', day, place: 'gym' as const, start: 1, end: 2, items: [] }];
+  assert.equal(S.nextWorkout({ ...base, sessions: did('A') }).id, 'gz0'); assert.equal(S.nextWorkout({ ...base, sessions: did('gz0') }).id, 'gz1'); assert.equal(S.nextWorkout({ ...base, sessions: did('gz2') }).id, 'gz0'); assert.equal(S.nextWorkout({ ...base, sessions: [] }).id, 'gz0');
+  assert.equal(S.nextWorkout({ ...base, split: null, sessions: did('A') }).id, 'B'); assert.equal(S.nextWorkout({ ...base, split: ['*', null, null, null, null, null, null], sessions: did('A') }).id, 'B');
+});

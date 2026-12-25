@@ -18,6 +18,8 @@ appId: com.monkage.topset
 - extendedWaitUntil: { visible: 'Your new split is on', timeout: 10000 }
 - tapOn: 'Go to Today'
 - extendedWaitUntil: { visible: '(Start workout|Train anyway)', timeout: 20000 }
+- assertVisible: 'Push.*'
+- takeScreenshot: 172b-today
 - assertNotVisible: 'Pick my gym'
 - scrollUntilVisible: { element: 'Your split', timeout: 40000, speed: 50, centerElement: true }
 - tapOn: 'Your split'

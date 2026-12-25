@@ -283,7 +283,12 @@ export async function wipe() {
 
 export const setSettings = (p: Partial<Settings>) => set((s) => ({ settings: { ...s.settings, ...p } }));
 /** The workout after the last one done, going round the list. */
-export const nextWorkout = (s: AppState): Workout => { const l = s.sessions[s.sessions.length - 1]; return s.workouts[(s.workouts.findIndex((w) => w.id === l?.day) + 1) % s.workouts.length]; };
+export const nextWorkout = (s: AppState): Workout => {
+  const l = s.sessions[s.sessions.length - 1], days = s.split?.includes('*') ? [] : (s.split ?? []).filter((v) => s.workouts.some((w) => w.id === v));
+  // With a split, what comes next is in the split. Workouts from an older one stay out of it.
+  if (days.length) { const id = days[(days.findIndex((v) => v === l?.day) + 1) % days.length]; return s.workouts.find((w) => w.id === id)!; }
+  return s.workouts[(s.workouts.findIndex((w) => w.id === l?.day) + 1) % s.workouts.length];
+};
 /** Changes the weekly goal and remembers since when. */
 export const aimNow = (n: number, s: { aims: Aim[]; weekGoal: number }, t = Date.now()): { aims: Aim[]; weekGoal: number } => {
   if (n === s.weekGoal && s.aims.length) return { aims: s.aims, weekGoal: n };

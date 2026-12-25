@@ -2,7 +2,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { lift, LU } from '../units';
 import { useNavigation } from '@react-navigation/native';
 import { BackupNote } from './Backup';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { startWorkout } from '../actions';
@@ -29,7 +29,10 @@ export function Today() {
   const [short, setShort] = useState(false), [cardio, setCardio] = useState(false);
   const [m, setM] = useState<Muscle | null>(null);
   const lastId = s.sessions[s.sessions.length - 1]?.id, runId = s.active?.id;
-  useEffect(() => { setPick(null); }, [lastId, runId]);
+  useEffect(() => { setPick(null); }, [lastId, runId, s.splitId]);
+  const page = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  // A new split starts at the top of the page, where its first workout is.
+  useEffect(() => { page.current?.scrollTo({ y: 0, animated: false }); }, [s.splitId]);
   const tip = useMemo(() => adviceFor(s), [s.split, s.sessions, s.workouts]); // eslint-disable-line react-hooks/exhaustive-deps
   const wk = s.workouts.find((w) => w.id === pick) ?? s.workouts.find((w) => w.id === s.active?.day) ?? s.workouts.find((w) => w.id === tip?.pick) ?? nextWorkout(s);
   const f = FIELD[wk.color];
@@ -52,7 +55,7 @@ export function Today() {
   const tapMuscle = (x: Muscle) => setM(m === x ? null : x);
 
   return (<>
-    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: 32 }}>
+    <ScrollView ref={page} style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: 32 }}>
       <View style={{ backgroundColor: f.bg, paddingTop: ins.top + 10, paddingBottom: 20 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}><ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 8, paddingLeft: 20, paddingRight: 30 }}>
           <Tap label="All workouts" onPress={() => nav.navigate('Workouts')} style={{ width: 44, borderRadius: 22, backgroundColor: f.body, alignItems: 'center' }}><Icon name="grid" c={f.ink} size={20} /></Tap>
