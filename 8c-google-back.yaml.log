@@ -1,0 +1,22 @@
+Running on test
+ > Flow 8c-google-back
+Launch app "com.monkage.topset" with clear state... COMPLETED
+Assert that "I am 16 or older.*" is visible... COMPLETED
+Tap on "I am 16 or older.*"... COMPLETED
+Scrolling DOWN until "Continue with Google" is visible with speed 40, visibility percentage 100%, timeout 20000 ms, with centering disabled... COMPLETED
+Tap on "Continue with Google"... COMPLETED
+Assert that "Log in with Google" is visible... COMPLETED
+Tap on "Continue with Google", Index: 0... COMPLETED
+Assert that "Log in with Google" is not visible... COMPLETED
+Wait for animation to end within 8000 ms... COMPLETED
+Repeat while "Hi goog_tester" is not visible (up to 5 times)...
+  Press Back key... COMPLETED
+  Wait for animation to end within 4000 ms... COMPLETED
+Repeat while "Hi goog_tester" is not visible (up to 5 times)... COMPLETED
+Assert that "Hi goog_tester" is visible... COMPLETED
+Take screenshot 185-found... COMPLETED
+Tap on "Bring back my splits and settings"... COMPLETED
+Assert that "You are logged in" is visible... COMPLETED
+Tap on "Done"... COMPLETED
+Assert that "Start workout" is visible... COMPLETED
+Take screenshot 186-back... COMPLETED

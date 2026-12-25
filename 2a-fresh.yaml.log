@@ -1,0 +1,17 @@
+Running on test
+ > Flow 2a-fresh
+Launch app "com.monkage.topset"... COMPLETED
+Assert that "Start" is visible... COMPLETED
+Tap on "I am 16 or older.*"... COMPLETED
+Tap on "Start"... COMPLETED
+Assert that "Skip all of this" is visible... COMPLETED
+Tap on "Skip all of this"... COMPLETED
+Assert that "Settings" is visible... COMPLETED
+Tap on "Today"... COMPLETED
+Assert that "Start workout" is visible... COMPLETED
+Take screenshot 600-today... COMPLETED
+Tap on "Friends", Index: 0... COMPLETED
+Assert that "Train with friends" is visible... COMPLETED
+Take screenshot 601-friends... COMPLETED
+Press Back key... COMPLETED
+Assert that "Start workout" is visible... COMPLETED

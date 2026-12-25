@@ -1,0 +1,10 @@
+PASS  installs
+PASS  a fresh start
+PASS  a new phone is counted once, as new and as an Android phone
+PASS  opening it again the same day adds nothing
+PASS  opens the file screen for a spreadsheet
+read within 5 s of the tap
+PASS  a big Excel file is read and saved, its unit can be changed and changed back, and it comes out again
+PASS  picks a gym and adds a split made for it
+PASS  opens the phone's own Google account screen, then makes an account
+PASS  an empty phone gets the account back with Google

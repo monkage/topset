@@ -1,0 +1,39 @@
+Running on test
+ > Flow 2d-excel-in
+Assert that "Check it first" is visible... COMPLETED
+Take screenshot 60-excel-check... COMPLETED
+Run flow when "Bring in 140 workouts" is not visible...
+  Scrolling DOWN until "Bring in 140 workouts" is visible with speed 70, visibility percentage 100%, timeout 60000 ms, with centering disabled... COMPLETED
+Run flow when "Bring in 140 workouts" is not visible... COMPLETED
+Take screenshot 61-excel-end... COMPLETED
+Run flow when "Men" is visible...
+  Tap on "Men"... COMPLETED
+Run flow when "Men" is visible... COMPLETED
+Tap on "Bring in 140 workouts"... COMPLETED
+Assert that "Keep climbing" is visible... COMPLETED
+Tap on "Keep climbing"... COMPLETED
+Assert that "140 workouts are in.*" is visible... COMPLETED
+Take screenshot 62-excel-done... COMPLETED
+Scrolling DOWN until "Done" is visible with speed 60, visibility percentage 100%, timeout 20000 ms, with centering disabled... COMPLETED
+Tap on "Done"... COMPLETED
+Assert that "Settings" is visible... COMPLETED
+Repeat while "Units" is not visible (up to 4 times)...
+Repeat while "Units" is not visible (up to 4 times)... SKIPPED
+Tap on "Bring workouts from another app"... COMPLETED
+Assert that "140 workouts brought in" is visible... COMPLETED
+Take screenshot 63-excel-out... COMPLETED
+Tap on "Wrong unit.*", Index: ${NTH}... COMPLETED
+Assert that "If I fix it.*" is visible... COMPLETED
+Take screenshot 63b-excel-unit... COMPLETED
+Tap on "The file was in .*", Index: 0... COMPLETED
+Assert that "Fixed 140 workouts.*" is visible... COMPLETED
+Take screenshot 63c-excel-fixed... COMPLETED
+Tap on "Undo the unit change"... COMPLETED
+Assert that "The old weights are back on 140 workouts.*" is visible... COMPLETED
+Take screenshot 63d-excel-undone... COMPLETED
+Scrolling DOWN until "140 workouts brought in" is visible with speed 40, visibility percentage 100%, timeout 15000 ms, with centering disabled... COMPLETED
+Tap on "Take out", Index: ${NTH}... COMPLETED
+Assert that "Take them out" is visible... COMPLETED
+Tap on "Take them out"... COMPLETED
+Assert that "140 workouts are out.*" is visible... COMPLETED
+Take screenshot 64-excel-gone... COMPLETED

@@ -1,0 +1,1 @@
+12-25 19:29:43.650  7400  7400 I AndroidRuntime: VM exiting with result code 0.
