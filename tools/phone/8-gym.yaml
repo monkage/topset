@@ -1,0 +1,25 @@
+appId: com.monkage.topset
+---
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: '(Start workout|Train anyway)', timeout: 60000 }
+- scrollUntilVisible: { element: 'Pick my gym', timeout: 30000, speed: 50, centerElement: true }
+- takeScreenshot: 170-offer
+- tapOn: 'Pick my gym'
+- extendedWaitUntil: { visible: 'Where do you train.*', timeout: 10000 }
+- tapOn: 'GoodLife'
+- extendedWaitUntil: { visible: 'Almost every club.*', timeout: 10000 }
+- takeScreenshot: 171-gym
+- scrollUntilVisible: { element: 'Push, pull, legs, 3 days', timeout: 30000, speed: 50, centerElement: true }
+- tapOn: 'Push, pull, legs, 3 days'
+- scrollUntilVisible: { element: 'Deadlift', timeout: 30000, speed: 40 }
+- takeScreenshot: 172-new-split
+- scrollUntilVisible: { element: 'Your old .* stay.', timeout: 40000, speed: 60 }
+- tapOn: '(Start it today|Use this split)'
+- extendedWaitUntil: { visible: 'Your new split is on', timeout: 10000 }
+- tapOn: 'Go to Today'
+- extendedWaitUntil: { visible: '(Start workout|Train anyway)', timeout: 20000 }
+- assertNotVisible: 'Pick my gym'
+- scrollUntilVisible: { element: 'Your split', timeout: 40000, speed: 50, centerElement: true }
+- tapOn: 'Your split'
+- extendedWaitUntil: { visible: '3 days a week', timeout: 10000 }
+- takeScreenshot: 173-split

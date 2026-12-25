@@ -17,6 +17,8 @@ export interface Settings {
   per: Record<string, { lo?: number; hi?: number; step?: number; stepHome?: number; /** The same jumps, for kilos. */ kg?: number; kgHome?: number }>;
   rest: number;
   gear: Partial<Record<Gear, boolean>>;
+  /** There is a place to deadlift from the floor. */
+  floor?: boolean;
   home: Record<HomeGear, boolean>;
   gymMax: number; homeMax: number;
   weeklySets: number;

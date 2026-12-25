@@ -1,1 +1,3 @@
-- Friends is now at the top right of Today, with a number when somebody starts a fight with you
+- Pick your gym and get a split built around what it has. With a rack, your big lifts use the barbell
+- Already using Topset? Today offers you the new split. Your old one stays, so you can go back any time
+- New people pick their gym during setup

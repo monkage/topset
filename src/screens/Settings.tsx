@@ -4,7 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import React, { useEffect, useState } from 'react';
 import type { Nav } from '../nav';
 import { View } from 'react-native';
-import { BY_ID, GEAR_LABEL, racked, type Gear, type Slot } from '../data/exercises';
+import { GEAR_LABEL, type Gear } from '../data/exercises';
 import { pickUnits, set, setSettings, useApp } from '../store';
 import { lift, LU, unlift } from '../units';
 import { FIELD, useTheme } from '../theme';
@@ -34,14 +34,6 @@ export function UnitPick() {
       <Row name="Distance"><Choice value={u.far} onChange={(far) => pickUnits({ far })} options={[{ v: 'km', t: 'km' }, { v: 'mi', t: 'Miles' }]} /></Row>
     </View>
   );
-}
-/** With a rack, the big dumbbell lifts in the saved workouts can move to the barbell in one tap. */
-function RackSwap() {
-  const t = useTheme(), on = useApp((q) => q.settings.gear.barbell), workouts = useApp((q) => q.workouts), [was, setWas] = useState<Record<string, Slot[]> | null>(null);
-  const moves = on ? workouts.flatMap((w) => racked(w.slots).flatMap((q, i) => (q.ex === w.slots[i].ex ? [] : [BY_ID[q.ex].name]))) : [], list = [...new Set(moves)];
-  if (was) return <View accessibilityLiveRegion="polite" style={{ backgroundColor: FIELD.green.bg, borderRadius: 20, padding: 16, marginTop: 12 }}><T w="b" size={18} c={FIELD.green.ink}>Done. Your big lifts use the barbell now.</T><T size={15} c={FIELD.green.ink}>The first weights are light on purpose. Log one set and it adjusts. Your dumbbell history stays.</T><Btn title="Undo" h={48} bg="#FFFFFF" c="#101114" style={{ marginTop: 12 }} onPress={() => { set((q) => ({ workouts: q.workouts.map((w) => (was[w.id] ? { ...w, slots: was[w.id] } : w)) })); setWas(null); }} /></View>;
-  if (!list.length) return null;
-  return <View style={{ backgroundColor: t.panel, borderRadius: 20, padding: 16, marginTop: 12 }}><T w="b" size={18}>Use the barbell for the big lifts?</T><T size={15} c={t.sub}>{list.join(', ')}. {list.length === 1 ? 'It replaces the dumbbell or machine one' : 'They replace the dumbbell or machine ones'} in your workouts.</T><Btn title="Switch them" h={50} bg={t.ink} c={t.bg} style={{ marginTop: 12 }} onPress={() => { setWas(Object.fromEntries(workouts.map((w) => [w.id, w.slots]))); set((q) => ({ workouts: q.workouts.map((w) => ({ ...w, slots: racked(w.slots) })) })); }} /></View>;
 }
 /** The off switch for the daily count. */
 function Counting() {
@@ -80,10 +72,11 @@ export function SettingsScreen() {
       <Switch label="Show the mascots" on={pals} onPress={() => set({ pals: !pals })} />
       <Tap label="Meet the crew" onPress={() => nav.navigate('Crew')} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, justifyContent: 'flex-start', backgroundColor: t.panel, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8, marginTop: 8 }}><Crew always who="bumper" mood="hello" size={76} /><View style={{ flex: 1 }}><T w="b" size={18}>Meet the crew</T><T size={15} c={t.sub}>Bumper, Hundo and Bell, and all their moods</T></View><Icon name="next" c={t.sub} /></Tap>
       <H>Your gym</H>
+      <Btn title="Get a split made for your gym" icon="star" style={{ marginBottom: 14 }} onPress={() => nav.navigate('Gym')} />
       <Field label="Gym name" value={gym} maxLength={14} placeholder="Gym name" onChangeText={(v) => set({ gymName: v })} />
       <T c={t.sub} style={{ marginTop: 12 }}>Turn on what it has. Only these show up in your workouts and swaps.</T>
       {(Object.keys(GEAR_LABEL) as Gear[]).filter((g) => !['bodyweight', 'bag', 'band'].includes(g)).map((g, i) => <Switch key={g} first={i === 0} label={GEAR_LABEL[g]} on={!!s.gear[g]} onPress={() => setSettings({ gear: { ...s.gear, [g]: !s.gear[g] } })} />)}
-      <RackSwap />
+      {s.gear.barbell && <Switch label="A place to deadlift from the floor" on={!!s.floor} onPress={() => setSettings({ floor: !s.floor })} />}
       <H>At home</H>
       <Btn title="What is in your room" onPress={() => nav.navigate('Home')} />
       <H>Heaviest dumbbell</H>

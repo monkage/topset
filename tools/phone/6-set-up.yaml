@@ -20,6 +20,9 @@ appId: com.monkage.topset
 - extendedWaitUntil: { visible: 'How long is a workout.*', timeout: 10000 }
 - tapOn: 'About 45 minutes'
 - extendedWaitUntil: { visible: 'Where do you train.*', timeout: 10000 }
+- tapOn: 'GoodLife'
+- extendedWaitUntil: { visible: 'Almost every club.*', timeout: 10000 }
+- takeScreenshot: 13b-gym
 - tapOn: 'Next'
 - extendedWaitUntil: { visible: 'A bit about you', timeout: 10000 }
 - tapOn: 'Men'
@@ -33,6 +36,7 @@ appId: com.monkage.topset
 - extendedWaitUntil: { visible: '(Start workout|Train anyway)', timeout: 20000 }
 - waitForAnimationToEnd: { timeout: 3000 }
 - takeScreenshot: 15-first-today
+- scrollUntilVisible: { element: 'Barbell bench press.*', timeout: 20000, speed: 50 }
 - waitForAnimationToEnd: { timeout: 3000 }
 - repeat:
     times: 3

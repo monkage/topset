@@ -23,6 +23,7 @@ import { ActiveBar } from './src/screens/shared';
 import { FoodScreen } from './src/screens/Food';
 import { MonthScreen, Photos } from './src/screens/More';
 import { HealthScreen } from './src/screens/Health';
+import { GymScreen } from './src/screens/Gym';
 import { HomeGearScreen } from './src/screens/Home';
 import { SplitScreen } from './src/screens/Split';
 import { MobilityScreen, RoutineScreen } from './src/screens/Mobility';
@@ -125,6 +126,7 @@ export default function App() {
           <Stack.Screen name="Join" component={Join} />
           <Stack.Screen name="Recover" component={Recover} />
           <Stack.Screen name="Legal" component={LegalScreen} />
+          <Stack.Screen name="Gym" component={GymScreen} />
           <Stack.Screen name="Home" component={HomeGearScreen} />
           <Stack.Screen name="Split" component={SplitScreen} />
           <Stack.Screen name="Rack" component={Rack} />

@@ -6,14 +6,15 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { setStatusBarStyle } from 'expo-status-bar';
-import { GEAR_LABEL, HOME_LABEL, racked, TEMPLATES, type Color, type Gear, type HomeGear } from '../data/exercises';
+import { GEAR_LABEL, HOME_LABEL, type Color, type Gear, type HomeGear } from '../data/exercises';
 import { MIN_AGE, TOO_YOUNG } from '../age';
 import { tick } from '../lib/haptic';
 import { BLANK, bigStep, easyDays, fitTime, planFor, type Answers } from '../plan';
-import { addSplit, get, pickSplit, saveWeight, set, setSettings, useApp, pickUnits } from '../store';
+import { addSplit, addWeek, get, letterOf, pickSplit, saveWeight, set, setSettings, useApp, pickUnits } from '../store';
 import { FIELD, PLATE, useTheme } from '../theme';
 import { Btn, Choice, Icon, Pop, Stepper, T, Tap } from '../ui';
 import { Field } from './Edit';
+import { callIt, gymCalled, GYMS, gymSplit, type Gym } from '../gym';
 import { PRESETS, fill } from './Split';
 
 const GYM = (Object.keys(GEAR_LABEL) as Gear[]).filter((g) => !['bodyweight', 'bag', 'band'].includes(g)), ROOM = Object.keys(HOME_LABEL) as HomeGear[];
@@ -57,6 +58,8 @@ export function SetUp({ onDone }: { onDone: () => void }) {
   const [at, setAt] = useState(0), [touched, setTouched] = useState(!!old), step = STEPS[at], ask = ASK[step], f = FIELD[ask.c], scroll = useRef<React.ComponentRef<typeof ScrollView>>(null), hop = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   /** The mascots wait until there is a first rank to show. */
   const [first] = useState(() => !get().setUp), asked = useRef(false);
+  const [other, setOther] = useState(false), mineGym: Gym | undefined = other ? GYMS.find((g) => g.id === 'other') : gymCalled(gym);
+  const pickGym = (g: Gym) => { setOther(g.id === 'other'); if (g.id === 'other') { set({ gymName: 'Gym' }); return; } asked.current = true; set({ gymName: callIt(g) }); setSettings({ gear: { ...get().settings.gear, barbell: !!g.rack, smith: !!g.smith }, floor: !!g.floor, ...(g.max ? { gymMax: g.max } : {}) }); };
   const young = a.age !== null && a.age < MIN_AGE;
   const put = (p: Partial<Answers>) => setA((q) => ({ ...q, ...p }));
   const go = (n: number) => {
@@ -75,21 +78,28 @@ export function SetUp({ onDone }: { onDone: () => void }) {
   const choose = (v: string | number) => { tick(); put({ [step]: v } as Partial<Answers>); clearTimeout(hop.current); hop.current = setTimeout(() => go(at + 1), 220); };
   const plan = useMemo(() => (step === 'plan' ? planFor(a) : null), [step, a]);
   useApp((q) => q.units);
+  // The week as it will be saved: made for the gym, or the starter workouts taking turns at home.
+  const strip = useMemo((): ({ letter: string; color: Color } | null)[] => {
+    if (!plan) return [];
+    if (a.place === 'home' && plan.preset === 'Full body') return PRESETS[0].names.map((n, k) => (n && !(a.days === 2 && k === 4) ? { letter: k === 2 ? 'B' : 'A', color: k === 2 ? 'yellow' : 'blue' } : null));
+    const r = gymSplit(plan.preset, { gear: s.gear, floor: !!s.floor, easy: a.level === 'new' }, a.days); return r.days.map((id) => { const w = r.workouts.find((q) => q.id === id); return w ? { letter: letterOf(w.name), color: w.color } : null; });
+  }, [plan, a.place, a.days, a.level, s.gear, s.floor]);
   const opts = OPTS[step], blank: Partial<Record<Step, Partial<Answers>>> = { you: { sex: null, age: null, cm: null, lb: null }, steps: { steps: null } };
   const skip = () => { put(blank[step] ?? (opts ? { [step]: null } as Partial<Answers> : {})); go(at + 1); };
 
   const save = () => {
     const p = planFor(a), first = !get().sessions.length, preset = PRESETS.find((q) => q.name === p.preset)!;
     const mine = get().splits.find((q) => q.name === preset.name);
-    if (mine) pickSplit(mine.id); else addSplit(preset.name, fill(a.days === 2 ? preset.names.map((n, k) => (k === 4 ? null : n)) : preset.names));
+    const q0 = get(), made = a.place === 'gym' && !mine ? gymSplit(preset.name, { gear: q0.settings.gear, floor: !!q0.settings.floor, easy: a.level === 'new' }, a.days, first ? [] : q0.workouts.map((w) => w.name)) : null;
+    if (mine) pickSplit(mine.id); else if (made) addWeek({ ...made, workouts: made.workouts.map((w) => ({ ...w, slots: fitTime(w.slots, a.minutes ?? 0, p.rest) })) }, false); else { const days = fill(preset); addSplit(preset.name, a.days === 2 ? days.map((n, k) => (k === 4 ? null : n)) : days); }
     const week = get().split ?? [];
     if (first) set((q) => ({
       // Starter workouts only stay when the plan uses them, and each one is cut to the time there is. Workouts you already trained with are left alone.
-      workouts: (week.includes('*') ? q.workouts : q.workouts.filter((k) => week.includes(k.id))).map((w) => ({ ...w, slots: fitTime(a.place === 'gym' && q.settings.gear.barbell ? racked(w.slots) : w.slots, a.minutes ?? 0, p.rest) })),
+      workouts: (week.includes('*') ? q.workouts : q.workouts.filter((k) => week.includes(k.id))).map((w) => ({ ...w, slots: fitTime(w.slots, a.minutes ?? 0, p.rest) })),
     }));
     setSettings({ big: p.big, small: p.small, rest: p.rest, weeklySets: p.weeklySets, scale: p.scale });
     if (p.me) { set({ me: p.me }); if (a.lb && a.lb !== body[body.length - 1]?.lb) saveWeight(a.lb); }
-    set((q) => ({ setUp: true, about: a, place: a.place, homeSet: q.homeSet || a.place === 'home', gymName: q.gymName.trim() || 'Gym' }));
+    set((q) => ({ setUp: true, about: a, place: a.place, homeSet: q.homeSet || a.place === 'home', gymAsked: q.gymAsked || a.place === 'gym', gymName: q.gymName.trim() || 'Gym' }));
     onDone();
   };
 
@@ -104,7 +114,7 @@ export function SetUp({ onDone }: { onDone: () => void }) {
         <LoadedBar n={at} ink={f.ink} />
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}><View style={{ flex: 1 }}><T w="x" size={46} c={f.ink} accessibilityRole="header" style={{ marginTop: 8 }}>{ask.q}</T>
         {ask.sub && <T size={17} c={f.ink} style={{ marginTop: 4 }}>{ask.sub}</T>}</View>{!first && (step === 'place' && a.place === 'home' ? <Crew who="bell" mood="home" on={f.ink === '#FFFFFF' ? 'dark' : 'light'} size={104} /> : <Crew who="bumper" mood={at === 0 ? 'hello' : step === 'plan' ? 'party' : step === 'days' ? 'strong' : 'think'} color={f.bg === FIELD.yellow.bg ? 'blue' : 'yellow'} on={f.ink === '#FFFFFF' ? 'dark' : 'light'} size={104} />)}</View>
-        {plan && <View style={{ flexDirection: 'row', gap: 6, marginTop: 12 }}>{PRESETS.find((q) => q.name === plan.preset)!.names.map((n, k) => { const rest = !n || (a.days === 2 && k === 4), c = FIELD[TEMPLATES.find((q) => q.name === n)?.color ?? (k % 4 ? 'yellow' : 'blue')]; return <View key={k} style={{ flex: 1, alignItems: 'center', gap: 4 }}><View style={{ width: '100%', height: 46, borderRadius: 10, backgroundColor: rest ? f.body : c.bg, borderWidth: rest ? 0 : 2, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>{!rest && <T w="x" size={24} c={c.ink}>{n === '*' ? (k % 4 ? 'B' : 'A') : n![0]}</T>}</View><T size={13} c={f.ink}>{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][k]}</T></View>; })}</View>}
+        {plan && <View style={{ flexDirection: 'row', gap: 6, marginTop: 12 }}>{strip.map((q, k) => { const c = FIELD[q?.color ?? 'blue']; return <View key={k} style={{ flex: 1, alignItems: 'center', gap: 4 }}><View style={{ width: '100%', height: 46, borderRadius: 10, backgroundColor: q ? c.bg : f.body, borderWidth: q ? 2 : 0, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>{q && <T w="x" size={24} c={c.ink}>{q.letter}</T>}</View><T size={13} c={f.ink}>{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][k]}</T></View>; })}</View>}
       </View></View>
       <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: 18, width: '100%', maxWidth: 600, alignSelf: 'center' }}>
         {opts && <View accessibilityRole="radiogroup" style={{ gap: 10 }}>{opts.map((o) => { const on = a[step as keyof Answers] === o.v; return <Tap key={o.v} role="radio" on={on} label={o.s ? `${o.t}. ${o.s}` : o.t} onPress={() => choose(o.v)} style={{ minHeight: 70, borderRadius: 18, paddingHorizontal: 18, paddingVertical: 12, backgroundColor: on ? t.ink : t.panel }}><T w="b" size={20} c={on ? t.bg : t.ink}>{o.t}</T>{o.s && <T size={15} c={on ? t.bg : t.sub}>{o.s}</T>}</Tap>; })}</View>}
@@ -115,10 +125,14 @@ export function SetUp({ onDone }: { onDone: () => void }) {
         </>}
         {step === 'place' && <>
           <Choice value={a.place} onChange={(place) => put({ place })} options={[{ v: 'gym', t: 'At a gym' }, { v: 'home', t: 'At home' }]} />
-          {a.place === 'gym' && <View style={{ marginTop: 12 }}><Field label="Gym name" value={gym === 'Gym' ? '' : gym} maxLength={14} placeholder="Its name, if you like" onChangeText={(v) => set({ gymName: v || 'Gym' })} /></View>}
+          {a.place === 'gym' && <>
+            {Small({ children: 'Which one?' })}
+            <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{GYMS.map((g) => Chip({ on: g === mineGym, name: g.name, flip: () => pickGym(g) }))}</View>
+            {mineGym?.id === 'other' ? <View style={{ marginTop: 12 }}><Field label="Gym name" value={gym === 'Gym' ? '' : gym} maxLength={14} placeholder="Its name, if you like" onChangeText={(v) => set({ gymName: v || 'Gym' })} /></View> : !!mineGym?.note && <T c={t.sub} style={{ marginTop: 12 }}>{mineGym.note}</T>}
+          </>}
           {Small({ children: a.place === 'gym' ? 'What does it have?' : 'What do you have there?' })}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{a.place === 'gym' ? GYM.map((g) => Chip({ on: !!s.gear[g], name: GEAR_LABEL[g], flip: () => setSettings({ gear: { ...s.gear, [g]: !s.gear[g] } }) })) : ROOM.map((g) => Chip({ on: s.home[g], name: HOME_LABEL[g], flip: () => setSettings({ home: { ...s.home, [g]: !s.home[g] } }) }))}</View>
-          <T c={t.sub} style={{ marginTop: 12 }}>Not sure? Leave it. You can swap any exercise later.</T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{a.place === 'gym' ? GYM.map((g) => Chip({ on: !!s.gear[g], name: GEAR_LABEL[g], flip: () => setSettings({ gear: { ...s.gear, [g]: !s.gear[g] } }) })).concat(s.gear.barbell ? [Chip({ on: !!s.floor, name: 'Deadlift spot', flip: () => setSettings({ floor: !s.floor }) })] : []) : ROOM.map((g) => Chip({ on: s.home[g], name: HOME_LABEL[g], flip: () => setSettings({ home: { ...s.home, [g]: !s.home[g] } }) }))}</View>
+          <T c={t.sub} style={{ marginTop: 12 }}>{mineGym && mineGym.id !== 'other' ? 'Clubs differ, so fix anything that is wrong.' : 'Not sure? Leave it. You can swap any exercise later.'}</T>
         </>}
         {step === 'you' && <>
           <T w="b" size={18} style={{ marginBottom: 10 }}>The formulas differ for</T>

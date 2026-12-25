@@ -71,7 +71,7 @@ const shape = (known: (ex: string) => boolean): { [K in keyof Saved]-?: Check<Sa
   const on = map(bool);
   return {
     appearance: one('auto' as const, 'light' as const, 'dark' as const), place,
-    settings: obj<Settings>({ big: range, small: range, body: range, per: map(obj<Settings['per'][string]>({}, { lo: reps, hi: reps, step: lb, stepHome: lb, kg: lb, kgHome: lb })), rest: num(5, 1800), gear: on, home: on as Check<Settings['home']>, gymMax: lb, homeMax: lb, weeklySets: num(1, 200) }, { easyUntil: time, scale: num(0.3, 3) }),
+    settings: obj<Settings>({ big: range, small: range, body: range, per: map(obj<Settings['per'][string]>({}, { lo: reps, hi: reps, step: lb, stepHome: lb, kg: lb, kgHome: lb })), rest: num(5, 1800), gear: on, home: on as Check<Settings['home']>, gymMax: lb, homeMax: lb, weeklySets: num(1, 200) }, { easyUntil: time, scale: num(0.3, 3), floor: bool }),
     workouts: list(obj<Workout>({ id, name: str(80), color, slots: list(slot, 100) }, { warm: bool, mob: id }), 200),
     custom: list(custom, 500), links: map(list(web, 50)), notes: map(str(5000)), measures: parts,
     routines: list(obj<Routine>({ id, name: str(80), moves: list(id, 100) }, {}), 200), mobPlan: when(list(list(id, 50), 7), (d) => d.length === 7), mobLog: map(list(id, 100), DAY), showMob: bool, showClock: bool, autoPause: bool,
@@ -86,7 +86,7 @@ const shape = (known: (ex: string) => boolean): { [K in keyof Saved]-?: Check<Sa
     aims: list(obj<Aim>({ t: time, n: num(1, 7) }, {}), 2000), nextSplit: orNull(obj<NonNullable<AppState['nextSplit']>>({ id, from: time }, {})),
     units: obj<Units>({ lift: one('lb' as const, 'kg' as const), body: one('lb' as const, 'kg' as const, 'st' as const), tall: one('ft' as const, 'cm' as const), far: one('km' as const, 'mi' as const) }, {}),
     unitAsked: list(str(40), 500), weekGoal: num(1, 7), split: orNull(week), splits: list(obj<SavedSplit>({ id, name: str(80), days: week }, {}), 200), splitId: orNull(id),
-    warmStyle: one<WarmStyle>('stand', 'floor', 'sets', 'own'), warmOwn: list(id, 100), homeSet: bool, easyAsk: time, gymName: str(40),
+    warmStyle: one<WarmStyle>('stand', 'floor', 'sets', 'own'), warmOwn: list(id, 100), homeSet: bool, easyAsk: time, gymName: str(40), gymAsked: bool,
     sessions: list(session), body: list(obj<Weigh>({ t: time, lb: num(20, 1500) }, { from: one('h' as const) })),
   };
 };

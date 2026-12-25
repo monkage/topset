@@ -2,7 +2,8 @@ import { useNavigation } from '@react-navigation/native';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MUSCLE_LABEL, racked, TEMPLATES, TRACKED, type Muscle, type Workout } from '../data/exercises';
+import { gymSplit } from '../gym';
+import { MUSCLE_LABEL, TEMPLATES, TRACKED, type Muscle, type Workout } from '../data/exercises';
 import { advise, buildDay, matchWeek, relay, setsPerMuscle, startOfWeek, type Advice, type Split } from '../engine';
 import { shareWords } from '../lib/files';
 import type { Nav } from '../nav';
@@ -29,12 +30,13 @@ export const PRESETS: { name: string; days: string; names: (string | null)[] }[]
   { name: 'Upper, lower', days: '4 days', names: ['Upper', 'Lower', null, 'Upper', 'Lower', null, null] }, { name: 'Five day mix', days: '5 days. Push, pull, legs, upper, lower.', names: ['Push', 'Pull', 'Legs', null, 'Upper', 'Lower', null] },
   { name: 'Push, pull, legs twice', days: '6 days', names: ['Push', 'Pull', 'Legs', 'Push', 'Pull', 'Legs', null] },
 ];
-/** Uses a workout you already have by that name, or adds the ready-made one. */
-export function fill(names: (string | null)[]): Split {
-  const made: Workout[] = [], find = (n: string) => [...get().workouts, ...made].find((w) => w.name.trim().toLowerCase().replace(/ day$/, '') === n.toLowerCase());
-  const out = names.map((n, i) => { if (!n || n === '*') return n; let w = find(n); if (!w) { const q = TEMPLATES.find((k) => k.name === n)!; w = { id: `k${Date.now().toString(36)}${i}`, name: q.name, color: q.color, slots: (get().settings.gear.barbell ? racked(q.slots) : q.slots).map((k) => ({ ...k })) }; made.push(w); } return w.id; });
+/** Uses a workout you already have by that name, or adds the ready-made one for your gym. */
+export function fill(p: (typeof PRESETS)[number]): Split {
+  if (p.names.includes('*')) return p.names;
+  const q = get(), r = gymSplit(p.name, { gear: q.settings.gear, floor: !!q.settings.floor, easy: q.about?.level === 'new' }), low = (n: string) => n.trim().toLowerCase().replace(/ day$/, '');
+  const swap = new Map(r.workouts.map((w) => [w.id, q.workouts.find((k) => low(k.name) === low(w.name))?.id ?? w.id])), made = r.workouts.filter((w) => swap.get(w.id) === w.id);
   if (made.length) set((s) => ({ workouts: [...s.workouts, ...made] }));
-  return out;
+  return r.days.map((d) => (d ? swap.get(d)! : d));
 }
 export function SplitScreen() {
   const nav = useNavigation<Nav>(); const t = useTheme(); const ins = useSafeAreaInsets(); const s = useApp((q) => q), [pick, setPick] = useState<number | null>(null), split = s.split, f = FIELD.blue, top = useTop(), cur = s.splits.find((q) => q.id === s.splitId), [fresh, setFresh] = useState(false), [ask, setAsk] = useState(false), [note, setNote] = useState('');
@@ -51,7 +53,7 @@ export function SplitScreen() {
   const nameOf = (v: string) => (v === '*' ? 'Next in turn' : s.workouts.find((w) => w.id === v)?.name ?? 'Workout');
   const resize = (n: number) => { if (!split) return; const from = full.current ?? split; full.current = from; const to = relay(from, n), gone = [...new Set(from.filter((v): v is string => !!v && !to.includes(v)))]; setSplit(to); setNote(gone.length ? `${gone.map(nameOf).join(' and ')} no longer ${gone.length > 1 ? 'fit' : 'fits'} in the week. Tap a day to swap it in.` : ''); };
   const start = (name: string, days: Split) => { addSplit(name, days); setFresh(false); setNote(''); };
-  const presets = <>{PRESETS.map((p) => <Tap key={p.name} onPress={() => start(p.name, fill(p.names))} label={p.name} style={{ backgroundColor: t.panel, borderRadius: 20, padding: 16, marginBottom: 10 }}><T w="b" size={18}>{p.name}</T><T size={15} c={t.sub} style={{ marginBottom: 10 }}>{p.days}</T><View style={{ flexDirection: 'row', gap: 6 }}>{p.names.map((n, i) => { const q = n && n !== '*' ? FIELD[TEMPLATES.find((k) => k.name === n)!.color] : null; return <View key={i} style={{ flex: 1, height: 34, borderRadius: 9, backgroundColor: q?.bg ?? (n ? t.ink : t.line), alignItems: 'center', justifyContent: 'center' }}>{!!n && <T w="x" size={19} c={q?.ink ?? t.bg}>{n === '*' ? '' : letterOf(n)}</T>}</View>; })}</View></Tap>)}
+  const presets = <>{s.place === 'gym' && <Btn title="Get one made for your gym" icon="star" bg={t.ink} c={t.bg} style={{ marginBottom: 10 }} onPress={() => { setFresh(false); nav.navigate('Gym'); }} />}{PRESETS.map((p) => <Tap key={p.name} onPress={() => start(p.name, fill(p))} label={p.name} style={{ backgroundColor: t.panel, borderRadius: 20, padding: 16, marginBottom: 10 }}><T w="b" size={18}>{p.name}</T><T size={15} c={t.sub} style={{ marginBottom: 10 }}>{p.days}</T><View style={{ flexDirection: 'row', gap: 6 }}>{p.names.map((n, i) => { const q = n && n !== '*' ? FIELD[TEMPLATES.find((k) => k.name === n)!.color] : null; return <View key={i} style={{ flex: 1, height: 34, borderRadius: 9, backgroundColor: q?.bg ?? (n ? t.ink : t.line), alignItems: 'center', justifyContent: 'center' }}>{!!n && <T w="x" size={19} c={q?.ink ?? t.bg}>{n === '*' ? '' : letterOf(n)}</T>}</View>; })}</View></Tap>)}
     <Btn title="Use a friend's code, or bring one over" icon="down" style={{ marginBottom: 10 }} onPress={() => { setFresh(false); nav.navigate('Bring', { split: true }); }} />
     <Btn title="Build it day by day" onPress={() => { start('My split', Array<null>(7).fill(null)); setTimeout(() => setPick(0), 350); }} /></>;
   const count = split?.filter(Boolean).length ?? 0;

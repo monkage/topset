@@ -111,6 +111,8 @@ export interface AppState {
   homeSet: boolean;
   easyAsk: number;
   gymName: string;
+  /** The offer to pick a gym and get a split for it was answered. */
+  gymAsked: boolean;
   sessions: Session[];
   active: Active | null;
   body: Weigh[];
@@ -126,7 +128,7 @@ export const DEFAULTS: AppState = {
     gear: { dumbbell: true, barbell: false, smith: true, cable: true, machine: true, plates: true, bodyweight: true },
     home: { dumbbells: true, bench: false, chair: true, bed: true, backpack: true, bands: false, bar: false },
   },
-  workouts: DEFAULT_WORKOUTS, custom: [], links: {}, notes: {}, measures: {}, routines: [], mobPlan: [[], [], [], [], [], [], []], mobLog: {}, showMob: true, showClock: true, autoPause: true, prep: { day: '', done: [] }, me: null, about: null, food: {}, water: {}, steps: {}, health: { on: false, got: [], last: 0, sent: 0 }, healthCm: null, sleep: {}, pulse: {}, cardio: [], goals: [], remind: { on: false, hour: 17, minute: 0 }, later: { v: '', until: 0 }, setUp: false, agreed: null, keep: { file: null, copied: { at: 0, n: 0 }, hush: 0 }, trouble: null, myFoods: [], scanned: {}, usual: [], showFood: true, pals: true, sounds: true, foodList: false, ownGoal: null, online: null, photos: [], weekGoal: 3, aims: [], nextSplit: null, split: null, splits: [], splitId: null, warmStyle: 'stand', warmOwn: [], homeSet: false, easyAsk: 0, gymName: 'Gym', sessions: [], active: null, body: [], clips: {},
+  workouts: DEFAULT_WORKOUTS, custom: [], links: {}, notes: {}, measures: {}, routines: [], mobPlan: [[], [], [], [], [], [], []], mobLog: {}, showMob: true, showClock: true, autoPause: true, prep: { day: '', done: [] }, me: null, about: null, food: {}, water: {}, steps: {}, health: { on: false, got: [], last: 0, sent: 0 }, healthCm: null, sleep: {}, pulse: {}, cardio: [], goals: [], remind: { on: false, hour: 17, minute: 0 }, later: { v: '', until: 0 }, setUp: false, agreed: null, keep: { file: null, copied: { at: 0, n: 0 }, hush: 0 }, trouble: null, myFoods: [], scanned: {}, usual: [], showFood: true, pals: true, sounds: true, foodList: false, ownGoal: null, online: null, photos: [], weekGoal: 3, aims: [], nextSplit: null, split: null, splits: [], splitId: null, warmStyle: 'stand', warmOwn: [], homeSet: false, easyAsk: 0, gymName: 'Gym', gymAsked: false, sessions: [], active: null, body: [], clips: {},
 };
 
 const KEY = 'topset.v1';
@@ -296,6 +298,13 @@ export const saveWeight = (lb: number) => { const day = new Date().toDateString(
 /** Changes the days of the split in use. */
 export const setSplit = (d: Split) => set((s) => ({ ...daysOf(d, s), splits: s.splits.map((q) => (q.id === s.splitId ? { ...q, days: d } : q)) }));
 export const addSplit = (name: string, days: Split) => set((s) => { const id = `s${Date.now().toString(36)}`; return { splits: [...s.splits, { id, name, days }], splitId: id, nextSplit: null, ...daysOf(days, s) }; });
+/** Adds a ready-made week with its own workouts. What was there stays. It starts now, or next Monday. */
+export function addWeek(r: { name: string; days: Split; workouts: Workout[] }, monday: boolean) {
+  const same = state.splits.filter((q) => q.name === r.name || q.name.startsWith(`${r.name} `)).length, name = same ? `${r.name} ${same + 1}` : r.name;
+  set((s) => ({ workouts: [...s.workouts, ...r.workouts] }));
+  if (!monday) { addSplit(name, r.days); return; }
+  const id = `w${Date.now().toString(36)}`; set((s) => ({ splits: [...s.splits, { id, name, days: r.days }] })); planSplit(id);
+}
 /** Switches to a saved split, or to none. */
 export const pickSplit = (id: string | null) => set((s) => { const q = s.splits.find((k) => k.id === id); return q ? { splitId: q.id, nextSplit: null, ...daysOf(q.days, s) } : { splitId: null, split: null, nextSplit: null }; });
 /** Lines a split up for next Monday, or takes that back. */
@@ -313,7 +322,7 @@ export function tagOf(q: Session, list: Workout[]): { name: string; color: Color
   const name = q.name ?? w?.name ?? `Workout ${q.day}`;
   return { name, color: q.color ?? w?.color ?? 'blue', letter: letterOf(name) };
 }
-export const letterOf = (name: string) => (/^workout\s+(\S)/i.exec(name)?.[1] ?? name.trim()[0] ?? '?').toUpperCase();
+export const letterOf = (name: string) => (/^(?:workout|full body)\s+(\S)/i.exec(name)?.[1] ?? name.trim()[0] ?? '?').toUpperCase();
 export const today = () => new Date().toDateString();
 
 export const backupText = () => wrap(pack(state));
