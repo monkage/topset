@@ -10,7 +10,7 @@ export interface Best { n: number; name: string; set: string; up: number }
 /** Drops in from the top for a new best, then gets out of the way. Taps go straight through it. */
 export function NewBest({ q }: { q: Best | null }) {
   const top = useSafeAreaInsets().top, still = useReducedMotion(), k = useSharedValue(0), n = q?.n;
-  useEffect(() => { if (!n) return; noise('crit'); k.value = 0; k.value = still ? 1 : withSpring(1, { damping: 15, stiffness: 170 }); const h = setTimeout(() => { k.value = still ? 0 : withTiming(0, { duration: 260 }); }, 2600); return () => clearTimeout(h); }, [n, still, k]);
+  useEffect(() => { if (!n) return; noise('crit'); k.value = 0; k.value = still ? 1 : withSpring(1, { damping: 22, stiffness: 240, mass: 1 }); const h = setTimeout(() => { k.value = still ? 0 : withTiming(0, { duration: 260 }); }, 2600); return () => clearTimeout(h); }, [n, still, k]);
   const st = useAnimatedStyle(() => ({ transform: [{ translateY: -(190 + top) * (1 - k.value) }] }));
   if (!q) return null;
   return (
