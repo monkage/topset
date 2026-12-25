@@ -17,3 +17,8 @@ appId: com.monkage.topset
       - waitForAnimationToEnd: { timeout: 4000 }
 - extendedWaitUntil: { visible: 'Hi goog_tester', timeout: 20000 }
 - takeScreenshot: 185-found
+- tapOn: 'Bring back my splits and settings'
+- extendedWaitUntil: { visible: 'You are logged in', timeout: 20000 }
+- tapOn: 'Done'
+- extendedWaitUntil: { visible: 'Start workout', timeout: 20000 }
+- takeScreenshot: 186-back

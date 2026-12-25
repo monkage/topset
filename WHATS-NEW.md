@@ -1,3 +1,3 @@
-- Pick your gym and get a split built around what it has. With a rack, your big lifts use the barbell
-- Already using Topset? Today offers you the new split. Your old one stays, so you can go back any time
-- New people pick their gym during setup
+- Log in with Google. Change phones and your account and workouts come back, with no code to write down
+- Already in Friends? Open Friends and tap Keep it safe with Google, or add it under the settings button there
+- iPhone: holding a tab at the bottom no longer opens a different website

@@ -1,6 +1,7 @@
 import { tally } from './src/tally';
 import { Numbers } from './src/screens/Numbers';
-import { BottomTabBar, createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { BottomTabBar, createBottomTabNavigator, type BottomTabBarButtonProps } from '@react-navigation/bottom-tabs';
+import { PlatformPressable } from '@react-navigation/elements';
 import { DarkTheme, DefaultTheme, NavigationContainer, useNavigationContainerRef, type NavigationState } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SofiaSans_400Regular } from '@expo-google-fonts/sofia-sans/400Regular';
@@ -69,10 +70,12 @@ const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator<Routes>();
 const TABS: [string, IconName, React.ComponentType][] = [['Today', 'today', Today], ['Exercises', 'list', Exercises], ['Food', 'food', FoodScreen], ['Progress', 'chart', Progress], ['Settings', 'gear', SettingsScreen]];
 
+/** In a browser a tab is a link by default, and holding it on an iPhone opens that address outside the app. So it is only a button. */
+const Plain = ({ href: _, ...p }: BottomTabBarButtonProps) => <PlatformPressable {...p} />;
 function Tabs() {
   const t = useTheme(); const food = useApp((s) => s.showFood);
   return (
-    <Tab.Navigator tabBar={(p) => <View><ActiveBar /><BottomTabBar {...p} /></View>} screenOptions={{ headerShown: false, tabBarActiveTintColor: t.ink, tabBarInactiveTintColor: t.sub, tabBarLabelPosition: 'below-icon', tabBarLabelStyle: { fontFamily: F.s, fontSize: 13 }, tabBarStyle: { backgroundColor: t.bg, borderTopColor: t.line, ...(Platform.OS === 'web' ? { height: 64 } : {}) } }}>
+    <Tab.Navigator tabBar={(p) => <View><ActiveBar /><BottomTabBar {...p} /></View>} screenOptions={{ headerShown: false, tabBarButton: Plain, tabBarActiveTintColor: t.ink, tabBarInactiveTintColor: t.sub, tabBarLabelPosition: 'below-icon', tabBarLabelStyle: { fontFamily: F.s, fontSize: 13 }, tabBarStyle: { backgroundColor: t.bg, borderTopColor: t.line, ...(Platform.OS === 'web' ? { height: 64 } : {}) } }}>
       {TABS.filter(([n]) => food || n !== 'Food').map(([n, icon, C]) => <Tab.Screen key={n} name={n} component={C} options={{ tabBarIcon: ({ color, focused }) => <Icon name={icon} c={color as string} w={focused ? 3 : 2.2} /> }} />)}
     </Tab.Navigator>
   );

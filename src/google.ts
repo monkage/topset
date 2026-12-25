@@ -43,7 +43,7 @@ export async function link(): Promise<void> {
 /** Makes a new account and keeps its login in Google. */
 export async function start(name: string): Promise<void> { if (!get().online) await join(name, { weights: false, split: false }); await link(); }
 /** Signs in on this phone. */
-export function bring(w: Waiting, text: string | null): number { const n = comeBack(w, text); mark(); return n; }
+export function bring(w: Waiting, text: string | null): number { const n = comeBack(w, text); if (text) set({ setUp: true }); mark(); return n; }
 export const mailOf = () => pass?.mail ?? null;
 /** Deletes the account, and the login in Google when that can be done without asking. */
 export async function deleteAll(): Promise<void> {
