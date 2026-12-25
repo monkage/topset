@@ -39,6 +39,14 @@ export function FriendsRow() {
   return <Tap label={news.length ? `${news[0].name} started a fight with you` : 'Friends'} onPress={() => nav.navigate('Friends')} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, justifyContent: 'flex-start', backgroundColor: news.length ? c.bg : t.panel, borderRadius: 24, paddingVertical: 10, paddingLeft: 10, paddingRight: 16, marginTop: 12 }}><Image source={HEAD[tierOf(k.step ?? 0)]} style={{ width: 62, height: 62, borderRadius: 18 }} fadeDuration={0} /><View style={{ flex: 1 }}><T w="b" size={18} c={news.length ? c.ink : t.ink}>{news.length ? `${news[0].name} came for you` : 'Friends'}</T><T size={15} c={news.length ? c.ink : t.sub}>{news.length ? 'Tap to see how it went' : o ? (o.groups.length ? `${o.groups.length === 1 ? o.groups[0].name : `${o.groups.length} groups`}. ${o.wins} won, ${o.losses} lost.` : 'Start a group or join one') : 'Compare ranks, copy splits, settle it with a fight'}</T></View><Icon name="next" c={news.length ? c.ink : t.sub} /></Tap>;
 }
 
+/** The way in from the top of Today, with a number when somebody started a fight. */
+export function FriendsButton() {
+  const ink = '#FFFFFF', bg = '#101114';
+  const nav = useNavigation<Nav>(), n = useNews().length, inIt = useApp((s) => !!s.online); if (!serverOn) return null;
+  // It says what it is until you are in.
+  return <Tap label={n ? `Friends, ${n} new` : 'Friends'} onPress={() => nav.navigate('Friends')} style={{ minWidth: 48, height: 48, borderRadius: 24, backgroundColor: bg, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: inIt ? 11 : 15 }}><Icon name="friends" c={ink} size={25} />{!inIt && <T w="b" size={16} c={ink}>Friends</T>}{n > 0 && <View style={{ position: 'absolute', right: -3, top: -3, minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 5, backgroundColor: PLATE.red, borderWidth: 2, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}><T w="b" size={12} c="#FFFFFF" style={{ lineHeight: 16 }}>{n}</T></View>}</Tap>;
+}
+
 /** Making an account: a name, and nothing else. */
 export function Join() {
   // Friends shows this page itself until there is an account, and then there is nowhere to go.

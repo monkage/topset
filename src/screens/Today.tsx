@@ -1,3 +1,4 @@
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { lift, LU } from '../units';
 import { useNavigation } from '@react-navigation/native';
 import { BackupNote } from './Backup';
@@ -9,7 +10,7 @@ import { BY_ID, MUSCLE_LABEL, type Muscle } from '../data/exercises';
 import { buildDay, homeGap, minutesFor, perHand, rangeFor, repsText, startOfWeek, suggest, wantsEasyWeek, weekStreak } from '../engine';
 import type { Nav } from '../nav';
 import { Crew } from '../crew/Crew';
-import { FriendsRow } from './Friends';
+import { FriendsButton, FriendsRow } from './Friends';
 import { RankRow } from './Ranks';
 import { NO_HISTORY, letterOf, nextWorkout, set, setSettings, tagOf, useApp, weekKeys } from '../store';
 import { FIELD, MOB, useTheme } from '../theme';
@@ -53,12 +54,14 @@ export function Today() {
   return (<>
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: 32 }}>
       <View style={{ backgroundColor: f.bg, paddingTop: ins.top + 10, paddingBottom: 20 }}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 20, flexGrow: 1, maxWidth: 600 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}><ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 8, paddingLeft: 20, paddingRight: 30 }}>
           <Tap label="All workouts" onPress={() => nav.navigate('Workouts')} style={{ width: 44, borderRadius: 22, backgroundColor: f.body, alignItems: 'center' }}><Icon name="grid" c={f.ink} size={20} /></Tap>
           {s.workouts.map((w) => { const on = w.id === wk.id; return (
             <Tap key={w.id} role="radio" on={on} label={w.name} onPress={() => { setPick(w.id); setM(null); }} style={{ paddingHorizontal: 16, borderRadius: 22, backgroundColor: on ? f.btn : f.body }}><T w="s" size={16} c={on ? f.btnInk : f.ink}>{w.name}</T></Tap>); })}
           <Tap label="New workout" onPress={() => nav.navigate('New')} style={{ width: 44, borderRadius: 22, backgroundColor: f.body, alignItems: 'center' }}><Icon name="plus" c={f.ink} /></Tap>
-        </ScrollView>
+        </ScrollView><View style={{ paddingLeft: 2, paddingRight: 20 }}>
+          <View pointerEvents="none" style={{ position: 'absolute', left: -28, top: 0, bottom: 0, width: 28 }}><Svg width={28} height={48}><Defs><LinearGradient id="fade" x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor={f.bg} stopOpacity={0} /><Stop offset="1" stopColor={f.bg} stopOpacity={1} /></LinearGradient></Defs><Rect width={28} height={48} fill="url(#fade)" /></Svg></View>
+          <FriendsButton /></View></View>
         <View style={{ paddingHorizontal: 20, width: '100%', maxWidth: 600, alignSelf: 'center' }}>
           <Pop key={wk.id} by="up">
             <T w="x" size={size} c={f.ink} accessibilityRole="header" style={{ letterSpacing: -1, marginTop: 12, marginBottom: -4 }}>{wk.name}</T>
