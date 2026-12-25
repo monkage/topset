@@ -9,6 +9,7 @@ import { canKeep } from '../lib/keep';
 import { set, useApp } from '../store';
 import { PLATE } from '../theme';
 import { Btn, Icon, T, Tap, type IconName } from '../ui';
+import { GoogleBtn } from './Google';
 import { LegalCover } from './Legal';
 
 const DEEP = '#0A3BC6';
@@ -53,6 +54,7 @@ export function Welcome({ restored }: { restored: boolean }) {
           </View>
           {!!msg && <T c="#FFFFFF" w="b" accessibilityLiveRegion="polite" style={{ marginTop: 12 }}>{msg}</T>}
           <Btn title={back || mine ? 'Carry on' : 'Start'} h={62} bg="#FFFFFF" c={DEEP} disabled={!ok || busy} style={{ marginTop: 14 }} onPress={go} />
+          {!mine && <GoogleBtn h={56} bg="rgba(255,255,255,0.2)" c="#FFFFFF" disabled={!ok || busy} style={{ marginTop: 10 }} first={go} />}
           {!mine && <Btn title={canKeep ? 'I have a backup file' : 'I have a backup'} h={52} bg="transparent" c="#FFFFFF" disabled={!ok || busy} onPress={fromFile} />}
         </View>
       </ScrollView>

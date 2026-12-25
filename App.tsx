@@ -23,6 +23,8 @@ import { ActiveBar } from './src/screens/shared';
 import { FoodScreen } from './src/screens/Food';
 import { MonthScreen, Photos } from './src/screens/More';
 import { HealthScreen } from './src/screens/Health';
+import { useGoogle } from './src/google';
+import { GoogleCover } from './src/screens/Google';
 import { GymScreen } from './src/screens/Gym';
 import { HomeGearScreen } from './src/screens/Home';
 import { SplitScreen } from './src/screens/Split';
@@ -88,6 +90,7 @@ export default function App() {
     return () => { sub.remove(); clearInterval(quiet); };
   }, []);
   useReminders();
+  const google = useGoogle();
   // A tapped alert opens Friends or the feedback, also when the app was closed.
   const ref = useNavigationContainerRef<Routes>(), wants = React.useRef<'Friends' | 'Inbox' | null>(null), alerts = useApp((s) => !!s.online && s.online.alerts !== false && !s.example);
   const toFights = () => { const to = wants.current; if (to && ref.isReady()) { wants.current = null; ref.navigate(to); } };
@@ -100,7 +103,8 @@ export default function App() {
   if (trouble === 'read') return <SafeAreaProvider><StatusBar style="light" /><CannotRead onRetry={start} raw={rawText} /></SafeAreaProvider>;
   if (wait) return <SafeAreaProvider><StatusBar style="light" /><Install onSkip={() => setWait(false)} /></SafeAreaProvider>;
   if (!agreed || policy) return <SafeAreaProvider><StatusBar style={policy && !t.dark ? 'dark' : 'light'} />{policy ? <LegalCover doc="privacy" onClose={() => setPolicy(false)} /> : <Welcome restored={restored} />}</SafeAreaProvider>;
-  if (fresh) return <SafeAreaProvider><SetUp onDone={() => {}} /></SafeAreaProvider>;
+  // Before the app is set up, logging in may bring everything back, and then there is nothing to set up.
+  if (fresh) return <SafeAreaProvider>{google ? <GoogleCover /> : <SetUp onDone={() => {}} />}</SafeAreaProvider>;
   const base = t.dark ? DarkTheme : DefaultTheme;
   return (
     <SafeAreaProvider>
@@ -144,7 +148,7 @@ export default function App() {
           <Stack.Screen name="Log" component={Log} />
         </Stack.Navigator>
       </NavigationContainer>
-      <UpdatePopup /><UnitCheck />
+      <UpdatePopup /><UnitCheck />{google && <GoogleCover />}
     </SafeAreaProvider>
   );
 }

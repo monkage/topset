@@ -1,0 +1,31 @@
+appId: com.monkage.topset
+---
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: '(Start workout|Train anyway)', timeout: 60000 }
+- tapOn: { text: 'Friends', index: 0 }
+- extendedWaitUntil: { visible: 'Train with friends', timeout: 15000 }
+- tapOn: 'Continue with Google'
+- extendedWaitUntil: { visible: 'Log in with Google', timeout: 15000 }
+- takeScreenshot: 180-ask
+- tapOn: { text: 'Continue with Google', index: 0 }
+# Android's own screen for picking a Google account. This phone has none, so it offers to add one. Going back must not break anything.
+- extendedWaitUntil: { notVisible: 'Log in with Google', timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 181-phone-screen
+- repeat:
+    times: 5
+    while: { notVisible: 'Pick a name' }
+    commands:
+      - pressKey: back
+      - waitForAnimationToEnd: { timeout: 4000 }
+- extendedWaitUntil: { visible: 'Pick a name', timeout: 20000 }
+- takeScreenshot: 182-name
+- tapOn: 'iron_ihsan'
+- inputText: 'goog_tester'
+- hideKeyboard
+- tapOn: 'Make my account'
+- extendedWaitUntil: { visible: 'You are logged in', timeout: 30000 }
+- takeScreenshot: 183-done
+- tapOn: 'Done'
+- extendedWaitUntil: { visible: 'Start a group for your friends', timeout: 15000 }
+- takeScreenshot: 184-friends

@@ -20,6 +20,7 @@ jobs:
       # The server's address and its public key. Both end up inside the app, so neither is a secret.
       EXPO_PUBLIC_TOPSET_URL: ${{ vars.TOPSET_URL }}
       EXPO_PUBLIC_TOPSET_KEY: ${{ vars.TOPSET_PUBLIC_KEY }}
+      EXPO_PUBLIC_TOPSET_GOOGLE: ${{ vars.TOPSET_GOOGLE }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -15,14 +15,16 @@ import { shareWords } from '../lib/files';
 import { pretty } from '../lock';
 import type { Nav, Routes } from '../nav';
 import { NetError, serverOn } from '../net';
-import { boardOf, comeBack, deleteAccount, fightThem, find, friendOf, join, joinGroup, leaveGroup, myCard, newGroup, pastFights, rename, seenNews, setAlerts, setShow, signOut, useNews, type Waiting } from '../online';
+import { boardOf, comeBack, fightThem, find, friendOf, join, joinGroup, leaveGroup, myCard, newGroup, pastFights, rename, seenNews, setAlerts, setShow, signOut, useNews, type Waiting } from '../online';
 import { noise } from '../sound';
 import { AREAS, rankName, tierOf } from '../rank/rank';
 import { set, useApp } from '../store';
 import { FIELD, PLATE, useTheme } from '../theme';
 import { BodyMap, Btn, Icon, Sheet, T, Tap } from '../ui';
 import { SaveSplit, SplitLook } from './Bring';
+import { deleteAll, googleOn } from '../google';
 import { Field } from './Edit';
+import { GoogleBtn } from './Google';
 import { AreaTiles, useRank } from './Ranks';
 import { ActiveBar, H, Page, Switch, TopBar, useTop } from './shared';
 
@@ -51,12 +53,16 @@ export function FriendsButton() {
 export function Join() {
   // Friends shows this page itself until there is an account, and then there is nowhere to go.
   const nav = useNavigation<Nav>(), here = useRoute().name, t = useTheme(), k = useRank(), wide = Math.min(useWindowDimensions().width, 600) - 40, [name, setName] = useState(''), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false), [weights, setWeights] = useState(false), [split, setSplit] = useState(false), ok = /^[A-Za-z0-9_]{3,15}$/.test(name.trim());
+  // Google login happens on a page of its own on top of this one.
+  const viaGoogle = useApp((s) => !!s.online?.google); useEffect(() => { if (viaGoogle && here === 'Join') nav.replace('Friends'); }, [viaGoogle]); // eslint-disable-line react-hooks/exhaustive-deps
   const go = async () => { setBusy(true); setMsg(''); try { await join(name, { weights, split }); noise('level'); if (here === 'Join') nav.replace('Friends'); } catch (e) { setMsg(why(e)); } setBusy(false); };
   return (
     <Page title="Train with friends" onBack={() => nav.goBack()}>
       <View style={{ borderRadius: 26, overflow: 'hidden' }}><Stage step={k.step ?? 0} w={wide} h={Math.min(300, wide * 0.8)} /></View>
-      <T size={17} style={{ marginTop: 14 }}>Pick a name and your friends can see your rank and your workouts. You can see theirs, and start a fight. No email and no password.</T>
-      <H>Your name</H>
+      <T size={17} style={{ marginTop: 14 }}>Your friends can see your rank and your workouts. You can see theirs, and start a fight. No email and no password.</T>
+      <GoogleBtn bg={t.ink} c={t.bg} style={{ marginTop: 16 }} />
+      {googleOn && <T size={15} c={t.sub} style={{ marginTop: 8 }}>Google brings everything back when you change phones.</T>}
+      <H>{googleOn ? 'Or join without Google' : 'Your name'}</H>
       <Field label="Your name" value={name} onChangeText={(v) => { setName(v.replace(/\s/g, '_')); setMsg(''); }} maxLength={15} placeholder="iron_ihsan" autoCapitalize="none" autoCorrect={false} />
       <T size={15} c={t.sub} style={{ marginTop: 8 }}>3 to 15 letters, numbers or underscores. Your real name is not needed.</T>
       <H>Do you want to show these too?</H>
@@ -64,7 +70,7 @@ export function Join() {
       <Switch label="Let friends see and copy my split" on={split} onPress={() => setSplit(!split)} />
       <T size={15} c={t.sub} style={{ marginTop: 8 }}>Both are off unless you turn them on. You can change this any time.</T>
       <Note text={msg} />
-      <Btn title={busy ? 'One moment' : 'Join'} bg={t.ink} c={t.bg} disabled={!ok || busy} style={{ marginTop: 16 }} onPress={go} />
+      <Btn title={busy ? 'One moment' : 'Join'} {...(googleOn ? {} : { bg: t.ink, c: t.bg })} disabled={!ok || busy} style={{ marginTop: 16 }} onPress={go} />
       <Btn title="I have a recovery code" h={50} style={{ marginTop: 10 }} onPress={() => nav.navigate('Recover')} />
       <H>What friends see</H>
       {['Your rank, streak, medals and fights', 'Your last eight workouts, what you trained this week and which lifts are going up', 'The weights you lift and your split, only if you turn them on'].map((q) => <View key={q} style={{ flexDirection: 'row', gap: 12, paddingVertical: 6 }}><Icon name="check" size={20} w={3} c={t.green} /><T style={{ flex: 1 }}>{q}</T></View>)}
@@ -115,7 +121,8 @@ function CodeCard() {
   const f = noted ? { bg: t.panel, ink: t.ink } : { bg: FIELD.yellow.bg, ink: '#101114' };
   return <View style={{ backgroundColor: f.bg, borderRadius: 22, padding: 16, marginTop: 14 }}><T w="b" size={19} c={f.ink}>{noted ? 'Your recovery code' : 'Save your recovery code'}</T><T c={f.ink} style={{ marginTop: 2 }}>{noted ? 'It brings your account back on another phone.' : 'It is the only way back into your account if you lose this phone. Nobody can reset it.'}</T>
     {seen && <T w="x" size={30} c={f.ink} selectable style={{ marginTop: 12, letterSpacing: 1 }}>{pretty(key)}</T>}
-    <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}><Btn title={seen ? 'Hide' : 'Show it'} h={48} bg={f.ink} c={noted ? t.bg : '#FFFFFF'} style={{ flex: 1 }} onPress={() => setSeen(!seen)} /><Btn title={ok ? 'Copied' : 'Copy it'} h={48} bg={f.ink} c={noted ? t.bg : '#FFFFFF'} style={{ flex: 1 }} onPress={async () => { await Clipboard.setStringAsync(`Topset recovery code: ${pretty(key)}`).catch(() => {}); setOk(true); setTimeout(() => setOk(false), 2000); }} /></View>
+    {!noted && googleOn && <><GoogleBtn title="Keep it safe with Google" h={52} bg={f.ink} c="#FFFFFF" style={{ marginTop: 12 }} /><T w="b" size={16} c={f.ink} style={{ marginTop: 14 }}>Or save the code yourself</T></>}
+    <View style={{ flexDirection: 'row', gap: 8, marginTop: googleOn && !noted ? 8 : 12 }}><Btn title={seen ? 'Hide' : 'Show it'} h={48} bg={noted || !googleOn ? f.ink : 'rgba(20,21,26,0.12)'} c={noted ? t.bg : googleOn ? f.ink : '#FFFFFF'} style={{ flex: 1 }} onPress={() => setSeen(!seen)} /><Btn title={ok ? 'Copied' : 'Copy it'} h={48} bg={noted || !googleOn ? f.ink : 'rgba(20,21,26,0.12)'} c={noted ? t.bg : googleOn ? f.ink : '#FFFFFF'} style={{ flex: 1 }} onPress={async () => { await Clipboard.setStringAsync(`Topset recovery code: ${pretty(key)}`).catch(() => {}); setOk(true); setTimeout(() => setOk(false), 2000); }} /></View>
     {!noted && <Btn title="I saved it" h={48} bg="transparent" c={f.ink} style={{ marginTop: 4 }} onPress={() => set((s) => (s.online ? { online: { ...s.online, noted: true } } : {}))} />}
     {!noted && <T size={14} c={f.ink}>Keep it private. A note to yourself or a password manager works well.</T>}
   </View>;
@@ -158,10 +165,11 @@ export function Friends() {
       <Sheet open={sheet === 'past'} onClose={() => setSheet(null)} title="Past fights">{!past && !told && <ActivityIndicator color={t.ink} />}<Note text={told} />{past?.length === 0 && <T c={t.sub}>None yet. Open a friend and tap Fight.</T>}{past?.map((b, i) => <Tap key={b.id} label={`${b.won ? 'Won' : 'Lost'} against ${b.name}. Watch it again`} onPress={() => { setSheet(null); setTimeout(() => setPlay(b), 350); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: i ? 1 : 0, borderColor: t.line, minHeight: 60 }}><Badge step={b.theirs} size={46} /><View style={{ flex: 1 }}><T w="b" size={17}>{b.won ? 'Beat' : 'Lost to'} {b.name}</T><T size={15} c={t.sub}>{ago(b.at)}</T></View><Icon name="play" size={20} c={t.sub} /></Tap>)}</Sheet>
       <Sheet open={sheet === 'more'} onClose={() => setSheet(null)} title={o.name}>
         <Switch first label="Friends see my weights" on={o.show.weights} onPress={() => setShow({ weights: !o.show.weights })} /><Switch label="Friends can see and copy my split" on={o.show.split} onPress={() => setShow({ split: !o.show.split })} /><Switch label="Friends can start fights with me" on={o.show.fights} onPress={() => setShow({ fights: !o.show.fights })} /><AlertSwitch />
+        {o.google ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 }}><Icon name="check" size={22} w={3.4} c={t.green} /><T w="b" size={17} style={{ flex: 1 }}>Google login is on</T></View> : <GoogleBtn title="Add Google login" h={50} style={{ marginTop: 12 }} first={() => setSheet(null)} />}
         {o.noted && <CodeCard />}
         <Btn title="Change my name" h={50} style={{ marginTop: 12 }} onPress={() => open('name')} /><Btn title="Sign out or delete" h={50} c={t.red} style={{ marginTop: 8 }} onPress={() => open('bye')} /></Sheet>
       <Sheet open={sheet === 'name'} onClose={() => setSheet(null)} title="Change my name"><Field label="Your name" value={text} onChangeText={(v) => { setText(v.replace(/\s/g, '_')); setTold(''); }} maxLength={15} autoCapitalize="none" autoCorrect={false} /><Note text={told} /><Btn title={busy ? 'One moment' : 'Save'} bg={t.ink} c={t.bg} disabled={busy || !/^[A-Za-z0-9_]{3,15}$/.test(text)} style={{ marginTop: 12 }} onPress={() => act(() => rename(text))} /></Sheet>
-      <Sheet open={sheet === 'bye'} onClose={() => setSheet(null)} title="Sign out or delete"><T>Your workouts stay on this phone either way.</T><Note text={told} /><Btn title="Sign out on this phone" style={{ marginTop: 14 }} onPress={() => { if (!o.noted) { setTold('Save your recovery code first. Without it there is no way back in.'); return; } setSheet(null); signOut(); nav.goBack(); }} /><T size={15} c={t.sub} style={{ marginTop: 6 }}>You can come back with your recovery code.</T><Btn title={busy ? 'Deleting' : 'Delete my account for good'} bg={PLATE.red} disabled={busy} style={{ marginTop: 16 }} onPress={() => act(async () => { await deleteAccount(); nav.goBack(); })} /><T size={15} c={t.sub} style={{ marginTop: 6 }}>Removes your name, your profile, your fights and your online backup from the server right away.</T></Sheet>
+      <Sheet open={sheet === 'bye'} onClose={() => setSheet(null)} title="Sign out or delete"><T>Your workouts stay on this phone either way.</T><Note text={told} /><Btn title="Sign out on this phone" style={{ marginTop: 14 }} onPress={() => { if (!o.noted) { setTold('Save your recovery code first. Without it there is no way back in.'); return; } setSheet(null); signOut(); nav.goBack(); }} /><T size={15} c={t.sub} style={{ marginTop: 6 }}>{o.google ? 'You can come back with Google.' : 'You can come back with your recovery code.'}</T><Btn title={busy ? 'Deleting' : 'Delete my account for good'} bg={PLATE.red} disabled={busy} style={{ marginTop: 16 }} onPress={() => act(async () => { await deleteAll(); nav.goBack(); })} /><T size={15} c={t.sub} style={{ marginTop: 6 }}>Removes your name, your profile, your fights and your online backup from the server right away.</T></Sheet>
       {play && <Show q={fightScene(play, o.name, news.some((n) => n.id === play.id))} onClose={() => { seenNews(play.id); setPlay(null); }} />}
     </Page>
   );

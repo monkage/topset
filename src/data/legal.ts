@@ -7,7 +7,7 @@ const HELP = 'https://github.com/monkage/topset/issues';
 
 export const DOCS: Record<Doc, { title: string; file: string; url: string; date: string; body: Block[] }> = {
   privacy: {
-    title: 'Privacy policy', file: 'PRIVACY.md', url: 'https://github.com/monkage/topset/blob/main/PRIVACY.md', date: 'December 24, 2026',
+    title: 'Privacy policy', file: 'PRIVACY.md', url: 'https://github.com/monkage/topset/blob/main/PRIVACY.md', date: 'December 25, 2026',
     body: [
       { p: ['Topset has no ads, and nobody tracks you. What you log stays on your phone, and the maker of the app never receives it. There are two exceptions, and both are up to you: Friends, which is off until you join, and feedback, when you write some. What they send is listed below. The app also counts how many people use it, without knowing who they are.'] },
       { h: 'Who makes it', p: ['Topset is a free app made by monkage, one person. Questions and requests about privacy go to the address at the end.'] },
@@ -33,6 +33,14 @@ export const DOCS: Record<Doc, { title: string; file: string; url: string; date:
         'Your online backup, if it is on. It holds everything in a backup file, and it is locked on your phone with your recovery code before it is sent. The maker of Topset cannot open it.',
         'On Android, if alerts are on, the app asks this server every few hours whether someone started a fight with you, even when the app is closed. It sends only the scrambled secret from above, and the alert is made on your phone. No outside alert service is used. You can turn it off in Friends, under the settings button.',
         'Your internet address with a count of tries, to stop guessing and spam. It is deleted after about two days. Supabase may keep its own short-term logs.',
+      ] },
+      { h: 'Google login, only if you use it', p: ['Continue with Google asks for one permission: a hidden folder in your own Google Drive that belongs to Topset. Topset keeps one small file there, with your recovery code and your Topset name, and reads it back when you log in on another phone.'], li: [
+        'Topset cannot see your other files, photos, email or contacts. The permission does not allow it.',
+        'Your Google name and email address are never sent to the maker of Topset. On Android the app sees which account you picked, only to show it on your screen, and does not save it.',
+        'The pass Google gives the app lasts about an hour. It stays on your phone and is not saved.',
+        'Anyone who can get into your Google account could use that file to open your Topset account and its backup, so protect it with a good password and two-step verification.',
+        'What Topset receives from Google is used only to log you in. It is never sold, shared, used for ads or used to train AI. Topset follows the Google API Services User Data Policy, including its Limited Use requirements.',
+        'To remove it, open Google Drive on the web, then Settings, Manage apps, find Topset and delete its hidden data. You can also take the permission away in your Google account. Deleting your Topset account makes the file useless, and the app also deletes the file when Google allows it without asking you again.',
       ] },
       { h: 'Feedback, only if you send it', p: ['When you send feedback in the app or on the website, the maker of Topset gets what you wrote, the kind of feedback, your name if you typed one, the version of Topset, and the kind of phone with its system version. Your account is not attached, and the time is only kept to the hour. It is stored on the same server as Friends and deleted after a year at the latest. Because nothing ties it to you, it cannot be looked up for you later, so leave out private details. Your internet address is counted for up to about two days to stop spam, and is not stored with the message.'] },
       { h: 'What friends never see', p: ['Your body weight, measurements, age, sex, height, food, water, steps, sleep, heart rate, notes, photos and videos are never part of your profile. Your rank is worked out on your phone using your weight and sex, and only the result is sent.'] },

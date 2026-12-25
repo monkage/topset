@@ -24,7 +24,7 @@ export type Part = 'waist' | 'chest' | 'arm' | 'thigh' | 'hips';
 export interface Online {
   key: string; id: string; name: string; groups: { id: string; code: string; name: string; mine: boolean; size: number }[]; wins: number; losses: number;
   /** What friends can see, and whether they can start a fight. */
-  show: { weights: boolean; split: boolean; fights: boolean }; backup: boolean; /** Last good backup, and how many workouts were in it. */ saved: { at: number; n: number } | null; /** When the code was written down. */ noted?: boolean; /** Alerts about fights others start. On unless switched off. */ alerts?: boolean; /** Only for whoever gets the feedback: how many are new, and the last one. */ mail?: { n: number; last: number };
+  show: { weights: boolean; split: boolean; fights: boolean }; backup: boolean; /** Last good backup, and how many workouts were in it. */ saved: { at: number; n: number } | null; /** When the code was written down. */ noted?: boolean; /** Kept in the person's own Google account, so Google brings it back. */ google?: boolean; /** Alerts about fights others start. On unless switched off. */ alerts?: boolean; /** Only for whoever gets the feedback: how many are new, and the last one. */ mail?: { n: number; last: number };
 }
 export interface SavedSplit { id: string; name: string; days: Split }
 export interface AppState {

@@ -1,4 +1,4 @@
 {
   "platforms": ["android"],
-  "android": { "modules": ["com.monkage.topset.keep.KeepModule"] }
+  "android": { "modules": ["com.monkage.topset.keep.KeepModule", "com.monkage.topset.keep.GoogleModule"] }
 }
