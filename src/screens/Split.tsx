@@ -2,7 +2,7 @@ import { useNavigation } from '@react-navigation/native';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MUSCLE_LABEL, TEMPLATES, TRACKED, type Muscle, type Workout } from '../data/exercises';
+import { MUSCLE_LABEL, racked, TEMPLATES, TRACKED, type Muscle, type Workout } from '../data/exercises';
 import { advise, buildDay, matchWeek, relay, setsPerMuscle, startOfWeek, type Advice, type Split } from '../engine';
 import { shareWords } from '../lib/files';
 import type { Nav } from '../nav';
@@ -32,7 +32,7 @@ export const PRESETS: { name: string; days: string; names: (string | null)[] }[]
 /** Uses a workout you already have by that name, or adds the ready-made one. */
 export function fill(names: (string | null)[]): Split {
   const made: Workout[] = [], find = (n: string) => [...get().workouts, ...made].find((w) => w.name.trim().toLowerCase().replace(/ day$/, '') === n.toLowerCase());
-  const out = names.map((n, i) => { if (!n || n === '*') return n; let w = find(n); if (!w) { const q = TEMPLATES.find((k) => k.name === n)!; w = { id: `k${Date.now().toString(36)}${i}`, name: q.name, color: q.color, slots: q.slots.map((k) => ({ ...k })) }; made.push(w); } return w.id; });
+  const out = names.map((n, i) => { if (!n || n === '*') return n; let w = find(n); if (!w) { const q = TEMPLATES.find((k) => k.name === n)!; w = { id: `k${Date.now().toString(36)}${i}`, name: q.name, color: q.color, slots: (get().settings.gear.barbell ? racked(q.slots) : q.slots).map((k) => ({ ...k })) }; made.push(w); } return w.id; });
   if (made.length) set((s) => ({ workouts: [...s.workouts, ...made] }));
   return out;
 }

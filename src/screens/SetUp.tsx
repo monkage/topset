@@ -6,7 +6,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { setStatusBarStyle } from 'expo-status-bar';
-import { GEAR_LABEL, HOME_LABEL, TEMPLATES, type Color, type Gear, type HomeGear } from '../data/exercises';
+import { GEAR_LABEL, HOME_LABEL, racked, TEMPLATES, type Color, type Gear, type HomeGear } from '../data/exercises';
 import { MIN_AGE, TOO_YOUNG } from '../age';
 import { tick } from '../lib/haptic';
 import { BLANK, bigStep, easyDays, fitTime, planFor, type Answers } from '../plan';
@@ -56,7 +56,7 @@ export function SetUp({ onDone }: { onDone: () => void }) {
   const [a, setA] = useState<Answers>(() => ({ ...BLANK, place: get().place, ...old, ...(me0 ? { sex: me0.sex, age: me0.age, cm: me0.cm } : {}), lb: body[body.length - 1]?.lb ?? old?.lb ?? null }));
   const [at, setAt] = useState(0), [touched, setTouched] = useState(!!old), step = STEPS[at], ask = ASK[step], f = FIELD[ask.c], scroll = useRef<React.ComponentRef<typeof ScrollView>>(null), hop = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   /** The mascots wait until there is a first rank to show. */
-  const [first] = useState(() => !get().setUp);
+  const [first] = useState(() => !get().setUp), asked = useRef(false);
   const young = a.age !== null && a.age < MIN_AGE;
   const put = (p: Partial<Answers>) => setA((q) => ({ ...q, ...p }));
   const go = (n: number) => {
@@ -64,6 +64,8 @@ export function SetUp({ onDone }: { onDone: () => void }) {
     if (n < 0) return;
     // Read from the newest answers: this runs right after one was picked.
     if (STEPS[n] === 'days' && !touched) setA((q) => ({ ...q, days: easyDays(q) }));
+    // Whoever knows the main lifts most likely trains where there is a rack. It is one tap to turn off on the same page.
+    if (STEPS[n] === 'place' && first && !asked.current) { asked.current = true; setA((q) => { if (q.level === 'some' || q.level === 'years') setSettings({ gear: { ...get().settings.gear, barbell: true } }); return q; }); }
     setAt(Math.min(STEPS.length - 1, n)); scroll.current?.scrollTo({ y: 0, animated: false });
   };
   useEffect(() => { setStatusBarStyle(f.ink === '#FFFFFF' ? 'light' : 'dark'); }, [f.ink]);
@@ -83,7 +85,7 @@ export function SetUp({ onDone }: { onDone: () => void }) {
     const week = get().split ?? [];
     if (first) set((q) => ({
       // Starter workouts only stay when the plan uses them, and each one is cut to the time there is. Workouts you already trained with are left alone.
-      workouts: (week.includes('*') ? q.workouts : q.workouts.filter((k) => week.includes(k.id))).map((w) => ({ ...w, slots: fitTime(w.slots, a.minutes ?? 0, p.rest) })),
+      workouts: (week.includes('*') ? q.workouts : q.workouts.filter((k) => week.includes(k.id))).map((w) => ({ ...w, slots: fitTime(a.place === 'gym' && q.settings.gear.barbell ? racked(w.slots) : w.slots, a.minutes ?? 0, p.rest) })),
     }));
     setSettings({ big: p.big, small: p.small, rest: p.rest, weeklySets: p.weeklySets, scale: p.scale });
     if (p.me) { set({ me: p.me }); if (a.lb && a.lb !== body[body.length - 1]?.lb) saveWeight(a.lb); }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BY_ID, DEFAULT_PLAN, EXERCISES, TEMPLATES } from './data/exercises';
-import { minutesFor, suggest } from './engine';
+import { buildDay, minutesFor, suggest } from './engine';
 import { bmi } from './food';
 import { BLANK, bigStep, easyDays, firstWeights, fitTime, planFor, type Answers } from './plan';
 import { DEFAULTS } from './store';
@@ -51,4 +51,15 @@ test('the days it suggests never come with a warning', () => {
 });
 test('the suggested days are a step up from now, not a leap', () => {
   assert.equal(easyDays({ now: 0, level: 'new' }), 2); assert.equal(easyDays({ now: 2, level: 'new' }), 3); assert.equal(easyDays({ now: 6, level: 'years' }), 5); assert.equal(easyDays({ now: null, level: null }), 3);
+});
+
+test('with a rack the big lifts are barbell lifts, for the same muscles', () => {
+  const { DEFAULT_WORKOUTS, racked } = require('./data/exercises') as typeof import('./data/exercises'), S = { ...DEFAULTS.settings, gear: { ...DEFAULTS.settings.gear, barbell: true } };
+  const ids = (n: string) => racked([...TEMPLATES, ...DEFAULT_WORKOUTS].find((q) => q.name === n)!.slots).map((q) => q.ex);
+  assert.deepEqual(ids('Push').slice(0, 3), ['bb-bench', 'bb-ohp', 'incline-db']); assert.ok(ids('Pull').includes('bb-row')); assert.deepEqual(ids('Legs').slice(0, 2), ['back-squat', 'bb-rdl']); assert.deepEqual(ids('Lower').slice(0, 3), ['back-squat', 'bb-rdl', 'leg-press']); assert.deepEqual(ids('Workout A').slice(0, 4), ['back-squat', 'bb-bench', 'pulldown', 'bb-rdl']); assert.ok(ids('Workout B').includes('leg-press'));
+  for (const w of [...TEMPLATES, ...DEFAULT_WORKOUTS]) { const r = racked(w.slots); assert.equal(r.length, w.slots.length); assert.equal(new Set(r.map((q) => q.ex)).size, r.length); assert.deepEqual(racked(r), r); assert.equal(buildDay(r, S, 'gym', false).length, r.length); r.forEach((q, i) => { assert.equal(q.sets, w.slots[i].sets); assert.ok(BY_ID[q.ex].main.some((m) => BY_ID[w.slots[i].ex].main.includes(m)), q.ex); }); }
+  // Without a rack nothing breaks: the day falls back to what is there.
+  for (const w of TEMPLATES) assert.ok(buildDay(racked(w.slots), DEFAULTS.settings, 'gym', false).every((q) => BY_ID[q.ex].gear !== 'barbell'));
+  // Something already in the workout is never doubled.
+  assert.deepEqual(racked([{ ex: 'bb-bench', sets: 3 }, { ex: 'db-bench', sets: 2 }]).map((q) => q.ex), ['bb-bench', 'db-bench']);
 });

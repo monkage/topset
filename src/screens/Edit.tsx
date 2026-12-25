@@ -2,7 +2,7 @@ import { kiloStep, lift, LU, unlift } from '../units';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import React, { useMemo, useState } from 'react';
 import { TextInput, View, type TextInputProps } from 'react-native';
-import { BY_ID, GEAR_LABEL, MUSCLE_LABEL, TEMPLATES, type Color, type Exercise, type Gear, type Muscle, type Pattern, type Slot } from '../data/exercises';
+import { BY_ID, GEAR_LABEL, MUSCLE_LABEL, racked, TEMPLATES, type Color, type Exercise, type Gear, type Muscle, type Pattern, type Slot } from '../data/exercises';
 import type { Nav, Routes } from '../nav';
 import { get, nextWorkout, patchWorkout, routinesOf, saveCustom, set, useApp } from '../store';
 import { F, FIELD, MOB, PLATE, useTheme } from '../theme';
@@ -46,16 +46,16 @@ export function NewWorkout() {
     const id = newId('k'); set({ workouts: [...get().workouts, { id, name, color, slots: slots.map((q) => ({ ...q })) }] }); nav.replace('Edit', { id });
   };
   const [pick, setPick] = useState<number | null>(null), [keep, setKeep] = useState<string[]>([]);
-  const tpl = pick === null ? null : TEMPLATES[pick], pf = FIELD[tpl?.color ?? 'blue'];
+  const made = (i: number) => (get().settings.gear.barbell ? { ...TEMPLATES[i], slots: racked(TEMPLATES[i].slots) } : TEMPLATES[i]), tpl = pick === null ? null : made(pick), pf = FIELD[tpl?.color ?? 'blue'];
   const free = (Object.keys(FIELD) as Color[]).find((c) => !list.some((w) => w.color === c)) ?? 'blue';
   return (
     <Page title="New workout" onBack={() => nav.goBack()}>
       <T w="b" size={21} style={{ marginBottom: 8 }}>A whole split</T>
-      {SPLITS.map((p) => <Tap key={p.name} label={`Add ${p.name}`} onPress={() => { const now = get().workouts; set({ workouts: [...now, ...p.names.map((n, i) => { const q = TEMPLATES.find((k) => k.name === n)!; return { id: `${newId('k')}${i}`, name: q.name, color: q.color, slots: q.slots.map((k) => ({ ...k })) }; })] }); nav.popTo('Workouts'); }} style={{ backgroundColor: t.panel, borderRadius: 20, padding: 16, marginBottom: 10, flexDirection: 'row', alignItems: 'center' }}><View style={{ flex: 1 }}><T w="b" size={18}>{p.name}</T><T size={15} c={t.sub}>{p.days}</T></View><View style={{ flexDirection: 'row' }}>{p.names.map((n, i) => <View key={n} style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 3, borderColor: t.panel, marginLeft: i ? -10 : 0, backgroundColor: FIELD[TEMPLATES.find((k) => k.name === n)!.color].bg }} />)}</View></Tap>)}
+      {SPLITS.map((p) => <Tap key={p.name} label={`Add ${p.name}`} onPress={() => { const now = get().workouts; set({ workouts: [...now, ...p.names.map((n, i) => { const q = TEMPLATES.find((k) => k.name === n)!; return { id: `${newId('k')}${i}`, name: q.name, color: q.color, slots: (get().settings.gear.barbell ? racked(q.slots) : q.slots).map((k) => ({ ...k })) }; })] }); nav.popTo('Workouts'); }} style={{ backgroundColor: t.panel, borderRadius: 20, padding: 16, marginBottom: 10, flexDirection: 'row', alignItems: 'center' }}><View style={{ flex: 1 }}><T w="b" size={18}>{p.name}</T><T size={15} c={t.sub}>{p.days}</T></View><View style={{ flexDirection: 'row' }}>{p.names.map((n, i) => <View key={n} style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 3, borderColor: t.panel, marginLeft: i ? -10 : 0, backgroundColor: FIELD[TEMPLATES.find((k) => k.name === n)!.color].bg }} />)}</View></Tap>)}
       <T w="b" size={21} style={{ marginTop: 16, marginBottom: 8 }}>Just one</T>
       <View style={{ gap: 12 }}>
         {TEMPLATES.map((q, i) => { const f = FIELD[q.color]; return (
-          <Tap key={q.name} label={`${q.name}, ${q.slots.length} exercises`} onPress={() => { setKeep(q.slots.map((k) => k.ex)); setPick(i); }} style={{ backgroundColor: f.bg, borderRadius: 20, paddingLeft: 18, paddingRight: 6, height: 124, flexDirection: 'row', alignItems: 'center', overflow: 'hidden' }}>
+          <Tap key={q.name} label={`${q.name}, ${q.slots.length} exercises`} onPress={() => { setKeep(made(i).slots.map((k) => k.ex)); setPick(i); }} style={{ backgroundColor: f.bg, borderRadius: 20, paddingLeft: 18, paddingRight: 6, height: 124, flexDirection: 'row', alignItems: 'center', overflow: 'hidden' }}>
             <View style={{ flex: 1 }}><T w="x" size={40} c={f.ink}>{q.name}</T><T size={15} c={f.ink} numberOfLines={2}>{q.slots.slice(0, 3).map((k) => BY_ID[k.ex].name).join(', ')} and {q.slots.length - 3} more</T></View>
             <BodyMap side="front" height={112} fills={shade(q.slots.map((k) => k.ex), f.worked, f.helped)} base={f.body} /><View style={{ marginLeft: -12 }}><BodyMap side="back" height={112} fills={shade(q.slots.map((k) => k.ex), f.worked, f.helped)} base={f.body} /></View>
           </Tap>); })}

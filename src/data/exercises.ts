@@ -368,3 +368,11 @@ export const TEMPLATES: { name: string; color: Color; slots: Slot[] }[] = [
   { name: 'Lower', color: 'pink', slots: pick(['db-squat', 3], ['db-rdl', 3], ['leg-press', 3], ['seated-curl', 3], ['calf-raise', 3], ['cable-crunch', 3]) },
   { name: 'Arms', color: 'black', slots: pick(['curl', 3], ['pushdown', 3], ['hammer', 3], ['overhead-tri', 3], ['lateral', 3]) },
 ];
+
+/** With a rack, the big dumbbell lifts have a barbell version for the same muscles. */
+const RACK: Record<string, string> = { 'db-squat': 'back-squat', 'db-bench': 'bb-bench', 'db-rdl': 'bb-rdl', 'db-shoulder': 'bb-ohp', 'db-row': 'bb-row' };
+/** The same workout with the barbell for its big lifts. Legs without a squat get one instead of the leg press. */
+export function racked(slots: Slot[]): Slot[] {
+  const have = new Set(slots.map((q) => q.ex)), legs = have.has('leg-press') && have.has('leg-ext') && !slots.some((q) => BY_ID[q.ex]?.pattern === 'squat' && q.ex !== 'leg-press');
+  return slots.map((q) => { const to = q.ex === 'leg-press' && legs ? 'back-squat' : RACK[q.ex]; return to && !have.has(to) ? { ...q, ex: to } : q; });
+}
