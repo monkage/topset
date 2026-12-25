@@ -1,3 +1,4 @@
+import { liftText } from '../units';
 import { useNavigation } from '@react-navigation/native';
 import React, { useMemo, useState } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
@@ -18,7 +19,7 @@ let last: { s: unknown; body: unknown; sex: Who['sex']; k: Rank } | null = null;
 /** Worked out once and shared by every screen that shows it. */
 export function rankNow(s: Parameters<typeof rankOf>[0], who: Who): Rank { if (!last || last.s !== s || last.body !== who.body || last.sex !== who.sex) last = { s, body: who.body, sex: who.sex, k: rankOf(s, who) }; return last.k; }
 export function useRank(): Rank { return rankNow(useApp((q) => q.sessions), useWho()); }
-const setText = (ex: string, w: number, r: number) => (w > 0 ? `${w} lb${BY_ID[ex] && perHand(BY_ID[ex]) ? ' each' : ''} for ${r}` : `${r} reps`);
+const setText = (ex: string, w: number, r: number) => (w > 0 ? `${liftText(w)}${BY_ID[ex] && perHand(BY_ID[ex]) ? ' each' : ''} for ${r}` : `${r} reps`);
 const LIFT = { push: 'a press', pull: 'a pull', legs: 'a leg lift' };
 const START = 'Finish a workout with a press, a pull or a leg lift and you get your first rank.';
 
@@ -69,7 +70,7 @@ export function Ranks() {
           <T w="b" size={17} c={c.ink} style={{ marginTop: 10 }}>{nextLine(k)}</T>
           {ways.length > 0 && <View style={{ backgroundColor: SHADE, borderRadius: 20, padding: 16, marginTop: 18 }}>
             <T w="b" size={18} c={c.ink}>{levelOf(k.step!) === 5 ? `Any one of these, in two workouts, gets you ${rankName(k.step! + 1)}` : `Any one of these gets you ${rankName(k.step! + 1)}`}</T>
-            {ways.map((w) => <Tap key={w.ex} label={`${BY_ID[w.ex].name}, ${setText(w.ex, w.w, w.r)}`} onPress={() => nav.navigate('Exercise', { id: w.ex })} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, justifyContent: 'flex-start', minHeight: 56 }}><Thumb id={w.ex} size={48} bg="transparent" c={c.ink} /><T size={16} c={c.ink} style={{ flex: 1 }}>{BY_ID[w.ex].name}</T><T w="x" size={26} c={c.ink}>{w.reps ? `${w.r} reps` : `${w.w} lb × ${w.r}`}</T></Tap>)}
+            {ways.map((w) => <Tap key={w.ex} label={`${BY_ID[w.ex].name}, ${setText(w.ex, w.w, w.r)}`} onPress={() => nav.navigate('Exercise', { id: w.ex })} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, justifyContent: 'flex-start', minHeight: 56 }}><Thumb id={w.ex} size={48} bg="transparent" c={c.ink} /><T size={16} c={c.ink} style={{ flex: 1 }}>{BY_ID[w.ex].name}</T><T w="x" size={26} c={c.ink}>{w.reps ? `${w.r} reps` : `${liftText(w.w)} × ${w.r}`}</T></Tap>)}
             <T size={15} c={c.ink} style={{ marginTop: 6 }}>Or a little more on each. Get there over weeks, not today, and only with good form.</T>
           </View>}
         </View></View>

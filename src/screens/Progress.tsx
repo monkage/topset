@@ -1,3 +1,6 @@
+import { MuscleRanks } from './Muscles';
+import { barNow, body as bodyNow, bodyText, BU, heap, inStone, lift, liftText, LU, luWord, tape, TU, unbody, untape } from '../units';
+import { WeightDial } from './Weigh';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
@@ -10,7 +13,7 @@ import type { Nav, Routes } from '../nav';
 import { AdviceTop } from './Advice';
 import { set, tagOf, useApp, type Part } from '../store';
 import { FIELD, PLATE, useTheme } from '../theme';
-import { Bar, BodyMap, Btn, Burst, Choice, Icon, Sheet, Pop, T, Tap, Thumb, amount, shortDate } from '../ui';
+import { Bar, plateLook, BodyMap, Btn, Burst, Choice, Icon, Sheet, Pop, T, Tap, Thumb, amount, shortDate } from '../ui';
 import { Line } from './Chart';
 import { MedalSheet, useMedals } from './Rack';
 import { FriendsRow } from './Friends';
@@ -32,14 +35,13 @@ const itemsOf = (ss: Session[]) => ss.flatMap((q) => q.items.map((i) => ({ ex: i
 
 const PARTS: { v: 'weight' | Part; t: string; from: number }[] = [{ v: 'weight', t: 'Weight', from: 188 }, { v: 'waist', t: 'Waist', from: 34 }, { v: 'chest', t: 'Chest', from: 40 }, { v: 'arm', t: 'Arm', from: 13 }, { v: 'thigh', t: 'Thigh', from: 22 }, { v: 'hips', t: 'Hips', from: 38 }];
 
-const SIZE: Record<number, [string, number]> = { 45: [PLATE.blue, 1], 35: [PLATE.yellow, 0.86], 25: [PLATE.green, 0.72], 10: ['#E4E7EC', 0.54], 5: [PLATE.red, 0.44], 2.5: ['#AEB4BF', 0.34] };
 /** The whole bar, loaded to match your total. Plates slide on one by one. */
 function LoadedBar({ side, w }: { side: number[]; w: number }) {
   const h = 132, pw = side.length > 7 ? 11 : 15;
   const Half = ({ right }: { right?: boolean }) => (
     <View style={{ position: 'absolute', top: 0, height: h, [right ? 'left' : 'right']: w / 2 + 44, flexDirection: right ? 'row' : 'row-reverse', alignItems: 'center' }}>
       <View style={{ width: 9, height: 34, borderRadius: 3, backgroundColor: '#C9CED8' }} />
-      {side.map((p, i) => { const [c, k] = SIZE[p]; return <Pop key={`${i}-${p}`} by={right ? 'right' : 'left'} wait={180 + i * 110} style={{ width: pw, height: h * k, borderRadius: 5, backgroundColor: c, marginHorizontal: 1.5, overflow: 'hidden' }}><View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, backgroundColor: 'rgba(255,255,255,0.35)' }} /><View style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: 4, backgroundColor: 'rgba(0,0,0,0.25)' }} /></Pop>; })}
+      {side.map((p, i) => { const [c, k] = plateLook(p); return <Pop key={`${i}-${p}`} by={right ? 'right' : 'left'} wait={180 + i * 110} style={{ width: pw, height: h * k, borderRadius: 5, backgroundColor: c, marginHorizontal: 1.5, overflow: 'hidden' }}><View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, backgroundColor: 'rgba(255,255,255,0.35)' }} /><View style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: 4, backgroundColor: 'rgba(0,0,0,0.25)' }} /></Pop>; })}
     </View>
   );
   return (
@@ -64,9 +66,9 @@ function Grid({ sessions, w }: { sessions: Session[]; w: number }) {
 export function Progress() {
   const nav = useNavigation<Nav>(); const t = useTheme(); const ins = useSafeAreaInsets();
   const sessions = useApp((s) => s.sessions), body = useApp((s) => s.body), measures = useApp((s) => s.measures), goal = useApp((s) => s.settings.weeklySets), goals = useApp((s) => s.goals);
-  const [lift, setLift] = useState<string | null>(null), [open, setOpen] = useState(false), [view, setView] = useState<'sets' | 'rest'>('sets'), [part, setPart] = useState<'weight' | Part>('weight'), [more, setMore] = useState(false);
-  const spec = PARTS.find((p) => p.v === part)!, unit = part === 'weight' ? 'lb' : 'in';
-  const series = part === 'weight' ? body.map((b) => ({ t: b.t, v: b.lb })) : measures[part] ?? [];
+  const [liftId, setLift] = useState<string | null>(null), [open, setOpen] = useState(false), [view, setView] = useState<'sets' | 'rest'>('sets'), [part, setPart] = useState<'weight' | Part>('weight'), [more, setMore] = useState(false);
+  const spec = PARTS.find((p) => p.v === part)!, unit = part === 'weight' ? BU() : TU();
+  const series = part === 'weight' ? body.map((b) => ({ t: b.t, v: bodyNow(b.lb) })) : (measures[part] ?? []).map((q) => ({ t: q.t, v: tape(q.v) }));
   const [val, setVal] = useState(0);
   const week = useMemo(() => setsPerMuscle(itemsOf(sessions.filter((q) => q.start >= Date.now() - 7 * 86400000))), [sessions]);
   const ready = useMemo(() => recovery(sessions), [sessions]);
@@ -78,29 +80,29 @@ export function Progress() {
     const ids = [...new Set(sessions.flatMap((q) => q.items.map((i) => i.ex)))].filter((id) => BY_ID[id]?.size === 'big' && BY_ID[id].kind === 'weight');
     return ids.map((id) => ({ id, h: historyOf(id, sessions) })).filter((q) => q.h.length > 1).sort((a, b) => b.h.length - a.h.length);
   }, [sessions]);
-  const cur = lifts.find((q) => q.id === lift) ?? lifts[0];
+  const cur = lifts.find((q) => q.id === liftId) ?? lifts[0];
   const best = useMemo(() => records(sessions), [sessions]);
   const under = TRACKED.filter((m) => (week[m] ?? 0) < goal * 0.6), tired = TRACKED.filter((m) => (ready[m] ?? 1) < 0.9);
   const names = (l: Muscle[]) => l.map((m) => MUSCLE_LABEL[m].toLowerCase()).join(', ');
   const save = () => {
     const day = new Date().toDateString();
-    if (part === 'weight') set({ body: [...body.filter((b) => new Date(b.t).toDateString() !== day), { t: Date.now(), lb: val }] });
-    else set({ measures: { ...measures, [part]: [...series.filter((b) => new Date(b.t).toDateString() !== day), { t: Date.now(), v: val }] } });
+    if (part === 'weight') set({ body: [...body.filter((b) => new Date(b.t).toDateString() !== day), { t: Date.now(), lb: unbody(val) }] });
+    else set({ measures: { ...measures, [part]: [...(measures[part] ?? []).filter((b) => new Date(b.t).toDateString() !== day), { t: Date.now(), v: untape(val) }] } });
     setOpen(false);
   };
   const sum = useMemo(() => total(sessions), [sessions]), before = useMemo(() => { const first = sessions[0]?.start ?? 0; return total(sessions, Math.max(first + 6 * 86400000, Date.now() - 30 * 86400000)); }, [sessions]);
-  const f = FIELD.black, gain = sum.lb - before.lb, plates = useMemo(() => platesPerSide(Math.min(945, Math.floor(sum.lb / 5) * 5), 45), [sum.lb]), rack = useMedals(), won = rack.filter((m) => m.at).sort((a, b) => b.at! - a.at!), [medal, setMedal] = useState<Medal | null>(null);
+  const f = FIELD.black, gain = heap(sum.lb) - heap(before.lb), plates = useMemo(() => { const kg = LU() === 'kg', d = kg ? 2.5 : 5; return platesPerSide(Math.min(kg ? 520 : 945, Math.floor(heap(sum.lb) / d) * d), barNow()); }, [sum.lb]), rack = useMedals(), won = rack.filter((m) => m.at).sort((a, b) => b.at! - a.at!), [medal, setMedal] = useState<Medal | null>(null);
   const win = Math.min(useWindowDimensions().width, 600), body0 = useBody().now;
   return (<>
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: 40 }}>
       <View style={{ backgroundColor: f.bg, paddingTop: ins.top + 16, paddingBottom: 26 }}>
         <View style={{ paddingHorizontal: 20, width: '100%', maxWidth: 600, alignSelf: 'center' }}>
           <T w="b" size={18} c={f.ink} accessibilityRole="header">{sum.lb ? 'Your total' : 'Progress'}</T>
-          {sum.lb ? <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}><T w="x" size={112} c={f.ink} style={{ letterSpacing: -2 }}>{sum.lb}</T><View style={{ marginBottom: 18 }}><T w="b" size={20} c={f.ink}>lb</T>{gain > 0 && <T w="b" size={16} c="#6FE0A4">Up {gain} this month</T>}</View></View> : <T w="x" size={52} c={f.ink} style={{ marginVertical: 8 }}>Load the first plate</T>}
+          {sum.lb ? <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}><T w="x" size={112} c={f.ink} style={{ letterSpacing: -2 }}>{heap(sum.lb)}</T><View style={{ marginBottom: 18 }}><T w="b" size={20} c={f.ink}>{LU()}</T>{gain > 0 && <T w="b" size={16} c="#6FE0A4">Up {gain} this month</T>}</View></View> : <T w="x" size={52} c={f.ink} style={{ marginVertical: 8 }}>Load the first plate</T>}
         </View>
         <LoadedBar side={plates} w={win} />
         <View style={{ paddingHorizontal: 20, width: '100%', maxWidth: 600, alignSelf: 'center' }}>
-          {sum.lb ? <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>{sum.parts.map((q) => <Tap key={q.ex} label={`${BY_ID[q.ex].name}, ${q.lb} pounds`} onPress={() => nav.navigate('Exercise', { id: q.ex })} style={{ flex: 1, backgroundColor: f.body, borderRadius: 16, paddingVertical: 10, alignItems: 'center' }}><Thumb id={q.ex} size={48} bg="transparent" c={f.ink} /><T w="x" size={26} c={f.ink}>{q.lb}</T></Tap>)}</View> : null}
+          {sum.lb ? <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>{sum.parts.map((q) => <Tap key={q.ex} label={`${BY_ID[q.ex].name}, ${heap(q.lb)} ${luWord()}`} onPress={() => nav.navigate('Exercise', { id: q.ex })} style={{ flex: 1, backgroundColor: f.body, borderRadius: 16, paddingVertical: 10, alignItems: 'center' }}><Thumb id={q.ex} size={48} bg="transparent" c={f.ink} /><T w="x" size={26} c={f.ink}>{heap(q.lb)}</T></Tap>)}</View> : null}
           <T size={15} c={f.ink} style={{ marginTop: 12 }}>{sum.lb ? 'Your best squat, hinge, press and pull, as estimated one-rep maxes, added up.' : 'Finish a workout and your strength, muscles and records start building here.'}</T>
         </View>
       </View>
@@ -112,7 +114,8 @@ export function Progress() {
       {goals.length > 0 && <><H>Goals</H>{goals.map((g) => <GoalCard key={g.ex} g={g} pic onPress={() => nav.navigate('Exercise', { id: g.ex })} />)}</>}
       <H right={<Tap onPress={() => nav.navigate('Month')} style={{ paddingHorizontal: 4 }}><T w="s" c={t.blue}>In review</T></Tap>}>Training days</H>
       <Grid sessions={sessions} w={win - 40} />
-      <H>Muscles</H>
+      <MuscleRanks />
+      <H>This week</H>
       <Choice value={view} onChange={setView} options={[{ v: 'sets', t: 'Sets this week' }, { v: 'rest', t: 'Recovery' }]} />
       <T c={t.sub} style={{ marginTop: 12, marginBottom: 10 }}>{view === 'rest'
         ? tired.length ? `Still recovering: ${names(tired)}.` : 'Everything is fresh.'
@@ -134,29 +137,29 @@ export function Progress() {
             {lifts.map((q) => { const on = q.id === cur.id; return <Tap key={q.id} role="radio" on={on} label={BY_ID[q.id].name} onPress={() => setLift(q.id)}><Thumb id={q.id} size={68} bg={on ? t.ink : t.panel} c={on ? t.bg : t.ink} /></Tap>; })}
           </ScrollView>
           <T w="b" size={18} style={{ marginBottom: 2 }}>{BY_ID[cur.id].name}</T>
-          <Line key={cur.id} points={cur.h.map((p) => ({ t: p.t, v: Math.round(Math.max(...p.sets.map(oneRepMax))) }))} unit="lb" label="Estimated one-rep max" />
+          <Line key={cur.id} points={cur.h.map((p) => ({ t: p.t, v: heap(Math.max(...p.sets.map(oneRepMax))) }))} unit={LU()} label="Estimated one-rep max" />
           {isStalled(cur.h) && <T c={t.red}>No progress in three sessions. Try a swap or an easier week.</T>}
         </>
       )}
       {best.length > 0 && (
         <>
           <H>Records</H>
-          {best.slice(0, more ? undefined : 4).map((b, i) => <ExRow key={b.ex} id={b.ex} first={i === 0} sub={shortDate(b.t)} onPress={() => nav.navigate('Exercise', { id: b.ex })} right={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><T w="x" size={28}>{b.w} × {b.r}</T><LiftChip ex={b.ex} size={48} /></View>} />)}
+          {best.slice(0, more ? undefined : 4).map((b, i) => <ExRow key={b.ex} id={b.ex} first={i === 0} sub={shortDate(b.t)} onPress={() => nav.navigate('Exercise', { id: b.ex })} right={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><T w="x" size={28}>{lift(b.w)} × {b.r}</T><LiftChip ex={b.ex} size={48} /></View>} />)}
           {best.length > 4 && <Btn title={more ? 'Show fewer' : `Show all ${best.length}`} h={48} style={{ marginTop: 6 }} onPress={() => setMore(!more)} />}
         </>
       )}
-      <H right={<Btn title="Add" h={44} icon="plus" onPress={() => { setVal((part === 'weight' ? body0?.lb : undefined) ?? series[series.length - 1]?.v ?? spec.from); setOpen(true); }} />}>Measurements</H>
+      <H right={<Btn title="Add" h={44} icon="plus" onPress={() => { setVal(part === 'weight' ? bodyNow(body0?.lb ?? body[body.length - 1]?.lb ?? spec.from) : series[series.length - 1]?.v ?? tape(spec.from)); setOpen(true); }} />}>Measurements</H>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 20, paddingBottom: 12 }}>
         {PARTS.map((p) => { const on = p.v === part; return <Tap key={p.v} role="radio" on={on} onPress={() => setPart(p.v)} style={{ paddingHorizontal: 16, borderRadius: 22, backgroundColor: on ? t.ink : t.panel }}><T w="s" size={16} c={on ? t.bg : t.ink}>{p.t}</T></Tap>; })}
       </ScrollView>
-      {series.length > 1 ? <Line key={part} points={series} unit={unit} label={spec.t} /> : <T c={t.sub}>{series.length ? `${series[0].v} ${unit} on ${shortDate(series[0].t)}. Add another to see the trend.` : part === 'weight' ? 'Weigh in once or twice a week, in the morning.' : 'Once every two weeks or so is plenty.'}</T>}
+      {series.length > 1 ? <Line key={part} points={series} unit={unit} label={spec.t} say={part === 'weight' && inStone() ? (v) => bodyText(unbody(v)) : undefined} /> : <T c={t.sub}>{series.length ? `${part === 'weight' ? bodyText(body[0].lb) : `${series[0].v} ${unit}`} on ${shortDate(series[0].t)}. Add another to see the trend.` : part === 'weight' ? 'Weigh in once or twice a week, in the morning.' : 'Once every two weeks or so is plenty.'}</T>}
       <Tap label="Health" onPress={() => nav.navigate('Health')} style={{ marginTop: 28, backgroundColor: FIELD.red.bg, borderRadius: 22, padding: 20, flexDirection: 'row', alignItems: 'center' }}><View style={{ flex: 1 }}><T w="x" size={36} c="#FFFFFF">Health</T><T size={15} c="#FFFFFF">Sleep, heart rate, steps and weight from your watch</T></View><Icon name="heart" size={44} c="#FFFFFF" /></Tap>
       <Tap label="Progress photos" onPress={() => nav.navigate('Photos')} style={{ marginTop: 10, backgroundColor: '#FF9CC2', borderRadius: 22, padding: 20, flexDirection: 'row', alignItems: 'center' }}><View style={{ flex: 1 }}><T w="x" size={36} c="#101114">Progress photos</T><T size={15} c="#101114">First and latest, side by side</T></View><Icon name="camera" size={44} c="#101114" /></Tap>
       <H right={sessions.length > 0 ? <Tap onPress={() => nav.navigate('History')} style={{ paddingHorizontal: 4 }}><T w="s" c={t.blue}>See all</T></Tap> : undefined}>Past workouts</H>
       {sessions.slice(-4).reverse().map((q, i) => <SessionRow key={q.id} s={q} first={i === 0} />)}
       {!sessions.length && <T c={t.sub}>None yet.</T>}
       <Sheet open={open} onClose={() => setOpen(false)} title={`${spec.t} today`}>
-        <Ruler key={`${part}${open}`} label={spec.t} unit={unit} value={val} step={part === 'weight' ? 0.2 : 0.5} span={part === 'weight' ? 40 : 12} onChange={setVal} />
+        {part === 'weight' ? <WeightDial key={`w${open}`} lb={unbody(val)} onChange={(lb) => setVal(bodyNow(lb))} /> : <Ruler key={`${part}${open}`} label={spec.t} unit={unit} value={val} step={0.5} span={TU() === 'cm' ? 30 : 12} onChange={setVal} />}
         <Btn title="Save" bg={t.ink} c={t.bg} style={{ marginTop: 18 }} onPress={save} />
       </Sheet>
       <MedalSheet m={medal} onClose={() => setMedal(null)} />
@@ -197,7 +200,7 @@ function Summary({ s, next }: { s: Session; next: boolean }) {
   const t = useTheme(); const all = useApp((q) => q.sessions), settings = useApp((q) => q.settings), place = useApp((q) => q.place);
   return <>{s.items.map((q, i) => {
     const x = BY_ID[q.ex], g = suggest(x, all, settings, place);
-    return <ExRow key={i} id={q.ex} first={i === 0} sub={q.sets.map((k) => amount(x.kind, k.w, k.r)).join(', ')} right={next ? <View style={{ alignItems: 'flex-end' }}><T size={14} c={t.sub}>Next time</T><View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>{g.dir === 'up' && <Icon name="up" size={16} w={3} c={t.green} />}<T w="x" size={26}>{x.kind === 'weight' ? `${g.w} lb` : `${g.aim} ${x.kind === 'time' ? 'sec' : 'reps'}`}</T></View>{x.kind === 'weight' && g.dir === 'same' && <T size={14} c={t.sub}>Aim for {g.aim}</T>}</View> : undefined} />;
+    return <ExRow key={i} id={q.ex} first={i === 0} sub={q.sets.map((k) => amount(x.kind, k.w, k.r)).join(', ')} right={next ? <View style={{ alignItems: 'flex-end' }}><T size={14} c={t.sub}>Next time</T><View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>{g.dir === 'up' && <Icon name="up" size={16} w={3} c={t.green} />}<T w="x" size={26}>{x.kind === 'weight' ? liftText(g.w) : `${g.aim} ${x.kind === 'time' ? 'sec' : 'reps'}`}</T></View>{x.kind === 'weight' && g.dir === 'same' && <T size={14} c={t.sub}>Aim for {g.aim}</T>}</View> : undefined} />;
   })}</>;
 }
 /** What the crew makes of it. The face and the words follow how you say it went. */

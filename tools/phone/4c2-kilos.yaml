@@ -1,0 +1,31 @@
+appId: com.monkage.topset
+---
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: 'Settings', timeout: 60000 }
+- repeat:
+    times: 4
+    while: { notVisible: 'Units' }
+    commands:
+      - tapOn: 'Settings'
+- tapOn: 'Kilos'
+- tapOn: 'Stone'
+- tapOn: 'cm'
+- tapOn: 'Miles'
+- takeScreenshot: 120-units
+- tapOn: 'Today'
+- extendedWaitUntil: { visible: '(Start workout|Train anyway)', timeout: 15000 }
+- scrollUntilVisible: { element: 'kg.*', timeout: 20000, speed: 50 }
+- takeScreenshot: 121-today-kilos
+- repeat:
+    times: 4
+    while: { notVisible: '(Your total|From your training)' }
+    commands:
+      - tapOn: 'Progress'
+- scrollUntilVisible: { element: 'Muscle ranks', timeout: 40000, speed: 50 }
+- scrollUntilVisible: { element: 'Chest, .*', timeout: 20000, speed: 50, centerElement: true }
+- takeScreenshot: 122-muscles
+- tapOn: { text: 'Chest, .*', index: 0 }
+- extendedWaitUntil: { visible: 'What it is based on', timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 2000 }
+- takeScreenshot: 123-chest
+- pressKey: back

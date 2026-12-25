@@ -1,4 +1,13 @@
 appId: com.monkage.topset
 ---
-- extendedWaitUntil: { visible: '(Start workout|Train anyway)', timeout: 30000 }
+- extendedWaitUntil: { visible: '(Start workout|Train anyway|Did you really lift this.*)', timeout: 30000 }
+- extendedWaitUntil: { visible: 'Did you really lift this.*', timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: 03-wrong-unit
+- tapOn: 'Fix it'
+- extendedWaitUntil: { visible: 'All fixed', timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: 03b-fixed
+- tapOn: 'Done'
+- extendedWaitUntil: { visible: '(Start workout|Train anyway)', timeout: 15000 }
 - takeScreenshot: 04-today

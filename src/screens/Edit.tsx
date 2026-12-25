@@ -1,3 +1,4 @@
+import { kiloStep, lift, LU, unlift } from '../units';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import React, { useMemo, useState } from 'react';
 import { TextInput, View, type TextInputProps } from 'react-native';
@@ -125,7 +126,7 @@ export function CreateExercise() {
   const nav = useNavigation<Nav>(); const t = useTheme(); const { id } = useRoute<RouteProp<Routes, 'Create'>>().params ?? {};
   const old: Exercise | undefined = id ? BY_ID[id] : undefined;
   const [name, setName] = useState(old?.name ?? ''), [gear, setGear] = useState<Gear>(old?.gear ?? 'machine'), [kind, setKind] = useState<Exercise['kind']>(old?.kind ?? 'weight');
-  const [size, setSize] = useState<Exercise['size']>(old?.size ?? 'big'), [start, setStart] = useState(old?.start ?? 20), [main, setMain] = useState<Muscle[]>(old?.main ?? []), [also, setAlso] = useState<Muscle[]>(old?.also ?? []), [cues, setCues] = useState(old?.cues.join('\n') ?? '');
+  const [size, setSize] = useState<Exercise['size']>(old?.size ?? 'big'), [start, setStart] = useState(old?.start ?? (LU() === 'kg' ? unlift(10) : 20)), [main, setMain] = useState<Muscle[]>(old?.main ?? []), [also, setAlso] = useState<Muscle[]>(old?.also ?? []), [cues, setCues] = useState(old?.cues.join('\n') ?? '');
   const fills = useMemo(() => fillFor(main, also, t.dark ? '#7FA0FF' : PLATE.blue, t.dark ? '#4C64AD' : '#9DB5FF'), [main, also, t.dark]);
   const tap = (m: Muscle) => { if (main.includes(m)) { setMain(main.filter((q) => q !== m)); setAlso([...also, m]); } else if (also.includes(m)) setAlso(also.filter((q) => q !== m)); else setMain([...main, m]); };
   const step = gear === 'plates' ? 10 : 5;
@@ -146,7 +147,7 @@ export function CreateExercise() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{(Object.keys(GEAR_LABEL) as Gear[]).filter((g) => g !== 'bag' && g !== 'band').map((g) => <Tap key={g} role="radio" on={g === gear} onPress={() => setGear(g)} style={{ paddingHorizontal: 14, borderRadius: 12, backgroundColor: g === gear ? t.ink : t.panel }}><T w="s" size={15} c={g === gear ? t.bg : t.ink}>{GEAR_LABEL[g]}</T></Tap>)}</View>
       <H>What you log</H>
       <Choice value={kind} onChange={setKind} options={[{ v: 'weight', t: 'Weight, reps' }, { v: 'reps', t: 'Reps' }, { v: 'time', t: 'Seconds' }]} />
-      {kind === 'weight' && <><T c={t.sub} style={{ marginTop: 16, marginBottom: 8 }}>Rep range</T><Choice value={size} onChange={setSize} options={[{ v: 'big', t: 'Main lift' }, { v: 'small', t: 'Smaller lift' }]} /><T c={t.sub} style={{ marginTop: 16 }} center>Starting weight</T><Stepper label="Starting weight" unit="lb" value={start} step={step} min={step} max={600} big={48} type onChange={setStart} /></>}
+      {kind === 'weight' && <><T c={t.sub} style={{ marginTop: 16, marginBottom: 8 }}>Rep range</T><Choice value={size} onChange={setSize} options={[{ v: 'big', t: 'Main lift' }, { v: 'small', t: 'Smaller lift' }]} /><T c={t.sub} style={{ marginTop: 16 }} center>Starting weight</T><Stepper label="Starting weight" unit={LU()} value={lift(start)} step={LU() === 'kg' ? kiloStep(gear, step) : step} min={1} max={600} big={48} type onChange={(n) => setStart(unlift(n))} /></>}
       <H>Form notes</H>
       <Field label="Form notes, one per line" multiline value={cues} onChangeText={setCues} placeholder="One tip per line" />
       <Btn title="Save exercise" bg={t.ink} c={t.bg} disabled={!ok} style={{ marginTop: 20 }} onPress={save} />

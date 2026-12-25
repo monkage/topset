@@ -10,6 +10,7 @@ import type { WarmStyle } from './data/moves';
 import type { Answers } from './plan';
 import { startOfWeek } from './engine';
 import { b64, squeeze, unb64, unsqueeze } from './pack';
+import { PER, regionNow, setUnits, unitsFor, unlift, type Units } from './units';
 
 export interface Clip { uri: string; from: number; to: number }
 export interface Active extends Session {
@@ -30,6 +31,10 @@ export interface AppState {
   ready: boolean;
   example: boolean;
   appearance: 'auto' | 'light' | 'dark';
+  /** Imports the wrong-unit question was answered for. */
+  unitAsked: string[];
+  /** What weights, heights and distances are shown in. */
+  units: Units;
   settings: Settings;
   workouts: Workout[];
   custom: Exercise[];
@@ -114,7 +119,7 @@ export interface AppState {
 }
 
 export const DEFAULTS: AppState = {
-  ready: false, example: false, appearance: 'auto', place: 'gym',
+  ready: false, example: false, appearance: 'auto', unitAsked: [], units: { lift: 'lb', body: 'lb', tall: 'ft', far: 'km' }, place: 'gym',
   settings: {
     big: { lo: 8, hi: 10 }, small: { lo: 8, hi: 10 }, body: { lo: 10, hi: 15 }, per: {}, rest: 90, gymMax: 75, homeMax: 50, weeklySets: 10,
     // Fit4Less lists dumbbells, machines and plate-loaded gear. Racks vary by club, so barbell starts off.
@@ -204,11 +209,12 @@ async function read(): Promise<Old | null> {
   }
   return { ...core, sessions: sessions.sort((a, b) => a.start - b.start), food };
 }
-const tell = (p: Partial<AppState>) => { state = { ...state, ...p }; subs.forEach((f) => f()); };
+const swap = (s: AppState) => { state = s; setUnits(s.units); };
+const tell = (p: Partial<AppState>) => { swap({ ...state, ...p }); subs.forEach((f) => f()); };
 export const watch = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 export const get = () => state;
 export function set(patch: Partial<AppState> | ((s: AppState) => Partial<AppState>)) {
-  state = { ...state, ...(typeof patch === 'function' ? patch(state) : patch) };
+  swap({ ...state, ...(typeof patch === 'function' ? patch(state) : patch) });
   subs.forEach((f) => f());
   clearTimeout(timer);
   timer = setTimeout(write, 150);
@@ -237,14 +243,25 @@ export function upgrade(from: Old): Partial<AppState> {
   if (rest.split && !rest.splits) { rest.splits = [{ id: 's1', name: 'My split', days: rest.split }]; rest.splitId = 's1'; }
   return { ...rest, workouts, settings };
 }
+/** The heaviest dumbbells in the other unit: a size that exists, not 34.02. */
+const caps = (s: Settings, to: Units['lift']): Settings => { setUnits({ ...state.units, lift: to }); const f = (lb: number, usual: number, kg: number) => (to === 'lb' ? Math.max(5, Math.round(lb / 5) * 5) : unlift(lb === usual ? kg : Math.max(2, Math.round(lb / PER / 2) * 2))); const out = { ...s, gymMax: f(s.gymMax, 75, 40), homeMax: f(s.homeMax, 50, 24) }; setUnits(state.units); return out; };
+/** Units for someone who never picked any. Whoever already logs in pounds here keeps pounds. */
+export function firstUnits(s: AppState, there: Units): Partial<AppState> {
+  if (s.sessions.some((q) => !q.from)) return { units: DEFAULTS.units };
+  if (there.lift === 'lb') return { units: there };
+  // Workouts brought in earlier were rounded to pounds. In a kilo country they were kilos to begin with, so 52.5 goes back to being 24.
+  const fix = (w: number) => { const k = Math.round(w / PER); return w > 0 && Math.abs(w / PER - k) < 0.36 ? Math.round(k * PER * 1e4) / 1e4 : w; };
+  return { units: there, settings: caps(s.settings, 'kg'), sessions: s.sessions.map((q) => ({ ...q, items: q.items.map((i) => ({ ...i, sets: i.sets.map((k) => ({ ...k, w: fix(k.w) })) })) })) };
+}
+export const pickUnits = (p: Partial<Units>) => set((s) => ({ units: { ...s.units, ...p }, ...(p.lift && p.lift !== s.units.lift ? { settings: caps(s.settings, p.lift) } : {}) }));
 export async function load(seed?: () => Partial<AppState>, version?: string) {
   if (version) await safeguard(version);
   let saved: Old | null = null, next: Partial<AppState> = {};
   try {
     try { saved = await read(); } catch { await new Promise((ok) => setTimeout(ok, 400)); saved = await read(); }
     next = upgrade(saved ?? seed?.() ?? {});
-  } catch { state = { ...DEFAULTS, trouble: 'read', ready: true }; subs.forEach((f) => f()); return; }
-  state = { ...DEFAULTS, ...next, trouble: null, ready: true };
+  } catch { swap({ ...DEFAULTS, trouble: 'read', ready: true }); subs.forEach((f) => f()); return; }
+  swap({ ...DEFAULTS, ...next, ...(next.units || next.example ? {} : firstUnits({ ...DEFAULTS, ...next }, unitsFor(regionNow()))), trouble: null, ready: true });
   registerCustom(state.custom);
   subs.forEach((f) => f());
   turnWeek();
@@ -258,7 +275,7 @@ export async function wipe() {
   if (keys.length) await AsyncStorage.multiRemove(keys);
   written = {}; kept = { s: {}, f: {} };
   registerCustom([]);
-  state = { ...DEFAULTS, ready: true };
+  swap({ ...DEFAULTS, ...firstUnits(DEFAULTS, unitsFor(regionNow())), ready: true });
   subs.forEach((f) => f());
 }
 
@@ -316,18 +333,19 @@ export function restore(text: string): number {
 export function bringIn(sessions: Session[], custom: Exercise[], split?: { splits: SavedSplit[]; workouts: Workout[]; id: string; days: Record<string, string> } | null, runs: Cardio[] = []) {
   before = state; const own = [...state.custom, ...custom]; registerCustom(own);
   // A workout that became part of the split carries on where it left off.
+  const key = `i${Date.now().toString(36)}`; sessions = sessions.map((s) => ({ ...s, batch: key }));
   const add = split ? sessions.map((s) => ({ ...s, day: split.days[(s.name ?? '').toLowerCase()] ?? s.day })) : sessions;
   // Whatever was used in those workouts is clearly in the gym.
   const gear = { ...state.settings.gear }; add.forEach((s) => s.items.forEach((i) => { const g = BY_ID[i.ex]?.gear; if (g && g !== 'bag' && g !== 'band') gear[g] = true; }));
-  set((s) => ({ settings: { ...s.settings, gear }, example: false, custom: own, sessions: [...s.sessions, ...add].sort((a, b) => a.start - b.start), cardio: runs.length ? [...s.cardio, ...runs.filter((q) => !s.cardio.some((c) => c.t === q.t && c.kind === q.kind))].sort((a, b) => a.t - b.t) : s.cardio, ...(split ? { splits: split.splits, workouts: split.workouts } : {}) }));
+  set((s) => ({ settings: { ...s.settings, gear }, example: false, unitAsked: [...s.unitAsked, key], custom: own, sessions: [...s.sessions, ...add].sort((a, b) => a.start - b.start), cardio: runs.length ? [...s.cardio, ...runs.filter((q) => !s.cardio.some((c) => c.t === q.t && c.kind === q.kind))].sort((a, b) => a.t - b.t) : s.cardio, ...(split ? { splits: split.splits, workouts: split.workouts } : {}) }));
 }
 /** Workouts that came from another app or a file. */
 export const broughtIn = (s: { sessions: Session[] }) => s.sessions.filter((q) => q.from);
 /** Takes out everything that was brought in, in case it was the wrong file or the wrong unit. What was logged here stays. */
-export function takeOut() {
-  const gone = broughtIn(state), used = new Set(gone.flatMap((q) => q.items.map((i) => i.ex))), sessions = state.sessions.filter((q) => !q.from); if (!gone.length) return 0; before = state;
+export function takeOut(batch?: string) {
+  const mine = (q: Session) => !!q.from && (batch === undefined || (q.batch ?? 'old') === batch), gone = state.sessions.filter(mine), used = new Set(gone.flatMap((q) => q.items.map((i) => i.ex))), sessions = state.sessions.filter((q) => !mine(q)), all = !sessions.some((q) => q.from), days = new Set(gone.map((q) => new Date(q.start).toDateString())); if (!gone.length) return 0; before = state;
   const kept = new Set([...sessions.flatMap((q) => q.items.map((i) => i.ex)), ...state.workouts.flatMap((w) => w.slots.map((q) => q.ex))]), custom = state.custom.filter((x) => !used.has(x.id) || kept.has(x.id));
-  registerCustom(custom); set((s) => ({ sessions, custom, cardio: s.cardio.filter((q) => !q.id.startsWith('in')) })); return gone.length;
+  registerCustom(custom); set((s) => ({ sessions, custom, cardio: s.cardio.filter((q) => !q.id.startsWith('in') || (!all && !days.has(new Date(q.t).toDateString()))) })); return gone.length;
 }
 /** Puts back what the last restore replaced. Works until the app is closed. */
 export function undoRestore() { if (!before) return; const { keep, agreed, online } = state; registerCustom(before.custom); set({ ...before, keep, agreed, online }); before = null; }

@@ -1,3 +1,4 @@
+import { bodyDiff, heap, LU } from '../units';
 import { useNavigation } from '@react-navigation/native';
 import React, { useState } from 'react';
 import { Image, View } from 'react-native';
@@ -31,10 +32,10 @@ export function MonthScreen() {
       </View>
       {!!year && <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 5, height: 130, marginTop: 18 }}>{bars.map((q, i) => <View key={i} style={{ flex: 1, alignItems: 'center', gap: 5 }} accessible accessibilityLabel={`${MONTHS[i]}, ${q} workouts`}><T size={13} w="b">{q || ''}</T><View style={{ width: '100%', height: Math.max(4, (q / Math.max(1, ...bars)) * 84), borderRadius: 6, backgroundColor: q ? (t.dark ? '#7FA0FF' : PLATE.blue) : t.panel }} /><T size={13} c={t.sub}>{MONTHS[i][0]}</T></View>)}</View>}
       <View style={{ height: 8 }} />
-      <Stat n={`${big(m.lb)} lb`} label="Lifted in total" sub={vs(m.lb, old.lb, ' lb')} /><Stat n={String(m.sets)} label="Sets" sub={vs(m.sets, old.sets)} /><Stat n={`${Math.floor(m.minutes / 60)} h ${m.minutes % 60} m`} label="Time training" /><Stat n={String(m.bests)} label="Lifts with a new best" />
+      <Stat n={`${big(heap(m.lb))} ${LU()}`} label="Lifted in total" sub={vs(heap(m.lb), heap(old.lb), ` ${LU()}`)} /><Stat n={String(m.sets)} label="Sets" sub={vs(m.sets, old.sets)} /><Stat n={`${Math.floor(m.minutes / 60)} h ${m.minutes % 60} m`} label="Time training" /><Stat n={String(m.bests)} label="Lifts with a new best" />
       {runs.length > 0 && <Stat n={`${big(runs.reduce((x, q) => x + q.min, 0))} min`} label="Cardio" sub={`${runs.length} ${runs.length === 1 ? 'session' : 'sessions'}`} />}
       {steps.length > 0 && <Stat n={big(steps.reduce((x, y) => x + y, 0) / steps.length)} label="Steps a day" sub={`From ${steps.length} ${steps.length === 1 ? 'day' : 'days'}`} />}
-      {w.length > 1 && <Stat n={`${w[w.length - 1].lb - w[0].lb > 0 ? '+' : ''}${(w[w.length - 1].lb - w[0].lb).toFixed(1)} lb`} label="Body weight" />}
+      {w.length > 1 && <Stat n={`${w[w.length - 1].lb - w[0].lb > 0 ? '+' : w[w.length - 1].lb < w[0].lb ? '−' : ''}${bodyDiff(w[w.length - 1].lb - w[0].lb)}`} label="Body weight" />}
       <H>Balance</H>
       <View style={{ gap: 12 }}>{([['Push', m.split.push, PLATE.red], ['Pull', m.split.pull, PLATE.green], ['Legs', m.split.legs, PLATE.yellow], ['Core', m.split.core, PLATE.blue]] as [string, number, string][]).map(([k, n, c]) => <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><T style={{ width: 48 }}>{k}</T><View style={{ flex: 1 }}><Bar value={n / all} h={14} color={c} bg={t.panel} /></View><T w="b" style={{ width: 44, textAlign: 'right' }}>{Math.round((n / all) * 100)}%</T></View>)}</View>
       {m.top && <><H>Most trained</H><ExRow id={m.top} first onPress={() => nav.navigate('Exercise', { id: m.top! })} right={<Icon name="next" size={20} c={t.sub} />} /></>}

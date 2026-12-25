@@ -1,3 +1,4 @@
+import { heap, lift, LU, luWord } from '../units';
 import * as Clipboard from 'expo-clipboard';
 import React, { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, useWindowDimensions, View } from 'react-native';
@@ -27,9 +28,9 @@ function useStory(s: Session) {
     const fills = shade(s.items.map((i) => i.ex), f.worked, f.helped) as Record<string, string>, worked = [...new Set(s.items.flatMap((i) => BY_ID[i.ex]?.main ?? []))].map((m) => MUSCLE_LABEL[m]);
     return {
       name: tag.name, date: new Date(s.start).toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric' }), sets: s.items.reduce((n, i) => n + i.sets.length, 0), min: Math.max(1, Math.round(lasted(s) / 60000)),
-      lb: Math.round(s.items.reduce((n, i) => n + i.sets.reduce((a, q) => a + q.w * q.r * (BY_ID[i.ex] && perHand(BY_ID[i.ex]) ? 2 : 1), 0), 0)), step: k.step ?? 0, field: { bg: f.bg, ink: f.ink, body: f.body },
+      lb: heap(s.items.reduce((n, i) => n + i.sets.reduce((a, q) => a + q.w * q.r * (BY_ID[i.ex] && perHand(BY_ID[i.ex]) ? 2 : 1), 0), 0)), unit: LU(), step: k.step ?? 0, field: { bg: f.bg, ink: f.ink, body: f.body },
       tag: here.length === 1 ? 'First workout' : up && !up.first ? 'Ranked up' : lifts.some((q) => q.fresh) ? 'New best' : run >= 3 ? `${run} weeks in a row` : '', worked: worked.slice(0, 4).join(', '),
-      best: b ? { n: b.n, a: `${b.w}`, u: `lb × ${b.r}`, fresh: b.fresh } : reps ? { n: reps.n, a: `${reps.r}`, u: 'reps', fresh: false } : null, front: paths(bodyFront as Part[], fills, f.body), back: paths(bodyBack as Part[], fills, f.body),
+      best: b ? { n: b.n, a: `${lift(b.w)}`, u: `${LU()} × ${b.r}`, fresh: b.fresh } : reps ? { n: reps.n, a: `${reps.r}`, u: 'reps', fresh: false } : null, front: paths(bodyFront as Part[], fills, f.body), back: paths(bodyBack as Part[], fills, f.body),
     };
   }, [s, all, list, goal, aims, who]);
 }
@@ -45,7 +46,7 @@ function Story({ s }: { s: Session }) {
   return (
     <View>
       <Choice value={style} onChange={go} options={[{ v: 'rank', t: 'Rank' }, { v: 'muscles', t: 'Muscles' }, { v: 'best', t: 'Best set' }, { v: 'photo', t: 'Photo' }]} />
-      <View style={{ alignItems: 'center', marginTop: 14 }} accessible accessibilityRole="image" accessibilityLabel={`${story.name}, ${story.sets} sets, ${story.lb} pounds, ${story.min} minutes`}><Paper q={q} w={w} onShot={setJpg} onBad={bad} /></View>
+      <View style={{ alignItems: 'center', marginTop: 14 }} accessible accessibilityRole="image" accessibilityLabel={`${story.name}, ${story.sets} sets, ${story.lb} ${luWord()}, ${story.min} minutes`}><Paper q={q} w={w} onShot={setJpg} onBad={bad} /></View>
       {!!msg && <T w="b" size={16} center style={{ marginTop: 10 }} accessibilityLiveRegion="polite">{msg}</T>}
       {empty ? <Btn title="Choose a photo" icon="camera" bg={t.ink} c={t.bg} style={{ marginTop: 14 }} onPress={pick} /> : jpg ? <Btn title="Share picture" icon="out" bg={t.ink} c={t.bg} style={{ marginTop: 14 }} onPress={() => { shareImage(jpg, `topset-${new Date(s.start).toLocaleDateString('en-CA')}.jpg`).catch(() => setMsg('The picture could not be shared. A screenshot works too.')); }} /> : <View style={{ height: 58, marginTop: 14, justifyContent: 'center' }}><ActivityIndicator color={t.ink} /></View>}
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>{style === 'photo' && photo && <Btn title="Other photo" h={48} style={{ flex: 1 }} onPress={pick} />}<Btn title={copied ? 'Copied' : style === 'photo' && photo ? 'Copy link' : 'Copy link for a sticker'} h={48} style={{ flex: 1 }} onPress={() => { Clipboard.setStringAsync(LINK).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }).catch(() => {}); }} /></View>

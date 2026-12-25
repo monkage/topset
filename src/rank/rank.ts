@@ -1,4 +1,5 @@
 import { BY_ID, type Pattern } from '../data/exercises';
+import { raw, unlift } from '../units';
 import { oneRepMax, type Session, type SetLog } from '../engine';
 
 /** Forty steps: eight tiers of five levels. */
@@ -58,9 +59,12 @@ export function scoreSet(ex: string, q: SetLog, sex: Who['sex'], lb: number): nu
   const b = REPS[ex];
   if (b && !(q.w > 0)) { const n = sex === 'f' ? b.woman : b.man; return q.r > 0 ? Math.min(b.top, (1 + q.r / 30) / (1 + n / 30)) * Math.min(1, 0.35 + (q.r / n) * 0.9) : 0; }
   if (!(q.w > 0) || !NORM[ex] || !(q.r > 0)) return 0;
-  const v = oneRepMax({ ...q, r: Math.min(12, q.r), left: q.r >= 12 ? 0 : q.left }) / normFor(ex, sex, lb);
+  const v = share(ex, q, sex, lb);
   return v > GLITCH ? 0 : v;
 }
+const share = (ex: string, q: SetLog, sex: Who['sex'], lb: number) => oneRepMax({ ...q, r: Math.min(12, q.r), left: q.r >= 12 ? 0 : q.left }) / normFor(ex, sex, lb);
+/** More than anybody of that size lifts, so it is a typing mistake or the wrong unit. */
+export const tooMuch = (ex: string, q: SetLog, who: Who, t: number) => q.w > 0 && q.r > 0 && !!NORM[ex] && ranked(ex) && share(ex, q, who.sex, weightAt(who, t)) > GLITCH;
 
 export interface LiftRank { ex: string; score: number; step: number; w: number; r: number; t: number }
 export interface RankUp { t: number; id: string; from: number; to: number; /** The very first rank. */ first?: boolean }
@@ -123,7 +127,7 @@ export function waysUp(k: Rank, who: Who, stepSize: (ex: string) => number, now 
   const have = 3 - k.need.areas.length, short = (have * (MARK[k.step + 1] - k.score)) / GAP ** k.need.areas.length, lb = weightAt(who, now), out: (Way & { d: number })[] = [];
   for (const { id } of AREAS) {
     const a = k.areas[id]; if (!a) continue; const want = a.score + short, d = short / a.score;
-    if (a.w > 0) { const r = 8, inc = stepSize(a.ex) || 5, w = Math.ceil((want * normFor(a.ex, who.sex, lb)) / (1 + r / 30) / inc - 1e-6) * inc; out.push({ ex: a.ex, w, r, d }); }
+    if (a.w > 0) { const r = 8, inc = stepSize(a.ex) || 5, w = unlift(Math.ceil(raw((want * normFor(a.ex, who.sex, lb)) / (1 + r / 30)) / inc - 1e-6) * inc); out.push({ ex: a.ex, w, r, d }); }
     else for (let r = a.r + 1; r < a.r + 25; r++) if (scoreSet(a.ex, { w: 0, r, left: 0 }, who.sex, lb) >= want - 1e-9) { out.push({ ex: a.ex, w: 0, r, reps: true, d }); break; }
   }
   return out.sort((a, b) => a.d - b.d).filter((q) => q.d < 0.6);

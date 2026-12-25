@@ -4,7 +4,7 @@ appId: com.monkage.topset
 - extendedWaitUntil: { visible: 'Today', timeout: 60000 }
 - repeat:
     times: 4
-    while: { notVisible: 'Reps per set' }
+    while: { notVisible: 'Units' }
     commands:
       - tapOn: 'Settings'
 - tapOn: 'Bring workouts from another app'

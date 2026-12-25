@@ -3,7 +3,8 @@ import React, { useState } from 'react';
 import type { Nav } from '../nav';
 import { View } from 'react-native';
 import { GEAR_LABEL, type Gear } from '../data/exercises';
-import { set, setSettings, useApp } from '../store';
+import { pickUnits, set, setSettings, useApp } from '../store';
+import { lift, LU, unlift } from '../units';
 import { useTheme } from '../theme';
 import { Crew } from '../crew/Crew';
 import { PREVIEW } from '../preview';
@@ -19,6 +20,19 @@ import { VERSION, checkUpdate, showExample } from '../UpdatePopup';
 import { H, Page, Switch } from './shared';
 import { RangePick } from './Tune';
 
+/** Pounds or kilos, and the rest. Nothing you logged changes, only how it is shown. */
+export function UnitPick() {
+  const t = useTheme(), u = useApp((q) => q.units);
+  const Row = ({ name, children }: { name: string; children: React.ReactNode }) => <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8 }}><T size={16} c={t.sub} style={{ width: 96 }}>{name}</T><View style={{ flex: 1 }}>{children}</View></View>;
+  return (
+    <View>
+      <Row name="Lifting"><Choice value={u.lift} onChange={(lift) => pickUnits({ lift })} options={[{ v: 'lb', t: 'Pounds' }, { v: 'kg', t: 'Kilos' }]} /></Row>
+      <Row name="Your weight"><Choice value={u.body} onChange={(body) => pickUnits({ body })} options={[{ v: 'lb', t: 'lb' }, { v: 'kg', t: 'kg' }, { v: 'st', t: 'Stone' }]} /></Row>
+      <Row name="Height"><Choice value={u.tall} onChange={(tall) => pickUnits({ tall })} options={[{ v: 'ft', t: 'ft, in' }, { v: 'cm', t: 'cm' }]} /></Row>
+      <Row name="Distance"><Choice value={u.far} onChange={(far) => pickUnits({ far })} options={[{ v: 'km', t: 'km' }, { v: 'mi', t: 'Miles' }]} /></Row>
+    </View>
+  );
+}
 export function SettingsScreen() {
   const t = useTheme(); const nav = useNavigation<Nav>(); const s = useApp((q) => q.settings), look = useApp((q) => q.appearance), gym = useApp((q) => q.gymName);
   const [looking, setLooking] = useState(false), [found, setFound] = useState('');
@@ -28,7 +42,8 @@ export function SettingsScreen() {
       <BackupRow />
       <View style={{ marginTop: -14, marginBottom: 26, gap: 10 }}><FriendsRow /><Btn title="Bring workouts from another app" icon="down" onPress={() => nav.navigate('Bring')} /><FeedbackRow /></View>
       <Btn title={asked ? 'Change your plan answers' : 'Make a plan for you'} icon="star" style={{ marginTop: -12, marginBottom: 26 }} onPress={() => nav.navigate('SetUp')} />
-      <T w="b" size={21} accessibilityRole="header">Reps per set</T>
+      <T w="b" size={21} accessibilityRole="header" style={{ marginBottom: 10 }}>Units</T><UnitPick />
+      <H>Reps per set</H>
       <T c={t.sub} style={{ marginVertical: 8 }}>Main lifts</T>
       <RangePick value={s.big} onChange={(big) => setSettings({ big })} presets={['6-10', '8-10', '8-12']} />
       <T c={t.sub} style={{ marginTop: 16, marginBottom: 8 }}>Smaller lifts, like raises and curls</T>
@@ -56,8 +71,8 @@ export function SettingsScreen() {
       <Btn title="What is in your room" onPress={() => nav.navigate('Home')} />
       <H>Heaviest dumbbell</H>
       <View style={{ flexDirection: 'row', gap: 16 }}>
-        <View style={{ flex: 1 }}><T c={t.sub} center>Gym</T><Stepper label="Heaviest gym dumbbell" unit="lb" value={s.gymMax} step={5} min={10} max={150} big={44} onChange={(v) => setSettings({ gymMax: v })} /></View>
-        <View style={{ flex: 1 }}><T c={t.sub} center>Home</T><Stepper label="Heaviest home dumbbell" unit="lb" value={s.homeMax} step={5} min={5} max={150} big={44} onChange={(v) => setSettings({ homeMax: v })} /></View>
+        <View style={{ flex: 1 }}><T c={t.sub} center>Gym</T><Stepper label="Heaviest gym dumbbell" unit={LU()} value={Math.round(lift(s.gymMax))} step={LU() === 'kg' ? 2 : 5} min={LU() === 'kg' ? 4 : 10} max={150} big={44} onChange={(v) => setSettings({ gymMax: unlift(v) })} /></View>
+        <View style={{ flex: 1 }}><T c={t.sub} center>Home</T><Stepper label="Heaviest home dumbbell" unit={LU()} value={Math.round(lift(s.homeMax))} step={LU() === 'kg' ? 2 : 5} min={LU() === 'kg' ? 2 : 5} max={150} big={44} onChange={(v) => setSettings({ homeMax: unlift(v) })} /></View>
       </View>
       <H>Health data</H>
       <T c={t.sub} style={{ marginBottom: 12 }}>Google Fit, Fitbit, Samsung Health and most watches.</T>

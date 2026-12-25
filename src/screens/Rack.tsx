@@ -1,3 +1,4 @@
+import { LU } from '../units';
 import { useNavigation } from '@react-navigation/native';
 import React, { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -33,7 +34,7 @@ export function Rack() {
       <ScrollView {...top.scroll} contentContainerStyle={{ paddingBottom: ins.bottom + 40 }}>
         <View style={{ backgroundColor: f.bg, paddingBottom: 24 }}><View style={{ paddingHorizontal: 20, width: '100%', maxWidth: 600, alignSelf: 'center' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}><View style={{ flex: 1 }}><T w="x" size={64} c={f.ink} accessibilityRole="header">The rack</T><T size={17} c={f.ink}>{got} of {list.length} plates earned</T></View>{next && <Tap label={`Next up, ${next.name}`} onPress={() => setOpen(next)} style={{ alignItems: 'center' }}><PlateMedal m={{ ...next, at: 1 }} size={96} /><T w="s" size={14} c={f.ink} style={{ marginTop: 4 }}>Next up</T></Tap>}</View>
-          {next && <View style={{ marginTop: 16 }}><Bar value={next.got / next.need} h={12} color={barOf(next.set)} bg={f.body} /><T size={15} c={f.ink} style={{ marginTop: 6 }}>{next.how}. {n0(next.need - next.got)}{/ lb/.test(next.how) ? ' lb' : ''} to go.</T></View>}
+          {next && <View style={{ marginTop: 16 }}><Bar value={next.got / next.need} h={12} color={barOf(next.set)} bg={f.body} /><T size={15} c={f.ink} style={{ marginTop: 6 }}>{next.how}. {n0(next.need - next.got)}{/ (lb|kg)\b/.test(next.how) ? ` ${LU()}` : ''} to go.</T></View>}
         </View></View>
         <View style={{ width: '100%', maxWidth: 600, alignSelf: 'center' }}>
           {sets.map((k) => (

@@ -1,3 +1,4 @@
+import { barNow, lift, liftText, LU, unlift } from '../units';
 import { useNavigation } from '@react-navigation/native';
 import { useKeepAwake } from 'expo-keep-awake';
 import { Crew } from '../crew/Crew';
@@ -54,7 +55,7 @@ export function Workout() {
   const isDone = count >= item.target;
   const nextUp = a.items.findIndex((q, i) => i > at && q.sets.length < q.target);
   const restTime = x.size === 'big' ? settings.rest : Math.min(settings.rest, 90);
-  const setRest = (sec: number) => { patchActive({ restEnd: sec > 0 ? Date.now() + sec * 1000 : 0, restFor: Math.max(sec, a.restEnd ? a.restFor ?? 0 : 0) }); if (sec > 0) scheduleRest(sec, `${x.name}, ${w ? `${w} lb` : 'next set'}`); else cancelRest(); };
+  const setRest = (sec: number) => { patchActive({ restEnd: sec > 0 ? Date.now() + sec * 1000 : 0, restFor: Math.max(sec, a.restEnd ? a.restFor ?? 0 : 0) }); if (sec > 0) scheduleRest(sec, `${x.name}, ${w ? liftText(w) : 'next set'}`); else cancelRest(); };
   const go = (i: number) => { setFlash(''); patchActive({ at: i }); };
 
   const log = () => {
@@ -72,7 +73,7 @@ export function Workout() {
     if (to.at !== at) patchActive({ at: to.at });
   };
   const finish = () => { setSheet(null); const id = finishWorkout(); if (id) nav.replace('Done', { id }); else nav.popToTop(); };
-  const plates = x.gear === 'barbell' || x.gear === 'smith' ? platesPerSide(w, x.gear === 'barbell' ? 45 : 0) : x.gear === 'plates' ? platesPerSide(w, 0) : null;
+  const plates = x.gear === 'barbell' || x.gear === 'smith' ? platesPerSide(lift(w), x.gear === 'barbell' ? barNow() : 0) : x.gear === 'plates' ? platesPerSide(lift(w), 0) : null;
   const warm = count === 0 ? warmups(x, w) : [];
   const off = !!a.pausedAt, sets = a.items.reduce((n, q) => n + q.sets.length, 0), all = a.items.reduce((n, q) => n + q.target, 0);
   const h = count ? Math.max(120, Math.min(170, win.height * 0.19)) : Math.max(130, Math.min(200, win.height * 0.2));
@@ -126,12 +127,12 @@ export function Workout() {
           </View>
           {count === 0 && sug.next && !a.items.some((q) => q.ex === sug.next) && <Btn title={`Switch to ${BY_ID[sug.next].name.toLowerCase()}`} icon="up" h={48} style={{ marginBottom: 14 }} onPress={() => swapActive(at, sug.next!)} />}
           <View style={{ flexDirection: 'row', gap: 16 }}>
-            {x.kind === 'weight' && <Stepper type signs label="Weight" unit={perHand(x) ? 'lb each' : 'lb'} value={w} step={x.step} min={0} onChange={setW} />}
+            {x.kind === 'weight' && <Stepper type signs label="Weight" unit={perHand(x) ? `${LU()} each` : LU()} value={lift(w)} step={x.step} min={0} onChange={(n) => setW(unlift(n))} />}
             <Stepper label={x.kind === 'time' ? 'Seconds' : 'Reps'} unit={unit} value={r} step={x.kind === 'time' ? 5 : 1} min={1} max={300} type onChange={setR} />
           </View>
           {x.kind === 'weight' && <JumpRow id={x.id} value={x.step} />}
-          {plates && plates.length > 0 && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14 }}><Plates side={plates} /><T size={15} c={t.sub} style={{ flex: 1 }}>{plates.join(' + ')} on each side{x.gear === 'barbell' ? ', with a 45 lb bar' : ', not counting the machine'}</T></View>}
-          {warm.length > 0 && <T size={15} c={t.sub} style={{ marginTop: 12 }}>Warm up first: {warm.map((q) => `${q.w} lb for ${q.r}`).join(', then ')}.</T>}
+          {plates && plates.length > 0 && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14 }}><Plates side={plates} /><T size={15} c={t.sub} style={{ flex: 1 }}>{plates.join(' + ')} on each side{x.gear === 'barbell' ? `, with a ${barNow()} ${LU()} bar` : ', not counting the machine'}</T></View>}
+          {warm.length > 0 && <T size={15} c={t.sub} style={{ marginTop: 12 }}>Warm up first: {warm.map((q) => `${liftText(q.w)} for ${q.r}`).join(', then ')}.</T>}
           {x.kind === 'weight' && (
             <View style={{ marginTop: 16 }}>
               <T w="s" size={15} style={{ marginBottom: 6 }}>How many more could you have done?</T>
@@ -169,7 +170,7 @@ export function Workout() {
       <Sheet open={sheet === 'swap'} onClose={() => setSheet(null)} title={`Instead of ${x.name.toLowerCase()}`}>
         {swapsFor(x, settings, place).filter((y) => !a.items.some((q) => q.ex === y.id)).map((y, i) => {
           const g = suggest(y, sessions, settings, place);
-          return <ExRow key={y.id} id={y.id} first={i === 0} onPress={() => { swapActive(at, y.id); setSheet(null); }} right={y.kind === 'weight' ? <T w="x" size={26}>{g.w} lb</T> : undefined} />;
+          return <ExRow key={y.id} id={y.id} first={i === 0} onPress={() => { swapActive(at, y.id); setSheet(null); }} right={y.kind === 'weight' ? <T w="x" size={26}>{liftText(g.w)}</T> : undefined} />;
         })}
       </Sheet>
       <Sheet open={sheet === 'form'} onClose={() => setSheet(null)} title={x.name}>

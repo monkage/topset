@@ -1,3 +1,4 @@
+import { PER, units } from './units';
 import { strFromU8, unzipSync } from 'fflate';
 import { BY_ID, EXERCISES, type Color, type Exercise, type Gear, type Muscle, type Pattern, type Slot } from './data/exercises';
 import type { Item, Left, Session, SetLog, Split } from './engine';
@@ -88,7 +89,6 @@ const numOf = (s: string | undefined) => { const q = /-?\d+(?:[.,]\d+)?/.exec((s
 export const longOf = (s: string) => { const c = /^(\d+):(\d{2}):(\d{2})$/.exec(s.trim()), n = (q: RegExp) => Number(q.exec(s)?.[1] ?? 0); return (c ? +c[1] * 3600 + +c[2] * 60 + +c[3] : n(/(\d+)\s*h/i) * 3600 + n(/(\d+)\s*m/i) * 60 + n(/(\d+)\s*s/i)) * 1000; };
 /** Cardio that some apps file as an exercise. */
 const RUNS: [RegExp, CardioKind][] = [[/treadmill|\brun|jog|sprint/i, 'run'], [/^walk(ing)?$|hik(e|ing)/i, 'walk'], [/bike|biking|cycling|\bspin/i, 'bike'], [/rowing|rower|\berg\b/i, 'row'], [/stair/i, 'stairs'], [/elliptical|cross ?trainer/i, 'cross'], [/swim|jump rope|skipping/i, 'sport']];
-const PER = 2.20462;
 /** What the numbers themselves say. 52.9109 is 24 kilos turned into pounds, so the column is in pounds. */
 export function guessUnit(ws: number[]): 'lb' | 'kg' | null {
   const odd = [...new Set(ws.filter((w) => w > 0 && Math.abs(w * 4 - Math.round(w * 4)) > 0.03))]; if (odd.length < 4) return null;
@@ -207,9 +207,9 @@ export function madeUp(name: string, id: string, rows: Row[]): Exercise {
 }
 
 // ---------- Into Topset
-export const toLb = (kg: number) => tidy(kg * PER);
+export const toLb = (kg: number) => (units().lift === 'kg' ? Math.round(kg * PER * 1e4) / 1e4 : tidy(kg * PER));
 /** Pounds that came from kilos have long tails. A quarter pound or better is left alone. */
-const neat = (w: number) => (Math.abs(w * 4 - Math.round(w * 4)) < 0.001 ? w : tidy(w));
+const neat = (w: number) => { if (Math.abs(w * 4 - Math.round(w * 4)) < 0.001) return w; const k = Math.round((w / PER) * 2) / 2; return units().lift === 'kg' ? (Math.abs(w / PER - k) < 0.03 ? Math.round(k * PER * 1e4) / 1e4 : Math.round(w * 100) / 100) : tidy(w); };
 const tidy = (lb: number) => { const near = Math.round(lb / 2.5) * 2.5; return Math.abs(lb - near) <= 0.7 ? near : Math.round(lb * 10) / 10; };
 const HUE: Color[] = ['blue', 'red', 'green', 'yellow', 'pink', 'black'];
 export const hue = (name: string): Color => (/push|chest/i.test(name) ? 'red' : /pull|back/i.test(name) ? 'green' : /leg|lower/i.test(name) ? 'yellow' : /upper|full/i.test(name) ? 'blue' : /arm|shoulder/i.test(name) ? 'pink' : HUE[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % 6]);
@@ -238,7 +238,7 @@ export function build(found: Found, unit: 'lb' | 'kg', pick: Record<string, stri
     // The same day with mostly the same exercises is the same workout.
     const day = new Date(start).toDateString(); if (have.some((s) => new Date(s.start).toDateString() === day && s.items.filter((i) => names.has(i.ex)).length >= Math.min(names.size, s.items.length) * 0.5)) { twice++; continue; }
     const title = cleanTitle(rows[0].title), name = VAGUE.test(title) ? nameFor(items, custom) : title;
-    sessions.push({ id: `in${start.toString(36)}${sessions.length}`, day: `in:${name.toLowerCase()}`.slice(0, 80), name, from: found.app === 'a file' ? 'your file' : found.app, color: hue(name), place: 'gym', start, end, items }); void k;
+    sessions.push({ id: `in${start.toString(36)}${sessions.length}`, day: `in:${name.toLowerCase()}`.slice(0, 80), name, from: found.app === 'a file' ? 'your file' : found.app, unit: rows[0].unit ?? unit, color: hue(name), place: 'gym', start, end, items }); void k;
   }
   return { sessions, custom, twice };
 }

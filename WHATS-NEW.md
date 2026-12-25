@@ -1,5 +1,4 @@
-- Bringing workouts in from an Excel file takes seconds now, not minutes, and you can see which file is being read
-- Rank way too high after an import? It asks about pounds and kilos in a clearer way, shows your best lift both ways, and warns you when it looks wrong
-- Take out: remove everything you brought in and try again
-- 47 more exercises: dips, diamond push-ups, wrist curls, reverse curls, captain’s chair, front squat, flys, machines and more
-- Treadmill, bike and other cardio in your old history goes to Cardio
+- Kilos: pick pounds or kilos in Settings. Suggestions, plates, goals and medals all use weights your gym has
+- Your weight in stone, height and measurements in centimetres, and cardio in miles, if you like those better
+- Every muscle gets its own rank, on the Progress tab. See which one is strongest, which one is falling behind, and whether each is getting stronger
+- Brought your old workouts in with the wrong unit? Topset notices, shows your best lift both ways and fixes it with one tap. You can undo it

@@ -1,3 +1,5 @@
+import { body, bodyDiff, bodyText, BU, inStone, tallText, TU } from '../units';
+import { HeightStep, WeightDial } from './Weigh';
 import { useNavigation } from '@react-navigation/native';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
@@ -38,8 +40,8 @@ export { saveWeight };
 
 function Setup({ onDone }: { onDone: () => void }) {
   const t = useTheme(); const me = useApp((s) => s.me), body = useApp((s) => s.body);
-  const [step, setStep] = useState(0), [sex, setSex] = useState<Me['sex']>(me?.sex ?? 'm'), [age, setAge] = useState(me?.age ?? 20), [inch, setInch] = useState(Math.round((me?.cm ?? get().healthCm ?? 178) / 2.54)), [lb, setLb] = useState(body[body.length - 1]?.lb ?? 170), [goal, setGoal] = useState<Me['goal']>(me?.goal ?? 'keep');
-  const cm = inch * 2.54, light = bmi(cm, lb) < 18.5, minor = age < 18, young = age < MIN_AGE;
+  const [step, setStep] = useState(0), [sex, setSex] = useState<Me['sex']>(me?.sex ?? 'm'), [age, setAge] = useState(me?.age ?? 20), [cm, setCm] = useState(me?.cm ?? get().healthCm ?? 178), [lb, setLb] = useState(body[body.length - 1]?.lb ?? 170), [goal, setGoal] = useState<Me['goal']>(me?.goal ?? 'keep');
+  const light = bmi(cm, lb) < 18.5, minor = age < 18, young = age < MIN_AGE;
   const save = () => { set({ me: { sex, age, cm, goal: light && goal === 'lose' ? 'keep' : goal } }); if (body[body.length - 1]?.lb !== lb) saveWeight(lb); onDone(); };
   const last = minor ? 1 : 2;
   return (
@@ -47,19 +49,19 @@ function Setup({ onDone }: { onDone: () => void }) {
       <View style={{ flexDirection: 'row', gap: 6, marginBottom: 18 }}>{Array.from({ length: last + 1 }, (_, i) => <View key={i} style={{ flex: 1 }}><Bar value={i <= step ? 1 : 0} h={6} color={t.ink} bg={t.panel} /></View>)}</View>
       {step === 0 && <>
         <T w="x" size={40} center style={{ marginBottom: 10 }}>What do you weigh right now?</T>
-        <Ruler label="Weight" unit="lb" step={0.2} value={lb} onChange={setLb} span={60} />
+        <WeightDial lb={lb} onChange={setLb} span={60} />
         <T c={t.sub} center style={{ marginTop: 14 }}>A rough number is fine. The app estimates between weigh-ins and asks again about once a week.</T>
       </>}
       {step === 1 && <>
         <T w="x" size={40} center style={{ marginBottom: 14 }}>How tall, and how old?</T>
-        <View style={{ flexDirection: 'row', gap: 16 }}><View style={{ flex: 1 }}><T center c={t.sub}>{Math.floor(inch / 12)} ft {inch % 12} in</T><Stepper label="Height" unit="in" value={inch} step={1} min={48} max={90} onChange={setInch} /></View><View style={{ flex: 1 }}><T center c={t.sub}>Age</T><Stepper label="Age" value={age} step={1} min={MIN_AGE} max={100} onChange={setAge} /></View></View>
+        <View style={{ flexDirection: 'row', gap: 16 }}><View style={{ flex: 1 }}><T center c={t.sub}>{TU() === 'cm' ? 'Height' : tallText(cm)}</T><HeightStep cm={cm} onChange={setCm} /></View><View style={{ flex: 1 }}><T center c={t.sub}>Age</T><Stepper label="Age" value={age} step={1} min={MIN_AGE} max={100} onChange={setAge} /></View></View>
         <T c={t.sub} style={{ marginTop: 18, marginBottom: 8 }}>The formula differs for</T><Choice value={sex} onChange={setSex} options={[{ v: 'm', t: 'Men' }, { v: 'f', t: 'Women' }]} />
         {young && <T w="b" style={{ marginTop: 16 }}>{TOO_YOUNG}</T>}
         {minor && <T style={{ marginTop: 16 }}>Calorie targets here are for adults. You can still track steps and water. For food, talk to a doctor or dietitian.</T>}
       </>}
       {step === 2 && <>
         <T w="x" size={40} center style={{ marginBottom: 14 }}>Where do you want to go?</T>
-        {([['lose', 'Lose slowly', 'Up to a pound a week, keeping your strength'], ['keep', 'Stay where I am', 'Hold this weight while you get stronger'], ['gain', 'Gain slowly', 'A little extra to build muscle']] as [Me['goal'], string, string][]).map(([v, a, b]) => { const on = goal === v; return <Tap key={v} role="radio" on={on} onPress={() => { tick(); setGoal(v); }} style={{ backgroundColor: on ? t.ink : t.panel, borderRadius: 18, padding: 18, marginBottom: 10 }}><T w="b" size={19} c={on ? t.bg : t.ink}>{a}</T><T size={15} c={on ? t.bg : t.sub}>{b}</T></Tap>; })}
+        {([['lose', 'Lose slowly', `Up to ${BU() === 'kg' ? 'half a kilo' : 'a pound'} a week, keeping your strength`], ['keep', 'Stay where I am', 'Hold this weight while you get stronger'], ['gain', 'Gain slowly', 'A little extra to build muscle']] as [Me['goal'], string, string][]).map(([v, a, b]) => { const on = goal === v; return <Tap key={v} role="radio" on={on} onPress={() => { tick(); setGoal(v); }} style={{ backgroundColor: on ? t.ink : t.panel, borderRadius: 18, padding: 18, marginBottom: 10 }}><T w="b" size={19} c={on ? t.bg : t.ink}>{a}</T><T size={15} c={on ? t.bg : t.sub}>{b}</T></Tap>; })}
         {light && goal === 'lose' && <T style={{ marginTop: 6 }}>Your weight is already on the low side for your height, so this will aim to hold it steady.</T>}
         <T size={14} c={t.sub} style={{ marginTop: 10 }}>These are estimates for healthy adults. If you are pregnant, have a health condition, or counting food stresses you out, skip this and ask a doctor or dietitian.</T>
       </>}
@@ -117,7 +119,7 @@ export function FoodScreen() {
 
         {now && !minor && (
           <Tap label="Weigh in" onPress={() => { setLb(now.lb); setSheet('weigh'); }} style={{ backgroundColor: due ? '#FFC400' : t.panel, borderRadius: 22, padding: 18, marginTop: 22, flexDirection: 'row', alignItems: 'center' }}>
-            <View style={{ flex: 1 }}><T w="b" size={17} c={due ? '#101114' : t.ink}>{due ? 'What do you weigh now?' : now.guess ? 'Your weight, estimated' : 'Your weight today'}</T><T w="x" size={50} c={due ? '#101114' : t.ink}>{now.lb.toFixed(1)}<T w="s" size={17} c={due ? '#101114' : t.sub}> lb</T></T><T size={14} c={due ? '#101114' : t.sub}>{now.guess ? `A guess since you weighed in on ${shortDate(now.from)}` : 'Weighed in today'}</T></View>
+            <View style={{ flex: 1 }}><T w="b" size={17} c={due ? '#101114' : t.ink}>{due ? 'What do you weigh now?' : now.guess ? 'Your weight, estimated' : 'Your weight today'}</T><T w="x" size={50} c={due ? '#101114' : t.ink}>{inStone() ? bodyText(now.lb) : body(now.lb).toFixed(1)}{!inStone() && <T w="s" size={17} c={due ? '#101114' : t.sub}> {BU()}</T>}</T><T size={14} c={due ? '#101114' : t.sub}>{now.guess ? `A guess since you weighed in on ${shortDate(now.from)}` : 'Weighed in today'}</T></View>
             <View style={{ backgroundColor: due ? '#101114' : t.bg, borderRadius: 14, paddingHorizontal: 16, height: 48, justifyContent: 'center' }}><T w="b" c={due ? '#FFFFFF' : t.ink}>Weigh in</T></View>
           </Tap>
         )}
@@ -152,7 +154,7 @@ export function FoodScreen() {
       </View>
 
       <Sheet open={sheet === 'me'} onClose={() => setSheet(null)} title="About you"><Setup onDone={() => setSheet(null)} /></Sheet>
-      <Sheet open={sheet === 'weigh'} onClose={() => setSheet(null)} title="Weigh in"><Ruler key={sheet ?? ''} label="Weight" unit="lb" step={0.2} value={lb} onChange={setLb} /><T c={t.sub} center style={{ marginTop: 14 }}>Mornings, before eating, give the steadiest numbers. A pound or two of wobble is only water.</T><Btn title="Save" bg={t.ink} c={t.bg} style={{ marginTop: 18 }} onPress={() => { saveWeight(lb); setSheet(null); }} /></Sheet>
+      <Sheet open={sheet === 'weigh'} onClose={() => setSheet(null)} title="Weigh in"><WeightDial key={sheet ?? ''} lb={lb} onChange={setLb} /><T c={t.sub} center style={{ marginTop: 14 }}>Mornings, before eating, give the steadiest numbers. {BU() === 'kg' ? 'A kilo' : 'A pound or two'} of wobble is only water.</T><Btn title="Save" bg={t.ink} c={t.bg} style={{ marginTop: 18 }} onPress={() => { saveWeight(lb); setSheet(null); }} /></Sheet>
       <Sheet open={sheet === 'add'} onClose={() => setSheet(null)} title="Add food">
         <Choice value={meal} onChange={setMeal} options={MEALS} />
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}><View style={{ flex: 1 }}><Field label="Search food" value={q} onChangeText={setQ} placeholder={`Search 4,791 foods`} /></View><Tap label="Scan a barcode" onPress={() => { setSheet(null); nav.navigate('Scan', { day: key, meal }); }} style={{ width: 52, height: 52, borderRadius: 12, backgroundColor: t.ink, alignItems: 'center' }}><Icon name="scan" c={t.bg} /></Tap></View>
@@ -190,7 +192,7 @@ export function FoodScreen() {
           {([['Resting, all day', goal.rest], ['Everyday moving', Math.round(goal.rest * 0.2)], [`Walking, ${n0(goal.steps)} steps a day`, goal.fromSteps], ['Lifting, averaged over the week', goal.fromLifting]] as [string, number][]).map(([a, b], i) => <View key={a} style={{ paddingVertical: 9, borderTopWidth: i ? 1 : 0, borderColor: t.line }}><View style={{ flexDirection: 'row', marginBottom: 6 }}><T style={{ flex: 1 }}>{a}</T><T w="b">{n0(b)}</T></View><Bar value={b / goal.burn} h={8} color={t.green} bg={t.panel} /></View>)}
           <View style={{ flexDirection: 'row', paddingVertical: 13, borderTopWidth: 2, borderColor: t.ink }}><T w="b" style={{ flex: 1 }}>You burn about</T><T w="b">{n0(goal.burn)}</T></View>
           <View style={{ flexDirection: 'row', paddingBottom: 13 }}><T w="b" style={{ flex: 1 }}>{goal.own ? 'Your own target' : goal.goal === 'lose' ? 'Target to lose slowly' : goal.goal === 'gain' ? 'Target to gain slowly' : 'Target to stay the same'}</T><T w="b" c={t.green}>{n0(goal.kcal)}</T></View>
-          {Math.abs(goal.pace) > 0.05 && <T>That is roughly {Math.abs(goal.pace).toFixed(1)} lb a week {goal.pace < 0 ? 'down' : 'up'}.</T>}{!!goal.note && <T style={{ marginTop: 8 }}>{goal.note}</T>}
+          {Math.abs(goal.pace) > 0.05 && <T>That is roughly {bodyDiff(goal.pace)} a week {goal.pace < 0 ? 'down' : 'up'}.</T>}{!!goal.note && <T style={{ marginTop: 8 }}>{goal.note}</T>}
           <T style={{ marginTop: 10 }}>{goal.learned ? 'Your own food and weight log has been mixed in, so this is tuned to you.' : 'Log food for two weeks and weigh in a few times, and it starts learning from what actually happens to your weight.'}</T>
           {!goal.stepsKnown && <T style={{ marginTop: 8 }}>{s.about?.steps ? `No steps yet, so it uses the ${n0(s.about.steps)} a day you told it.` : 'No steps yet, so it assumes 6,000 a day.'}</T>}
           <T size={14} c={t.sub} style={{ marginTop: 14 }}>Estimates can be off by a few hundred calories. If you feel run down, eat more.</T><Btn title={goal.own ? 'Change my numbers' : 'Use my own numbers'} h={50} style={{ marginTop: 14 }} onPress={() => setSheet('own')} />

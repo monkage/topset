@@ -1,3 +1,4 @@
+import { liftText } from '../units';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useKeepAwake } from 'expo-keep-awake';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -87,6 +88,6 @@ function LightSets({ slots, place }: { slots: Slot[]; place: Place }) {
   if (!list.length) return <T size={17}>Nothing heavy today. Do the first set of each move slowly and stop halfway.</T>;
   return <>{list.map((x) => { const g = suggest(x, sessions, settings, place), l = warmups(tuned(x, settings, place), g.w); return (
     <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: t.panel, borderRadius: 20, padding: 14, marginBottom: 10 }}>
-      <Thumb id={x.id} size={84} /><View style={{ flex: 1 }}><T w="b" size={18}>{x.name}</T>{l.length ? l.map((q) => <T key={q.w} w="x" size={28}>{q.w} lb × {q.r}</T>) : <T>One easy set of 10, as light as it goes.</T>}<T size={15} c={t.sub}>Then your {g.w} lb sets</T></View>
+      <Thumb id={x.id} size={84} /><View style={{ flex: 1 }}><T w="b" size={18}>{x.name}</T>{l.length ? l.map((q) => <T key={q.w} w="x" size={28}>{liftText(q.w)} × {q.r}</T>) : <T>One easy set of 10, as light as it goes.</T>}<T size={15} c={t.sub}>Then your {liftText(g.w)} sets</T></View>
     </View>); })}</>;
 }

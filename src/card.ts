@@ -46,7 +46,7 @@ export function pointsOf(sessions: Session[], goalAt: (week: number) => number, 
 export function cardOf(s: AppState, k: Rank, show: Online['show'], now = Date.now()): Card {
   const all = s.sessions, w0 = startOfWeek(now), weeks = Array(WEEKS).fill(0) as number[];
   all.forEach((q) => { const i = WEEKS - 1 - Math.round((w0 - startOfWeek(q.start)) / (7 * DAY)); if (i >= 0 && i < WEEKS) weeks[i]++; });
-  const lift = (ex: string, w: number, r: number, sets?: number, step?: number): CardLift => ({ n: name(ex), ...(show.weights ? { w, r } : {}), ...(sets ? { s: sets } : {}), ...(step !== undefined ? { k: step } : {}) });
+  const lift = (ex: string, w: number, r: number, sets?: number, step?: number): CardLift => ({ n: name(ex), ...(show.weights ? { w: Math.round(w * 100) / 100, r } : {}), ...(sets ? { s: sets } : {}), ...(step !== undefined ? { k: step } : {}) });
   const top = (l: Session['items'][number]) => l.sets.reduce((a, q) => (oneRepMax(q) > oneRepMax(a) || (oneRepMax(q) === oneRepMax(a) && q.r > a.r) ? q : a));
   return {
     v: 1, n: all.length, first: all[0]?.start ?? 0, streak: weekStreak(all, s.weekGoal, now, s.aims), weeks,

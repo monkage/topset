@@ -1,3 +1,4 @@
+import { bodyText, tallText } from '../units';
 import React, { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -52,8 +53,8 @@ export function HealthScreen() {
           {pulse.length > 1 && <><H>Heart</H><Line points={pulse} unit="bpm" label="Resting heart rate" color={t.dark ? '#FF7A72' : '#DB2A24'} /><T size={15} c={t.sub} style={{ marginTop: 8 }}>It tends to drift down as your fitness improves. For anything that worries you, ask a doctor.</T></>}
           <H>Comes in</H>
           <Item first icon="steps" name="Steps" ok={has('read:Steps')} val={has('read:Steps') ? `${(data.steps[dayKey()] ?? 0).toLocaleString('en-CA')} today` : 'Off'} />
-          <Item icon="chart" name="Weight" ok={has('read:Weight')} val={has('read:Weight') ? (data.lb ? `${data.lb} lb` : 'None yet') : 'Off'} />
-          <Item icon="up" name="Height" ok={has('read:Height')} val={has('read:Height') ? (data.cm ? `${Math.floor(Math.round(data.cm / 2.54) / 12)} ft ${Math.round(data.cm / 2.54) % 12} in` : 'None yet') : 'Off'} />
+          <Item icon="chart" name="Weight" ok={has('read:Weight')} val={has('read:Weight') ? (data.lb ? bodyText(data.lb) : 'None yet') : 'Off'} />
+          <Item icon="up" name="Height" ok={has('read:Height')} val={has('read:Height') ? (data.cm ? tallText(data.cm) : 'None yet') : 'Off'} />
           <Item icon="moon" name="Sleep" ok={has('read:SleepSession')} val={has('read:SleepSession') ? (data.sleep[dayKey()] ? hm(data.sleep[dayKey()]) : 'None yet') : 'Off'} />
           <Item icon="heart" name="Resting heart rate" ok={has('read:RestingHeartRate')} val={has('read:RestingHeartRate') ? (pulse.length ? `${pulse[pulse.length - 1].v} bpm` : 'None yet') : 'Off'} />
           <H>Goes out</H>

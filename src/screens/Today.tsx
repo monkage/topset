@@ -1,3 +1,4 @@
+import { lift, LU } from '../units';
 import { useNavigation } from '@react-navigation/native';
 import { BackupNote } from './Backup';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -107,9 +108,9 @@ export function Today() {
             right={<View style={{ alignItems: 'flex-end' }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                 {g.dir === 'up' && <Icon name="up" size={17} c={t.green} w={3} />}{g.dir === 'down' && <Icon name="down" size={17} c={t.red} w={3} />}
-                <T w="x" size={32}>{x.kind === 'weight' ? g.w : g.aim}</T>
+                <T w="x" size={32}>{x.kind === 'weight' ? lift(g.w) : g.aim}</T>
               </View>
-              <T size={14} c={t.sub}>{x.kind === 'weight' ? (perHand(x) ? 'lb each' : 'lb') : x.kind === 'time' ? 'sec' : 'reps'}</T>
+              <T size={14} c={t.sub}>{x.kind === 'weight' ? (perHand(x) ? `${LU()} each` : LU()) : x.kind === 'time' ? 'sec' : 'reps'}</T>
             </View>} />;
         })}
         {!shown.length && <T c={t.sub}>Nothing in here yet. Tap Edit to add exercises.</T>}

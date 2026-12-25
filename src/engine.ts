@@ -1,3 +1,4 @@
+import { barNow, kiloStep, lift, LU, platesNow, unlift, units } from './units';
 import { BY_ID, EXERCISES, type Color, type Exercise, type Gear, type HomeGear, type Muscle, type Pattern, type Slot } from './data/exercises';
 
 /** Reps the lifter thinks were left: 0 = none, 1 = one or two, 3 = three or more. */
@@ -6,14 +7,14 @@ export interface SetLog { w: number; r: number; left: Left }
 export interface Item { ex: string; target: number; sets: SetLog[]; pair?: boolean }
 export type Place = 'gym' | 'home';
 /** `day` is the workout's id. Name and colour are kept too, so history survives edits and deletes. */
-export interface Session { id: string; day: string; name?: string; /** The split in use that day. */ split?: string; /** Which app it came from, when it was brought in. */ from?: string; color?: Color; place: Place; start: number; end: number; /** Time spent paused. */ idle?: number; note?: string; /** 1 easy, 2 good, 3 hard */ feel?: 1 | 2 | 3; items: Item[] }
+export interface Session { id: string; day: string; name?: string; /** The split in use that day. */ split?: string; /** Which app it came from, when it was brought in. */ from?: string; /** The import it came in with. */ batch?: string; /** How the weights in that file were read. */ unit?: 'lb' | 'kg'; color?: Color; place: Place; start: number; end: number; /** Time spent paused. */ idle?: number; note?: string; /** 1 easy, 2 good, 3 hard */ feel?: 1 | 2 | 3; items: Item[] }
 export interface Range { lo: number; hi: number }
 export interface Settings {
   big: Range; small: Range;
   /** Push-ups and other moves without weight. */
   body: Range;
   /** Your own reps for one exercise, and the weight jump last picked for it at the gym and at home. */
-  per: Record<string, { lo?: number; hi?: number; step?: number; stepHome?: number }>;
+  per: Record<string, { lo?: number; hi?: number; step?: number; stepHome?: number; /** The same jumps, for kilos. */ kg?: number; kgHome?: number }>;
   rest: number;
   gear: Partial<Record<Gear, boolean>>;
   home: Record<HomeGear, boolean>;
@@ -50,14 +51,26 @@ export const rangeFor = (x: Exercise, s: Settings): Range => {
   return p?.lo && p.hi ? { lo: p.lo, hi: p.hi } : x.kind === 'time' ? { lo: 20, hi: 45 } : x.kind === 'reps' ? s.body : x.size === 'big' ? s.big : s.small;
 };
 export const repsText = (r: Range) => (r.lo === r.hi ? `${r.lo}` : `${r.lo} to ${r.hi}`);
-export const stepOf = (x: Exercise, s: Settings, place: Place): number => (place === 'home' ? s.per[x.id]?.stepHome : s.per[x.id]?.step) ?? x.step;
-/** The exercise with the weight jump you can really make. */
-export const tuned = (x: Exercise, s: Settings, place: Place): Exercise => (x.kind === 'weight' ? { ...x, step: stepOf(x, s, place) } : x);
+/** The jump between weights, in the unit on screen. */
+export const stepOf = (x: Exercise, s: Settings, place: Place): number => { const p = s.per[x.id]; return units().lift === 'kg' ? (place === 'home' ? p?.kgHome : p?.kg) ?? kiloStep(x.gear, x.step) : (place === 'home' ? p?.stepHome : p?.step) ?? x.step; };
+/** The exercise with the weight jump you can really make. Its jump and first weight are in the unit on screen from here on. */
+export type Tuned = Exercise & { tuned?: 'lb' | 'kg' };
+export function tuned(x: Tuned, s: Settings, place: Place): Tuned {
+  if (x.kind !== 'weight' || x.tuned) return x; const step = stepOf(x, s, place), u = units().lift;
+  return { ...x, step, start: u === 'kg' ? Math.max(x.gear === 'barbell' ? 20 : step, Math.floor(lift(x.start) / step + 0.25) * step) : x.start, tuned: u };
+}
+/** Past sets in the unit on screen. A weight from the other unit lands on the nearest one that exists here. */
+const seen = new WeakMap<Past[], { k: string; v: Past[] }>();
+function inUnit(h: Past[], step: number): Past[] {
+  const k = `${units().lift}${step}`, old = seen.get(h); if (old?.k === k) return old.v;
+  const fit = (lb: number) => { const w = lift(lb); return !w || Math.abs(w * 4 - Math.round(w * 4)) < 0.01 ? w : roundTo(w, step); };
+  const v = h.map((p) => ({ t: p.t, sets: p.sets.map((q) => ({ ...q, w: fit(q.w) })) })); seen.set(h, { k, v }); return v;
+}
 /** Time spent training, without the pauses. */
 export const lasted = (s: Pick<Session, 'start' | 'end' | 'idle'>) => Math.max(0, s.end - s.start - (s.idle ?? 0));
 
 const capFor = (x: Exercise, s: Settings, place: Place) =>
-  x.gear === 'dumbbell' ? (place === 'home' ? s.homeMax : s.gymMax) : Infinity;
+  x.gear === 'dumbbell' ? Math.round(lift(place === 'home' ? s.homeMax : s.gymMax)) : Infinity;
 
 const roundTo = (w: number, step: number) => Math.max(step, Math.round(w / step) * step);
 
@@ -97,13 +110,14 @@ function goUpAt(sets: SetLog[], w: number, next: number, { lo, hi }: Range): num
 }
 
 /** The first weight ever suggested for a lift. An empty barbell is the least it can be. */
-const firstTry = (x: Exercise, scale = 1) => (scale === 1 ? x.start : Math.max(x.gear === 'barbell' ? 45 : x.step, Math.floor((x.start * scale) / x.step) * x.step));
+const firstTry = (x: Exercise, scale = 1) => (scale === 1 ? x.start : Math.max(x.gear === 'barbell' ? barNow() : x.step, Math.floor((x.start * scale) / x.step) * x.step));
 
-/** What to try at the start of an exercise. Always a suggestion: the UI lets every number be changed. */
-export function suggest(raw: Exercise, sessions: Session[], s: Settings, place: Place, now = Date.now()): Suggestion {
-  const x = tuned(raw, s, place);
+/** What to try at the start of an exercise. Always a suggestion: the UI lets every number be changed. The weight comes back in pounds, the words use the unit on screen. */
+export function suggest(raw: Exercise, sessions: Session[], s: Settings, place: Place, now = Date.now()): Suggestion { const g = plan(raw, sessions, s, place, now); return { ...g, w: unlift(g.w) }; }
+function plan(raw: Exercise, sessions: Session[], s: Settings, place: Place, now: number): Suggestion {
+  const x = tuned(raw, s, place), lb = LU();
   const { lo, hi } = rangeFor(x, s);
-  const h = historyOf(x.id, sessions);
+  const h = x.kind === 'weight' ? inUnit(historyOf(x.id, sessions), x.step) : historyOf(x.id, sessions);
   const cap = capFor(x, s, place);
   const unit = x.kind === 'time' ? ' seconds' : '';
 
@@ -138,28 +152,28 @@ export function suggest(raw: Exercise, sessions: Session[], s: Settings, place: 
   const away = Math.floor((now - last.t) / DAY);
   if (away > 14) {
     const back = Math.min(cap, roundTo(w * (away > 84 ? 0.8 : away > 42 ? 0.85 : 0.9), x.step));
-    if (back < w) return { ...base, w: back, dir: 'down', aim: Math.round((lo + hi) / 2), why: `It has been ${away} days, so ease back in below your last ${w} lb. It comes back quickly.` };
+    if (back < w) return { ...base, w: back, dir: 'down', aim: Math.round((lo + hi) / 2), why: `It has been ${away} days, so ease back in below your last ${w} ${lb}. It comes back quickly.` };
   }
 
-  if (w > cap) return { ...base, w: cap, dir: 'down', aim: hi, why: `${cap} lb is the heaviest dumbbell here. Go slower and chase reps.` };
+  if (w > cap) return { ...base, w: cap, dir: 'down', aim: hi, why: `${cap} ${lb} is the heaviest dumbbell here. Go slower and chase reps.` };
 
   if (low >= hi) {
     let next = w + x.step;
     // Far past the top, often because the rep range was just changed: go up by as much as the numbers support.
     if (low >= hi + 3) { const max = Math.min(...sets.map(oneRepMax)); while (next + x.step <= Math.min(cap, w * 1.25) && repsAt(max, next + x.step) >= hi) next += x.step; }
-    if (next > cap) return { ...base, w, dir: 'same', aim: hi + 2, why: `${cap} lb is the heaviest dumbbell here. Add reps, or swap to a harder lift.` };
+    if (next > cap) return { ...base, w, dir: 'same', aim: hi + 2, why: `${cap} ${lb} is the heaviest dumbbell here. Add reps, or swap to a harder lift.` };
     const expect = Math.floor(repsAt(Math.min(...sets.map(oneRepMax)), next));
     const build = goUpAt(sets, w, next, { lo, hi });
     if (low < build) {
-      return { ...base, w, dir: 'same', aim: build, why: `You hit ${reps(last)}. ${next} lb is a big jump from ${w}, so build to ${build} reps first.` };
+      return { ...base, w, dir: 'same', aim: build, why: `You hit ${reps(last)}. ${next} ${lb} is a big jump from ${w}, so build to ${build} reps first.` };
     }
-    return { ...base, w: next, dir: 'up', aim: Math.max(lo, Math.min(hi, expect)), why: `You hit ${reps(last)} at ${w} lb, so try ${next - w} more. Fewer reps is normal.` };
+    return { ...base, w: next, dir: 'up', aim: Math.max(lo, Math.min(hi, expect)), why: `You hit ${reps(last)} at ${w} ${lb}, so try ${lift(unlift(next - w))} more. Fewer reps is normal.` };
   }
 
   const mean = sets.reduce((n, q) => n + q.r, 0) / sets.length;
   if (mean < lo - 2) {
     const max = Math.min(...sets.map(oneRepMax)), down = Math.max(x.step, Math.floor(max / (1 + ((lo + hi) / 2 + 1.5) / 30) / x.step) * x.step);
-    if (down < w) return { ...base, w: down, dir: 'down', aim: Math.round((lo + hi) / 2), why: `You got ${reps(last)} at ${w} lb. ${down} lb should put you at ${repsText({ lo, hi })} reps.` };
+    if (down < w) return { ...base, w: down, dir: 'down', aim: Math.round((lo + hi) / 2), why: `You got ${reps(last)} at ${w} ${lb}. ${down} ${lb} should put you at ${repsText({ lo, hi })} reps.` };
   }
 
   if (low < lo) {
@@ -167,24 +181,24 @@ export function suggest(raw: Exercise, sessions: Session[], s: Settings, place: 
     const missedTwice = !!prev && topWeight(prev) === w && Math.min(...workSets(prev).map((q) => q.r)) < lo;
     if (missedTwice && w > x.step) {
       const down = Math.min(w - x.step, roundTo(w * 0.9, x.step));
-      return { ...base, w: down, dir: 'down', aim: hi, why: `Under ${lo} reps twice in a row at ${w} lb. Drop a little and build back up.` };
+      return { ...base, w: down, dir: 'down', aim: hi, why: `Under ${lo} reps twice in a row at ${w} ${lb}. Drop a little and build back up.` };
     }
-    return { ...base, w, dir: 'same', aim: lo, why: `You got ${reps(last)}. Stay at ${w} lb and get every set to ${lo}.` };
+    return { ...base, w, dir: 'same', aim: lo, why: `You got ${reps(last)}. Stay at ${w} ${lb} and get every set to ${lo}.` };
   }
 
   // Say the real target up front, so nobody hits the top of the range and wonders why the weight stayed.
   const next = w + x.step, top = next > cap ? hi : goUpAt(sets.map((q) => ({ ...q, r: Math.max(q.r, hi) })), w, next, { lo, hi });
   return {
     ...base, w, dir: 'same', aim: Math.min(hi, sets[0].r + 1),
-    why: stalled ? `Stuck around ${w} lb for a few sessions. Add one rep at a time before more weight, or try a swap.` : sets[0].r >= hi ? next > cap ? `You got ${reps(last)}. Get every set to ${hi}.` : top > hi ? `You got ${reps(last)}. Get every set to ${top} and you are ready for ${next} lb, which is a big jump.` : `You got ${reps(last)}. Get every set to ${hi} and the weight goes up.` : `You got ${reps(last)}. Stay at ${w} lb and add a rep.`,
+    why: stalled ? `Stuck around ${w} ${lb} for a few sessions. Add one rep at a time before more weight, or try a swap.` : sets[0].r >= hi ? next > cap ? `You got ${reps(last)}. Get every set to ${hi}.` : top > hi ? `You got ${reps(last)}. Get every set to ${top} and you are ready for ${next} ${lb}, which is a big jump.` : `You got ${reps(last)}. Get every set to ${hi} and the weight goes up.` : `You got ${reps(last)}. Stay at ${w} ${lb} and add a rep.`,
   };
 }
 
 /** Adjusts the next set from the one just logged. */
 export function nextSet(raw: Exercise, done: SetLog[], sug: Suggestion, s: Settings, place: Place): { w: number; r: number; note: string } {
-  const x = tuned(raw, s, place);
-  const l = done[done.length - 1];
-  if (!l) return { w: sug.w, r: sug.aim, note: sug.why };
+  const x = tuned(raw, s, place), last = done[done.length - 1];
+  if (!last) return { w: sug.w, r: sug.aim, note: sug.why };
+  const l = { ...last, w: lift(last.w) };
   if (x.kind !== 'weight') return { w: 0, r: l.r, note: 'Match that, or get close to it.' };
   const { lo, hi } = sug;
   const cap = capFor(x, s, place);
@@ -193,27 +207,27 @@ export function nextSet(raw: Exercise, done: SetLog[], sug: Suggestion, s: Setti
     const goal = max / (1 + (hi + 1.5) / 30);
     const limit = Math.max(l.w + x.step, l.w * 1.3);
     const w = Math.min(cap, limit, Math.max(l.w + x.step, Math.floor(goal / x.step) * x.step));
-    if (w > l.w) return { w: roundTo(w, x.step), r: hi, note: 'That looked easy. Go up for this one.' };
+    if (w > l.w) return { w: unlift(roundTo(w, x.step)), r: hi, note: 'That looked easy. Go up for this one.' };
   }
   if (l.r < lo) {
     const w = Math.max(x.step, Math.min(l.w - x.step, Math.floor(max / (1 + (lo + 2) / 30) / x.step) * x.step));
-    if (w < l.w) return { w, r: lo, note: `Under ${lo} reps. Drop a little so the next set counts.` };
+    if (w < l.w) return { w: unlift(w), r: lo, note: `Under ${lo} reps. Drop a little so the next set counts.` };
   }
-  return { w: l.w, r: Math.max(lo, l.left === 0 ? l.r - 1 : l.r), note: l.left === 0 ? 'That was all of it. Losing a rep now is normal.' : 'Same weight again.' };
+  return { w: last.w, r: Math.max(lo, l.left === 0 ? l.r - 1 : l.r), note: l.left === 0 ? 'That was all of it. Losing a rep now is normal.' : 'Same weight again.' };
 }
 
 /** Lighter sets before the first heavy one. */
-export function warmups(x: Exercise, w: number): { w: number; r: number }[] {
-  if (x.kind !== 'weight' || x.size !== 'big' || w < Math.max(5, x.step) * 5) return [];
+export function warmups(x: Tuned, pounds: number): { w: number; r: number }[] {
+  const w = lift(pounds); if (x.kind !== 'weight' || x.size !== 'big' || w < Math.max(units().lift === 'kg' ? 2.5 : 5, x.step) * 5) return [];
   const a = roundTo(w * 0.5, x.step), b = roundTo(w * 0.75, x.step);
-  return a === b ? [{ w: a, r: 6 }] : [{ w: a, r: 8 }, { w: b, r: 4 }];
+  return a === b ? [{ w: unlift(a), r: 6 }] : [{ w: unlift(a), r: 8 }, { w: unlift(b), r: 4 }];
 }
 
-/** Plates per side in lb for a total weight. The bar is 45 lb; machines start empty. */
+/** Plates per side for a total weight, all in the unit on screen. Machines start empty. */
 export function platesPerSide(total: number, bar: number): number[] {
   let side = (total - bar) / 2;
   const out: number[] = [];
-  for (const p of [45, 35, 25, 10, 5, 2.5, 1.25]) while (side >= p - 0.001) { out.push(p); side -= p; }
+  for (const p of platesNow()) while (side >= p - 0.001) { out.push(p); side -= p; }
   return out;
 }
 
@@ -373,6 +387,10 @@ const MEDALS: [MedalSet, 'n' | 'weeks' | 'lb' | 'bests' | 'kinds' | keyof typeof
   ['Clubs', 'press', 360, '360', 'Four a side', 'Leg press 360 lb for 5'], ['Clubs', 'pull', 10, '10', 'Chin over the bar', 'Do 10 pull-ups in a row'], ['Clubs', 'push', 50, '50', 'Floor is lava', 'Do 50 push-ups in a row'],
   ['Exploring', 'kinds', 10, '10', 'Curious', 'Try 10 exercises'], ['Exploring', 'kinds', 20, '20', 'Explorer', 'Try 20 exercises'], ['Exploring', 'kinds', 40, '40', 'Seen it all', 'Try 40 exercises'],
 ];
+/** What the medals about weight say in kilos. */
+const KILO: Record<string, [string, number]> = { lb50000: ['23K', 22700], lb250000: ['113K', 113000], lb900000: ['408K', 408000], lb2500000: ['1.1M', 1134000], lb5000000: ['2.3M', 2268000], bells50: ['22s', 22], bells75: ['34s', 34], bench135: ['60', 60], bench225: ['100', 100], squat135: ['60', 60], squat225: ['100', 100], squat315: ['140', 140], hinge225: ['100', 100], press360: ['160', 160] };
+/** One plate a side is 135 lb here and 60 kg there. Either one counts, so a kilo gym is not two pounds short forever. */
+const reach = (k: string, need: number) => (k in CLUB && k !== 'pull' && k !== 'push' ? (KILO[`${k}${need}`]?.[1] ?? Infinity) * 2.2046 - 0.01 : Infinity);
 /** Walks the history once and notes the moment each medal was earned. */
 export function medals(sessions: Session[], goal: number, aims: Aim[] = []): Medal[] {
   const now: Record<string, number> = { n: 0, weeks: 0, lb: 0, bests: 0, kinds: 0, ...Object.fromEntries(Object.keys(CLUB).map((k) => [k, 0])) }, top = new Map<string, number>(), seen = new Set<string>(), at = new Map<number, number>();
@@ -391,9 +409,13 @@ export function medals(sessions: Session[], goal: number, aims: Aim[] = []): Med
       if (best > (old ?? 0)) top.set(i.ex, best);
     }
     now.kinds = seen.size;
-    MEDALS.forEach(([, k, need], i) => { if (!at.has(i) && now[k] >= need) at.set(i, s.start); });
+    MEDALS.forEach(([, k, need], i) => { if (!at.has(i) && now[k] >= Math.min(need, reach(k, need))) at.set(i, s.start); });
   }
-  return MEDALS.map(([set, k, need, face, name, how], i) => ({ id: `${k}${need}`, set, face, name, how, need, got: Math.min(need, Math.round(now[k])), at: at.get(i) }));
+  return MEDALS.map(([set, k, need, face, name, how], i) => {
+    const m: Medal = { id: `${k}${need}`, set, face, name, how, need, got: Math.min(need, Math.round(now[k])), at: at.get(i) }, kg = units().lift === 'kg' ? KILO[m.id] : undefined;
+    // The same medal at the same moment, only written the way a kilo gym says it.
+    return !kg ? m : k === 'lb' ? { ...m, face: kg[0], how: `Lift ${kg[1].toLocaleString('en-CA')} kg in total`, need: kg[1], got: Math.min(kg[1], Math.round(lift(now.lb))) } : { ...m, face: kg[0], how: how.replace(`${need} lb`, `${kg[1]} kg`), need: kg[1], got: Math.min(kg[1], Math.round(lift(now[k]))) };
+  });
 }
 
 const TOTAL: Pattern[][] = [['squat'], ['hinge'], ['press', 'incline', 'overhead'], ['row', 'pulldown']];
@@ -410,7 +432,7 @@ export function total(sessions: Session[], now = Date.now(), window = 45): { lb:
 
 export function toCsv(sessions: Session[], name: (s: Session) => string): string {
   const q = (v: string) => `"${v.replace(/"/g, '""')}"`;
-  return ['Date,Workout,Exercise,Set,Weight (lb),Reps or seconds,Reps left'].concat(sessions.flatMap((s) => s.items.flatMap((i) => i.sets.map((k, j) => [new Date(s.start).toLocaleDateString('en-CA'), q(name(s)), q(BY_ID[i.ex]?.name ?? i.ex), j + 1, k.w || '', k.r, k.left === 0 ? '0' : k.left === 1 ? '1 or 2' : '3 or more'].join(','))))).join('\n');
+  return [`Date,Workout,Exercise,Set,Weight (${LU()}),Reps or seconds,Reps left`].concat(sessions.flatMap((s) => s.items.flatMap((i) => i.sets.map((k, j) => [new Date(s.start).toLocaleDateString('en-CA'), q(name(s)), q(BY_ID[i.ex]?.name ?? i.ex), j + 1, lift(k.w) || '', k.r, k.left === 0 ? '0' : k.left === 1 ? '1 or 2' : '3 or more'].join(','))))).join('\n');
 }
 
 /** What a home setup cannot train properly, and the cheapest thing that fixes it. */
@@ -467,7 +489,7 @@ export interface GoalState { pct: number; done: boolean; /** when you should get
 /** Progress toward a weight for a number of reps, and a straight-line guess at the date. */
 export function goalState(g: Goal, sessions: Session[], now = Date.now()): GoalState {
   const h = historyOf(g.ex, sessions), need = g.lb * (1 + g.reps / 30);
-  if (h.some((p) => p.sets.some((s) => s.w >= g.lb && s.r >= g.reps))) return { pct: 1, done: true, why: 'You did it.' };
+  if (h.some((p) => p.sets.some((s) => s.w >= g.lb - 0.05 && s.r >= g.reps))) return { pct: 1, done: true, why: 'You did it.' };
   const pts = h.filter((p) => now - p.t < 90 * DAY).map((p) => ({ t: p.t, v: Math.max(...p.sets.map((s) => s.w * (1 + s.r / 30))) })), best = Math.max(0, ...pts.slice(-6).map((p) => p.v));
   const pct = Math.max(0, Math.min(0.99, (best - g.from) / Math.max(1, need - g.from)));
   if (pts.length < 4 || pts[pts.length - 1].t - pts[0].t < 14 * DAY) return { pct, done: false, why: 'A few more sessions and you get a date.' };

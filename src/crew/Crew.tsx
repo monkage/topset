@@ -1,6 +1,6 @@
 import { NavigationContext } from '@react-navigation/native';
 import React, { useContext, useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { cubicBezier, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { SvgXml } from 'react-native-svg';
 import type { Color } from '../data/exercises';
@@ -62,7 +62,7 @@ export function Crew({ size, on, always, style, ...p }: Pal & { size: number; /*
   const poke = () => { tick(); if (still) return; if (done === turn) setTurn(turn + 1); k.value = withSequence(withTiming(-0.9, { duration: 70 }), withTiming(1, { duration: 110 }), withSpring(0, { damping: 6, stiffness: 240 })); };
   const w = s.box[2] * u, h = s.box[3] * u;
   return (
-    <Pressable onPress={poke} accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden tabIndex={-1} style={[{ width: size, height: size * 1.02 }, style]}>
+    <Pressable onPress={poke} accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden tabIndex={-1} style={[{ width: size, height: size * 1.02 }, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object), style]}>
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: s.box[0] * u, top: (s.box[1] + 8) * u, width: w, height: h, transformOrigin: [w / 2, (150 - s.box[1]) * u, 0] }, st]}>
         <Animated.View style={[{ width: w, height: h, transformOrigin: [w / 2, (150 - s.box[1]) * u, 0] }, live && !busy ? IDLE : null]}><Parts key={`${mood}${p.color}${dark}${on}${small}`} parts={s.parts} s={s} go={go} /></Animated.View>
       </Animated.View>

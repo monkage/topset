@@ -34,7 +34,7 @@ flow 1-restore-file.yaml "opens, asks to agree, restores a backup file"
 # The file screen ignores the test tool's taps, so these go through adb.
 for try in 1 2 3 4; do picking || break; sleep 3; if [ $((try % 2)) = 1 ]; then adb shell input tap 400 640; else adb shell input swipe 400 640 402 641 90; fi; sleep 3; done
 adb exec-out screencap -p > "$OUT/after-pick.png"
-flow 1b-restored.yaml "the workouts in the file are in the app"
+flow 1b-restored.yaml "the workouts are in, and an import in the wrong unit is noticed and fixed"
 flow 2-log-set.yaml "starts a workout and logs a set"
 flow 2b-finish.yaml "finishes and saves the workout"
 sleep 12; adb shell cat /sdcard/Download/topset-test.json > /tmp/auto.json; N=$(node -p "JSON.parse(require('fs').readFileSync('/tmp/auto.json','utf8')).sessions.length"); echo "$N workouts in the backup file"; S=$(node -p "JSON.parse(require('fs').readFileSync('/tmp/topset-test.json','utf8')).sessions.length"); [ "$N" = $((S+1)) ]; ok $? "the backup file updates by itself after a workout"
@@ -53,6 +53,7 @@ flow 4-welcome-back.yaml "after deleting and reinstalling, everything is back"
 adb shell settings put global animator_duration_scale 1; adb shell dumpsys gfxinfo $PKG reset >/dev/null
 flow 4b-ranks.yaml "ranks, the ladder and the rank-up moment work with animations on"
 flow 4c-crew.yaml "the mascots show up and change mood"
+flow 4c2-kilos.yaml "kilos, stone, centimetres and miles, and a rank for each muscle"
 # Friends and shared splits, against the real server code running on this machine.
 (npm i --no-save @electric-sql/pglite >/dev/null 2>&1; TOPSET_ROOT=1 nohup node server/local.mjs > "$OUT/server.txt" 2>&1 &); for i in $(seq 40); do sleep 2; curl -fsS -X POST http://127.0.0.1:5544/rest/v1/rpc/ping -d '{}' >/dev/null 2>&1 && break; done
 read -r CODE SPLIT < <(node tools/phone/friend.mjs); echo "group $CODE split $SPLIT"; adb reverse tcp:5544 tcp:5544

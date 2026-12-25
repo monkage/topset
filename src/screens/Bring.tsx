@@ -1,3 +1,5 @@
+import { WeightStep } from './Weigh';
+import { Imports } from './WrongUnit';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import * as Clipboard from 'expo-clipboard';
 import { strFromU8 } from 'fflate';
@@ -12,7 +14,7 @@ import { NetError, serverOn } from '../net';
 import { splitBy } from '../online';
 import { addShare, codeFrom, shareFrom, type ShareSplit } from '../pack';
 import { rankOf, tierOf, type Rank } from '../rank/rank';
-import { bringIn, broughtIn, get, pickSplit, planSplit, set, takeOut, undoRestore, useApp } from '../store';
+import { bringIn, get, pickSplit, planSplit, set, undoRestore, useApp } from '../store';
 import { FIELD, useTheme } from '../theme';
 import { Btn, Choice, Icon, Sheet, Stepper, T, Tap } from '../ui';
 import { BLANK } from '../plan';
@@ -60,7 +62,7 @@ export function Bring() {
   const look = list.filter((m) => !m.sure), set1 = (i: number, ex: string | null) => { setList(list.map((m, k) => (k === i ? { ...m, ex, sure: true } : m))); setFix(null); setQ(''); };
   const pick = useMemo(() => Object.fromEntries(list.map((m) => [m.name, m.ex])), [list]);
   const made = useMemo(() => (found?.rows.length ? build(found, unit ?? 'lb', pick, get().sessions) : null), [found, unit, pick]);
-  const old = useApp((s) => broughtIn(s).length), [sureOut, setSureOut] = useState(false), best = found && unit && found.rows.length ? bestOf(found, unit) : null, wrong = !!found?.guess && !!unit && unit !== found.guess;
+  const best = found && unit && found.rows.length ? bestOf(found, unit) : null, wrong = !!found?.guess && !!unit && unit !== found.guess;
   // Nearly nobody is this strong. A wrong unit is much more likely.
   const wild = useMemo(() => { if (!made?.sessions.length || !unit) return false; const k = rankOf(made.sessions, { sex: who0.sex ?? sex, body: who0.body.length ? who0.body : [{ t: 0, lb }] }); return k.step !== null && tierOf(k.step) >= 6; }, [made, unit, sex, lb]);
   const save = () => {
@@ -100,7 +102,7 @@ export function Bring() {
       </>}
       {look.length > 0 && <><H>{look.length === 1 ? 'One needs a look' : `${look.length} need a look`}</H><T c={t.sub}>Tap one if the guess is wrong. New ones are added with their own history.</T></>}
       <View style={{ marginTop: 8 }}>{list.map((m, i) => <Tap key={m.name} label={`${m.name}, ${m.ex ? BY_ID[m.ex].name : 'new exercise'}`} onPress={() => setFix(i)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: i ? 1 : 0, borderColor: t.line, paddingVertical: 10 }}><View style={{ flex: 1 }}><T w="b" size={17}>{m.name}</T><T size={15} c={t.sub}>{m.ex ? BY_ID[m.ex].name : 'New exercise'}</T></View>{!m.sure ? <View style={{ backgroundColor: '#FFC400', borderRadius: 9, paddingHorizontal: 10, paddingVertical: 4 }}><T w="b" size={14} c="#101114">Check</T></View> : <Icon name={m.ex ? 'check' : 'plus'} size={20} c={t.sub} />}</Tap>)}</View>
-      {found.rows.length > 0 && noBody && <><H>For your rank</H><T c={t.sub} style={{ marginBottom: 10 }}>Ranks compare you with lifters of your size. These stay private.</T><Choice value={sex ?? 'none'} onChange={(v) => setSex(v as 'm' | 'f')} options={[{ v: 'm', t: 'Men' }, { v: 'f', t: 'Women' }]} /><View style={{ marginTop: 10 }}><Stepper label="Your weight" unit="lb" value={lb} step={1} min={70} max={500} big={50} type onChange={setLb} /></View></>}
+      {found.rows.length > 0 && noBody && <><H>For your rank</H><T c={t.sub} style={{ marginBottom: 10 }}>Ranks compare you with lifters of your size. These stay private.</T><Choice value={sex ?? 'none'} onChange={(v) => setSex(v as 'm' | 'f')} options={[{ v: 'm', t: 'Men' }, { v: 'f', t: 'Women' }]} /><View style={{ marginTop: 10 }}><WeightStep label="Your weight" lb={lb} big={50} onChange={setLb} /></View></>}
       {ask && <T w="b" style={{ marginTop: 16 }}>Answer the {unit === null && dmy === null ? 'two questions' : 'question'} at the top first.</T>}
       {found.rows.length > 0 ? <Btn title={n ? `Bring in ${n} ${n === 1 ? 'workout' : 'workouts'}` : 'They are all in Topset already'} bg={t.ink} c={t.bg} disabled={ask || !n} style={{ marginTop: 18 }} onPress={save} /> : <Btn title="See the split" bg={t.ink} c={t.bg} style={{ marginTop: 18 }} onPress={planned} />}
       <Sheet open={fix !== null} onClose={() => { setFix(null); setQ(''); }} title={fix === null ? '' : list[fix].name}>{fix !== null && <View style={{ gap: 8 }}>
@@ -114,8 +116,7 @@ export function Bring() {
   ); }
   return (
     <Page title="Bring it over" onBack={() => nav.goBack()}>
-      {old > 0 && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: t.panel, borderRadius: 18, padding: 14, marginBottom: 14 }}><View style={{ flex: 1 }}><T w="b">{old} {old === 1 ? 'workout' : 'workouts'} brought in</T><T size={15} c={t.sub}>Looks wrong? Take them out and try again.</T></View><Btn title="Take out" h={44} onPress={() => setSureOut(true)} /></View>}
-      <Sheet open={sureOut} onClose={() => setSureOut(false)} title={`Take out ${old} ${old === 1 ? 'workout' : 'workouts'}?`}><T c={t.sub}>Only what you brought in from another app or a file. Workouts you logged in Topset stay.</T><Btn title="Take them out" bg={t.red} c="#FFFFFF" style={{ marginTop: 16 }} onPress={() => { const n = takeOut(); setSureOut(false); setMsg(`${n} ${n === 1 ? 'workout is' : 'workouts are'} out. You can bring them in again now.`); }} /><Btn title="Keep them" style={{ marginTop: 8 }} onPress={() => setSureOut(false)} /></Sheet>
+      <Imports say={setMsg} />
       <Choice value={what} onChange={(v) => { setWhat(v); setMsg(''); setText(''); }} options={[{ v: 'log', t: 'My workouts' }, { v: 'split', t: 'A split' }]} />
       {what === 'log' ? <>
         <H>Where are they now?</H>

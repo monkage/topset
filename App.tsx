@@ -1,5 +1,5 @@
 import { BottomTabBar, createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { DarkTheme, DefaultTheme, NavigationContainer, useNavigationContainerRef } from '@react-navigation/native';
+import { DarkTheme, DefaultTheme, NavigationContainer, useNavigationContainerRef, type NavigationState } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SofiaSans_400Regular } from '@expo-google-fonts/sofia-sans/400Regular';
 import { SofiaSans_600SemiBold } from '@expo-google-fonts/sofia-sans/600SemiBold';
@@ -46,6 +46,7 @@ import { startOnline } from './src/online';
 import { LegalCover, LegalScreen } from './src/screens/Legal';
 import { SetUp, SetUpScreen } from './src/screens/SetUp';
 import { Welcome } from './src/screens/Welcome';
+import { UnitCheck } from './src/screens/WrongUnit';
 import { useReminders } from './src/remind';
 import { syncHealth } from './src/sync';
 import { UpdatePopup, VERSION } from './src/UpdatePopup';
@@ -87,6 +88,9 @@ export default function App() {
   // A tapped alert opens Friends or the feedback, also when the app was closed.
   const ref = useNavigationContainerRef<Routes>(), wants = React.useRef<'Friends' | 'Inbox' | null>(null), alerts = useApp((s) => !!s.online && s.online.alerts !== false && !s.example);
   const toFights = () => { const to = wants.current; if (to && ref.isReady()) { wants.current = null; ref.navigate(to); } };
+  // Every screen shows weights, so after a change of unit they are all drawn again, at the same place. Not while Settings is still open.
+  const unit = useApp((s) => Object.values(s.units).join()), [drawn, setDrawn] = useState(unit), back = React.useRef<NavigationState | undefined>(undefined), here = () => ref.getCurrentRoute()?.name as string | undefined;
+  useEffect(() => { if (drawn !== unit && !(ref.isReady() && here() === 'Settings')) { back.current = ref.isReady() ? ref.getRootState() : undefined; setDrawn(unit); } }, [unit]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => onTap((to) => { wants.current = to; toFights(); }), []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (ready) void watchFights(alerts); }, [ready, alerts]);
   if (!ready || !(fonts || failed)) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
@@ -97,7 +101,7 @@ export default function App() {
   const base = t.dark ? DarkTheme : DefaultTheme;
   return (
     <SafeAreaProvider>
-      <NavigationContainer ref={ref} onReady={toFights} theme={{ ...base, colors: { ...base.colors, background: t.bg, card: t.bg } }} documentTitle={{ enabled: false }}>
+      <NavigationContainer key={drawn} ref={ref} initialState={back.current} onStateChange={(s) => { if (drawn !== unit && here() !== 'Settings') { back.current = s; setDrawn(unit); } }} onReady={toFights} theme={{ ...base, colors: { ...base.colors, background: t.bg, card: t.bg } }} documentTitle={{ enabled: false }}>
         <Stack.Navigator screenOptions={{ headerShown: false }}>
           <Stack.Screen name="Tabs" component={Tabs} />
           <Stack.Screen name="Workout" component={Workout} options={{ animation: 'slide_from_bottom' }} />
@@ -135,7 +139,7 @@ export default function App() {
           <Stack.Screen name="Log" component={Log} />
         </Stack.Navigator>
       </NavigationContainer>
-      <UpdatePopup />
+      <UpdatePopup /><UnitCheck />
     </SafeAreaProvider>
   );
 }

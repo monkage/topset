@@ -1,3 +1,4 @@
+import { LU, lift } from './units';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Image, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type TextProps, type ViewStyle, TextInput, type ViewProps } from 'react-native';
 import Body, { type ExtendedBodyPart, type Slug } from 'react-native-body-highlighter';
@@ -202,6 +203,9 @@ export const fillFor = (main: Muscle[], also: Muscle[], hi: string, lo: string):
 });
 
 const PC: Record<number, [string, number]> = { 45: [PLATE.blue, 1], 35: [PLATE.yellow, 0.86], 25: [PLATE.green, 0.72], 10: [PLATE.steel, 0.54], 5: [PLATE.red, 0.44], 2.5: [PLATE.steel, 0.34], 1.25: [PLATE.steel, 0.26] };
+/** Kilo plates have their own colours, the same in every competition. */
+const KC: Record<number, [string, number]> = { 25: [PLATE.red, 1], 20: [PLATE.blue, 1], 15: [PLATE.yellow, 0.88], 10: [PLATE.green, 0.72], 5: ['#E4E7EC', 0.5], 2.5: [PLATE.red, 0.38], 1.25: [PLATE.steel, 0.28] };
+export const plateLook = (p: number): [string, number] => (LU() === 'kg' ? KC[p] : PC[p]);
 /** One end of the bar with the plates to load on it. */
 export function Plates({ side, h = 54 }: { side: number[]; h?: number }) {
   const t = useTheme();
@@ -209,7 +213,7 @@ export function Plates({ side, h = 54 }: { side: number[]; h?: number }) {
   return (
     <Svg width={w} height={h} accessibilityLabel={`${side.join(', ')} per side`}>
       <Rect x={0} y={h / 2 - 3} width={w} height={6} rx={2} fill={PLATE.steel} /><Rect x={22} y={h / 2 - 9} width={5} height={18} rx={2} fill={t.sub} />
-      {side.map((p, i) => { const [c, k] = PC[p]; return <Rect key={i} x={29 + i * 13} y={(h - h * k) / 2} width={11} height={h * k} rx={3} fill={c} />; })}
+      {side.map((p, i) => { const [c, k] = plateLook(p); return <Rect key={i} x={29 + i * 13} y={(h - h * k) / 2} width={11} height={h * k} rx={3} fill={c} />; })}
     </Svg>
   );
 }
@@ -271,4 +275,4 @@ export function useNow(on: boolean, ms = 500) {
 }
 export const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 export const shortDate = (t: number) => new Date(t).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
-export const amount = (kind: 'weight' | 'reps' | 'time', w: number, r: number) => (kind === 'weight' ? `${w}\u00a0lb\u00a0×\u00a0${r}` : kind === 'time' ? `${r}\u00a0sec` : `${r}\u00a0reps`);
+export const amount = (kind: 'weight' | 'reps' | 'time', w: number, r: number) => (kind === 'weight' ? `${lift(w)}\u00a0${LU()}\u00a0×\u00a0${r}` : kind === 'time' ? `${r}\u00a0sec` : `${r}\u00a0reps`);

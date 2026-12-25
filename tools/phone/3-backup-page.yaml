@@ -5,7 +5,7 @@ appId: com.monkage.topset
 - waitForAnimationToEnd: { timeout: 4000 }
 - repeat:
     times: 4
-    while: { notVisible: 'Reps per set' }
+    while: { notVisible: 'Units' }
     commands:
       - tapOn: 'Settings'
 - takeScreenshot: 065-settings

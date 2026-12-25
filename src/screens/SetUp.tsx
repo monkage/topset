@@ -1,3 +1,5 @@
+import { bodyText, inStone, LU, tallText, TU, units } from '../units';
+import { HeightStep, WeightStep } from './Weigh';
 import { useNavigation } from '@react-navigation/native';
 import { Crew } from '../crew/Crew';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -8,7 +10,7 @@ import { GEAR_LABEL, HOME_LABEL, TEMPLATES, type Color, type Gear, type HomeGear
 import { MIN_AGE, TOO_YOUNG } from '../age';
 import { tick } from '../lib/haptic';
 import { BLANK, bigStep, easyDays, fitTime, planFor, type Answers } from '../plan';
-import { addSplit, get, pickSplit, saveWeight, set, setSettings, useApp } from '../store';
+import { addSplit, get, pickSplit, saveWeight, set, setSettings, useApp, pickUnits } from '../store';
 import { FIELD, PLATE, useTheme } from '../theme';
 import { Btn, Choice, Icon, Pop, Stepper, T, Tap } from '../ui';
 import { Field } from './Edit';
@@ -68,7 +70,7 @@ export function SetUp({ onDone }: { onDone: () => void }) {
   // The choice shows for a moment before the next question comes.
   const choose = (v: string | number) => { tick(); put({ [step]: v } as Partial<Answers>); clearTimeout(hop.current); hop.current = setTimeout(() => go(at + 1), 220); };
   const plan = useMemo(() => (step === 'plan' ? planFor(a) : null), [step, a]);
-  const inch = Math.round((a.cm ?? 170) / 2.54);
+  useApp((q) => q.units);
   const opts = OPTS[step], blank: Partial<Record<Step, Partial<Answers>>> = { you: { sex: null, age: null, cm: null, lb: null }, steps: { steps: null } };
   const skip = () => { put(blank[step] ?? (opts ? { [step]: null } as Partial<Answers> : {})); go(at + 1); };
 
@@ -117,12 +119,13 @@ export function SetUp({ onDone }: { onDone: () => void }) {
         {step === 'you' && <>
           <T w="b" size={18} style={{ marginBottom: 10 }}>The formulas differ for</T>
           <Choice<string> value={a.sex ?? ''} onChange={(v) => put({ sex: v as 'm' | 'f' })} options={[{ v: 'm', t: 'Men' }, { v: 'f', t: 'Women' }]} style={{ marginBottom: 20 }} />
+          <Choice<string> value={LU() === 'kg' ? 'kg' : 'lb'} onChange={(v) => pickUnits(v === 'kg' ? { lift: 'kg', body: 'kg', tall: units().tall === 'ft' && units().far === 'mi' ? 'ft' : 'cm' } : { lift: 'lb', body: 'lb', tall: 'ft' })} options={[{ v: 'lb', t: 'Pounds' }, { v: 'kg', t: 'Kilos' }]} style={{ marginBottom: 20 }} />
           <View style={{ flexDirection: 'row', gap: 16 }}>
             <View style={{ flex: 1 }}><T c={t.sub} center>Age</T><Stepper label="Age" type value={a.age ?? 20} step={1} min={MIN_AGE} max={100} big={50} onChange={(age) => put({ age })} /></View>
-            <View style={{ flex: 1 }}><T c={t.sub} center>Weight</T><Stepper label="Weight" type unit="lb" value={Math.round(a.lb ?? 160)} step={1} min={60} max={600} big={50} onChange={(lb) => put({ lb })} /></View>
+            <View style={{ flex: 1 }}><T c={t.sub} center>{inStone() ? `Weight, ${bodyText(Math.round(a.lb ?? 160))}` : 'Weight'}</T><WeightStep lb={a.lb ?? 160} big={50} onChange={(lb) => put({ lb })} /></View>
           </View>
           {young && <T w="b" accessibilityLiveRegion="polite" style={{ marginTop: 12 }}>{TOO_YOUNG}</T>}
-          <View style={{ marginTop: 18 }}><T c={t.sub} center>Height, {Math.floor(inch / 12)} ft {inch % 12} in</T><Stepper label="Height" unit="in" value={inch} step={1} min={48} max={90} big={50} onChange={(n) => put({ cm: n * 2.54 })} /></View>
+          <View style={{ marginTop: 18 }}><T c={t.sub} center>{TU() === 'cm' ? 'Height' : `Height, ${tallText(a.cm ?? 170)}`}</T><HeightStep cm={a.cm ?? 170} big={50} onChange={(cm) => put({ cm })} /></View>
           <T size={15} c={t.sub} style={{ marginTop: 16 }}>Rough numbers are fine. Skip this and everything still works, just without a calorie target. If you are pregnant, have a health condition, or counting food stresses you out, skipping it is a good idea.</T>
         </>}
         {plan && <>

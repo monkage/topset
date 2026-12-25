@@ -1,3 +1,4 @@
+import { LU } from '../units';
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { BY_ID } from '../data/exercises';
@@ -22,20 +23,20 @@ export function RangePick({ value, onChange, presets, time }: { value: Range; on
     </View>
   );
 }
-const JUMPS = [1, 1.5, 2.5, 5, 10];
+const JUMPS = { lb: [1, 1.5, 2.5, 5, 10], kg: [1, 1.25, 2, 2.5, 5] };
 /** How much each tap changes the weight. It remembers the last pick for this exercise, at this place. */
 export function JumpRow({ id, value }: { id: string; value: number }) {
-  const t = useTheme(), place = useApp((q) => q.active?.place ?? q.place), list = JUMPS.includes(value) ? JUMPS : [...JUMPS, value].sort((a, b) => a - b);
+  const t = useTheme(), place = useApp((q) => q.active?.place ?? q.place), kg = LU() === 'kg', all = JUMPS[LU()], list = all.includes(value) ? all : [...all, value].sort((a, b) => a - b);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 }}>
       <T size={15} c={t.sub}>Go by</T>
-      <Choice style={{ flex: 1 }} value={value} onChange={(n) => patchPer(id, place === 'home' ? { stepHome: n } : { step: n })} options={list.map((v) => ({ v, t: String(v) }))} />
-      <T size={15} c={t.sub}>lb</T>
+      <Choice style={{ flex: 1 }} value={value} onChange={(n) => patchPer(id, place === 'home' ? (kg ? { kgHome: n } : { stepHome: n }) : kg ? { kg: n } : { step: n })} options={list.map((v) => ({ v, t: String(v) }))} />
+      <T size={15} c={t.sub}>{LU()}</T>
     </View>
   );
 }
 
-export const patchPer = (id: string, p: { lo?: number; hi?: number; step?: number; stepHome?: number }) => setSettings({ per: { ...get().settings.per, [id]: { ...get().settings.per[id], ...p } } });
+export const patchPer = (id: string, p: { lo?: number; hi?: number; step?: number; stepHome?: number; kg?: number; kgHome?: number }) => setSettings({ per: { ...get().settings.per, [id]: { ...get().settings.per[id], ...p } } });
 /** Reps for one exercise. */
 export function TuneSheet({ id, open, onClose }: { id: string; open: boolean; onClose: () => void }) {
   const t = useTheme(), s = useApp((q) => q.settings), x = BY_ID[id], own = !!s.per[id]?.lo;

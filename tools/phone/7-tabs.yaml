@@ -10,6 +10,6 @@ appId: com.monkage.topset
       - tapOn: { text: 'Progress', retryTapIfNoChange: false }
       - extendedWaitUntil: { visible: '(Your total|Medals)', timeout: 6000 }
       - tapOn: { text: 'Settings', retryTapIfNoChange: false }
-      - extendedWaitUntil: { visible: 'Reps per set', timeout: 6000 }
+      - extendedWaitUntil: { visible: 'Units', timeout: 6000 }
       - tapOn: { text: 'Today', retryTapIfNoChange: false }
       - extendedWaitUntil: { visible: '(Start workout|Train anyway)', timeout: 6000 }

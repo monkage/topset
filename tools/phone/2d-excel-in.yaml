@@ -21,12 +21,21 @@ appId: com.monkage.topset
 - extendedWaitUntil: { visible: 'Settings', timeout: 30000 }
 - repeat:
     times: 4
-    while: { notVisible: 'Reps per set' }
+    while: { notVisible: 'Units' }
     commands:
       - tapOn: 'Settings'
 - tapOn: 'Bring workouts from another app'
 - extendedWaitUntil: { visible: '140 workouts brought in', timeout: 15000 }
 - takeScreenshot: 63-excel-out
+- tapOn: 'Wrong unit.*'
+- extendedWaitUntil: { visible: 'If I fix it.*', timeout: 10000 }
+- takeScreenshot: 63b-excel-unit
+- tapOn: { text: 'The file was in .*', index: 0 }
+- extendedWaitUntil: { visible: 'Fixed 140 workouts.*', timeout: 20000 }
+- takeScreenshot: 63c-excel-fixed
+- tapOn: 'Undo the unit change'
+- extendedWaitUntil: { visible: 'The old weights are back on 140 workouts.*', timeout: 20000 }
+- takeScreenshot: 63d-excel-undone
 - tapOn: 'Take out'
 - extendedWaitUntil: { visible: 'Take them out', timeout: 10000 }
 - tapOn: 'Take them out'
