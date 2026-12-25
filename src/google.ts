@@ -53,7 +53,9 @@ export async function deleteAll(): Promise<void> {
 
 // ---------- The page on top of everything, open or not
 const first = googleOn ? returned() : null; let open = !!first; const ears = new Set<() => void>();
+/** How far someone got. Kept here because bringing an account back swaps the whole app underneath the page, which starts the page again. */
+let step: Next | null = null; export const stepNow = () => step; export const setStep = (q: Next | null) => { step = q; };
 /** Whether the browser has just come back from Google, and with what. */
-export const cameBack = first ? { ok: !!first.pass } : null;
-export const showGoogle = (to: boolean) => { open = to; if (!to) { pass = null; kept = null; } ears.forEach((f) => f()); };
+let came = first ? { ok: !!first.pass } : null; export const cameBack = () => came;
+export const showGoogle = (to: boolean) => { open = to; if (!to) { pass = null; kept = null; step = null; came = null; forget(); } ears.forEach((f) => f()); };
 export const useGoogle = () => useSyncExternalStore((f) => { ears.add(f); return () => { ears.delete(f); }; }, () => open, () => open);

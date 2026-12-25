@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, BackHandler, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { bring, cameBack, go, googleOn, link, mailOf, showGoogle, start, type Next } from '../google';
+import { bring, cameBack, go, googleOn, link, mailOf, setStep, showGoogle, start, stepNow, type Next } from '../google';
 import { NetError } from '../net';
 import { noise } from '../sound';
 import { useApp } from '../store';
@@ -22,13 +22,13 @@ export function GoogleBtn({ title = 'Continue with Google', ...p }: { title?: st
 /** Logging in, on top of everything else, so it works before the app is set up and after a browser comes back from Google. */
 export function GoogleCover() {
   const t = useTheme(), i = useSafeAreaInsets(), signed = useApp((s) => !!s.online), mine = useApp((s) => (s.example ? 0 : s.sessions.length));
-  const [q, setQ] = useState<Next | null>(null), [msg, setMsg] = useState(cameBack && !cameBack.ok ? 'Google login did not finish. Try again.' : ''), [busy, setBusy] = useState(false), [name, setName] = useState('');
+  const [q, show] = useState<Next | null>(stepNow), setQ = (n: Next) => { setStep(n); show(n); }, [msg, setMsg] = useState(cameBack() && !cameBack()!.ok && !stepNow() ? 'Google login did not finish. Try again.' : ''), [busy, setBusy] = useState(false), [name, setName] = useState('');
   const close = () => showGoogle(false), ok = /^[A-Za-z0-9_]{3,15}$/.test(name.trim());
   const run = async (f: () => Promise<Next | null>) => { if (busy) return; setBusy(true); setMsg(''); try { const r = await f(); if (r) { setQ(r); if (r.at === 'linked') noise('level'); } } catch (e) { setMsg(why(e)); } setBusy(false); };
-  useEffect(() => { if (cameBack?.ok) void run(go); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (cameBack()?.ok && !stepNow()) void run(go); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const sub = BackHandler.addEventListener('hardwareBackPress', () => { close(); return true; }); return () => sub.remove(); }, []);
   const big = { bg: t.ink, c: t.bg, style: { marginTop: 14 } }, H1 = ({ children }: { children: string }) => <T w="x" size={46} accessibilityRole="header" style={{ marginTop: 8, marginBottom: 10 }}>{children}</T>;
-  const put = (text: string | null) => { if (q?.at !== 'found') return; bring(q.w, text); noise('level'); setQ({ at: 'linked' }); };
+  const put = (text: string | null) => { if (q?.at !== 'found') return; setStep({ at: 'linked' }); bring(q.w, text); noise('level'); setQ({ at: 'linked' }); };
   const w = q?.at === 'found' ? q.w : null, mail = mailOf();
   return (
     <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: t.bg, paddingTop: i.top, zIndex: 9 }} accessibilityViewIsModal>
