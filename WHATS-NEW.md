@@ -1,3 +1,1 @@
-- A cleaner first screen
-- New best: the banner drops in without wobbling
-- Once a day Topset now adds one to a total, so its maker can see how many people use it. It never says who you are or what you logged. You can turn it off in Settings, under Privacy
+- Friends is now at the top right of Today, with a number when somebody starts a fight with you

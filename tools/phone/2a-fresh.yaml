@@ -7,3 +7,11 @@ appId: com.monkage.topset
 - extendedWaitUntil: { visible: 'Skip all of this', timeout: 30000 }
 - tapOn: 'Skip all of this'
 - extendedWaitUntil: { visible: 'Settings', timeout: 30000 }
+- tapOn: 'Today'
+- extendedWaitUntil: { visible: 'Start workout', timeout: 15000 }
+- takeScreenshot: 600-today
+- tapOn: { text: 'Friends', index: 0 }
+- extendedWaitUntil: { visible: 'Train with friends', timeout: 15000 }
+- takeScreenshot: 601-friends
+- pressKey: back
+- extendedWaitUntil: { visible: 'Start workout', timeout: 15000 }

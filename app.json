@@ -2,13 +2,13 @@
   "expo": {
     "name": "Topset",
     "slug": "topset",
-    "version": "1.19.0",
+    "version": "1.19.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "android": {
       "package": "com.monkage.topset",
-      "versionCode": 22,
+      "versionCode": 23,
       "adaptiveIcon": {
         "backgroundColor": "#0B49F5",
         "foregroundImage": "./assets/android-icon-foreground.png",
