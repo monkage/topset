@@ -2,7 +2,7 @@
 
 Last changed December 24, 2026
 
-Topset has no ads and no tracking. What you log stays on your phone, and the maker of the app never receives it. There are two exceptions, and both are up to you: Friends, which is off until you join, and feedback, when you write some. What they send is listed below.
+Topset has no ads, and nobody tracks you. What you log stays on your phone, and the maker of the app never receives it. There are two exceptions, and both are up to you: Friends, which is off until you join, and feedback, when you write some. What they send is listed below. The app also counts how many people use it, without knowing who they are.
 
 ## Who makes it
 
@@ -19,13 +19,17 @@ This is used only to show your progress and work out suggestions. Android keeps 
 
 ## What leaves your phone
 
-If you have not joined Friends and have not sent feedback, Topset sends nothing to its maker. These services are contacted only for the job described, and like any website they can see your internet address.
+If you have not joined Friends and have not sent feedback, the only thing Topset sends to its maker is the daily count described next. These services are contacted only for the job described, and like any website they can see your internet address.
 
 - Open Food Facts: when you scan a product you have not scanned before, its barcode is sent to look it up. When you tap to search packaged food online, the words you typed are sent.
 - GitHub: the app asks which version is newest, and downloads an update if you say yes.
 - Google barcode reader: the camera picture is read on your phone and never sent. Google's reader may send Google technical details, such as your phone model, the app version and how fast it ran.
 - Story pictures are made on your phone and go only to the app you share them with. A photo you pick for one is not saved by Topset.
 - Links you tap, such as a YouTube video, open in another app with its own rules.
+
+## Counting how many people use it
+
+Once a day, when you open the app, it tells the Topset server that one more phone opened it. It says whether it is an Android phone, an iPhone or something else, which version of Topset it has, whether it is new, whether this is its first time this week, and, if it comes back in its second week, how many days ago it started. The server only adds one to its totals for that day. It keeps no name, no number for your phone, and nothing you logged, so nobody can be picked out of the totals or followed from day to day. To stop made-up counts, your internet address is kept apart from the totals with a number of tries, and deleted after about two days. You can turn this off in Settings, under Privacy.
 
 ## Friends, only if you join
 

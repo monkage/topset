@@ -1,4 +1,3 @@
-- Kilos: pick pounds or kilos in Settings. Suggestions, plates, goals and medals all use weights your gym has
-- Your weight in stone, height and measurements in centimetres, and cardio in miles, if you like those better
-- Every muscle gets its own rank, on the Progress tab. See which one is strongest, which one is falling behind, and whether each is getting stronger
-- Brought your old workouts in with the wrong unit? Topset notices, shows your best lift both ways and fixes it with one tap. You can undo it
+- A cleaner first screen
+- New best: the banner drops in without wobbling
+- Once a day Topset now adds one to a total, so its maker can see how many people use it. It never says who you are or what you logged. You can turn it off in Settings, under Privacy

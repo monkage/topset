@@ -1,3 +1,5 @@
+import { tally } from './src/tally';
+import { Numbers } from './src/screens/Numbers';
 import { BottomTabBar, createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { DarkTheme, DefaultTheme, NavigationContainer, useNavigationContainerRef, type NavigationState } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -77,10 +79,10 @@ export default function App() {
   const [fonts, failed] = useFonts({ SofiaSans_400Regular, SofiaSans_600SemiBold, SofiaSans_800ExtraBold, SofiaSansExtraCondensed_800ExtraBold });
   const trouble = useApp((s) => s.trouble), fresh = useApp((s) => !s.setUp && !s.sessions.length && !s.active), agreed = useApp((s) => (s.agreed?.v ?? 0) >= LEGAL_V), [restored, setRestored] = useState(false), [policy, setPolicy] = useState(false), [wait, setWait] = useState(needsInstall);
   const start = () => load(PREVIEW ? () => exampleHistory() : undefined, VERSION).then(() => { if (afterRestore()) setRestored(true); });
-  useEffect(() => { if (ready && agreed) { syncHealth(); const a = startKeeping(), b = startOnline(); return () => { a(); b(); }; } }, [ready, agreed]);
+  useEffect(() => { if (ready && agreed) { syncHealth(); void tally(VERSION); const a = startKeeping(), b = startOnline(); return () => { a(); b(); }; } }, [ready, agreed]);
   useEffect(() => {
     settle(); start(); if (asksPrivacy()) setPolicy(true);
-    const sub = AppState.addEventListener('change', (s) => { if (s !== 'active') flush(); else { checkQuiet(); turnWeek(); syncHealth(); if (asksPrivacy()) setPolicy(true); } });
+    const sub = AppState.addEventListener('change', (s) => { if (s !== 'active') flush(); else { checkQuiet(); turnWeek(); syncHealth(); void tally(VERSION); if (asksPrivacy()) setPolicy(true); } });
     const quiet = setInterval(() => checkQuiet(), 5000);
     return () => { sub.remove(); clearInterval(quiet); };
   }, []);
@@ -131,6 +133,7 @@ export default function App() {
           <Stack.Screen name="Crew" component={CrewPage} />
           <Stack.Screen name="Feedback" component={FeedbackScreen} />
           <Stack.Screen name="Inbox" component={Inbox} />
+          <Stack.Screen name="Numbers" component={Numbers} />
           <Stack.Screen name="Scan" component={Scan} options={{ animation: 'slide_from_bottom' }} />
           <Stack.Screen name="Month" component={MonthScreen} />
           <Stack.Screen name="Photos" component={Photos} />

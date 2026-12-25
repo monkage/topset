@@ -1,5 +1,7 @@
+import { serverOn } from '../net';
+import { readTally, setCounted } from '../tally';
 import { useNavigation } from '@react-navigation/native';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { Nav } from '../nav';
 import { View } from 'react-native';
 import { GEAR_LABEL, type Gear } from '../data/exercises';
@@ -32,6 +34,12 @@ export function UnitPick() {
       <Row name="Distance"><Choice value={u.far} onChange={(far) => pickUnits({ far })} options={[{ v: 'km', t: 'km' }, { v: 'mi', t: 'Miles' }]} /></Row>
     </View>
   );
+}
+/** The off switch for the daily count. */
+function Counting() {
+  const t = useTheme(), [on, setOn] = useState<boolean | null>(null); useEffect(() => { void readTally().then((q) => setOn(!q.off)); }, []);
+  if (!serverOn || on === null) return null;
+  return <><H>Privacy</H><Switch first label="Count me as a user" on={on} onPress={() => { setOn(!on); void setCounted(!on); }} /><T size={15} c={t.sub}>Once a day Topset adds one to a total, so its maker knows how many people use it. It never says who you are or what you logged.</T></>;
 }
 export function SettingsScreen() {
   const t = useTheme(); const nav = useNavigation<Nav>(); const s = useApp((q) => q.settings), look = useApp((q) => q.appearance), gym = useApp((q) => q.gymName);
@@ -84,6 +92,7 @@ export function SettingsScreen() {
       {(canUpdate || PREVIEW) &&
       <Btn title={canUpdate ? (looking ? 'Checking' : 'Check now') : 'Show me the popup'} icon="repeat" h={50} disabled={looking} onPress={async () => { if (!canUpdate) { showExample(); return; } setLooking(true); setFound(''); const r = await checkUpdate(true); setLooking(false); setFound(r === 'latest' ? 'You have the newest version.' : r === 'failed' ? 'Could not check. Try again when you are online.' : ''); }} />}
       {!!found && <T accessibilityLiveRegion="polite" style={{ marginTop: 12 }}>{found}</T>}
+      <Counting />
       <T size={14} c={t.sub} style={{ marginTop: 30 }}>Exercise drawings by Everkinetic, CC BY-SA 4.0, recoloured. Food data by TempoLife (tempolife.app), CC BY 4.0, from USDA FoodData Central. Scanned products by Open Food Facts, ODbL. Body map by react-native-body-highlighter, MIT. Weights are suggestions, not medical advice.</T>
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}><Btn title="Privacy policy" h={48} style={{ flex: 1 }} onPress={() => nav.navigate('Legal', { doc: 'privacy' })} /><Btn title="Terms" h={48} style={{ flex: 1 }} onPress={() => nav.navigate('Legal', { doc: 'terms' })} /></View>
     </Page>

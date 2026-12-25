@@ -46,7 +46,7 @@ export function FeedbackScreen() {
 /** The way in, for Settings. The keeper sees what came in instead. */
 export function FeedbackRow() {
   const nav = useNavigation<Nav>(), mail = useApp((s) => s.online?.mail); if (!serverOn) return null;
-  return <>{mail && <Btn title={mail.n ? `Feedback inbox, ${mail.n} new` : 'Feedback inbox'} icon="bell" bg={mail.n ? FIELD.yellow.bg : undefined} c={mail.n ? FIELD.yellow.ink : undefined} onPress={() => nav.navigate('Inbox')} />}<Btn title="Send feedback" icon="pencil" onPress={() => nav.navigate('Feedback')} /></>;
+  return <>{mail && <Btn title={mail.n ? `Feedback inbox, ${mail.n} new` : 'Feedback inbox'} icon="bell" bg={mail.n ? FIELD.yellow.bg : undefined} c={mail.n ? FIELD.yellow.ink : undefined} onPress={() => nav.navigate('Inbox')} />}{mail && <Btn title="Your numbers" icon="chart" onPress={() => nav.navigate('Numbers')} />}<Btn title="Send feedback" icon="pencil" onPress={() => nav.navigate('Feedback')} /></>;
 }
 
 const TAG: Record<Letter['kind'], { t: string; f: (typeof FIELD)['red'] }> = { broken: { t: 'It broke', f: FIELD.red }, idea: { t: 'Idea', f: FIELD.blue }, good: { t: 'I like it', f: FIELD.green }, other: { t: 'Other', f: FIELD.black } };

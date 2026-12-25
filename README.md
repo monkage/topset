@@ -1,6 +1,6 @@
 # Topset
 
-A free workout app for Android, and for iPhone as a web app. This is a personal project. No ads and no tracking. Everything stays on your phone unless you join Friends, which is optional. React Native (Expo) and TypeScript.
+A free workout app for Android, and for iPhone as a web app. This is a personal project. No ads, and nobody is tracked. What you log stays on your phone unless you join Friends, which is optional. The app counts how many people use it, as totals only, and you can turn that off. React Native (Expo) and TypeScript.
 
 [Website](https://monkage.github.io/topset/) | [Get the newest version](https://github.com/monkage/topset/releases/latest) | [Privacy policy](PRIVACY.md) | [Terms](TERMS.md) | [Security](SECURITY.md)
 

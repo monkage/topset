@@ -89,6 +89,11 @@ export const sendFeedback = async (kind: Letter['kind'], text: string, name: str
 export const readFeedback = async (): Promise<Letter[]> => { const r = need(readLetters(await call('read_feedback', { p_key: auth() }))), m = get().online?.mail; if (m) patch({ mail: { ...m, n: 0 } }); return r; };
 export const dropFeedback = async (id: number): Promise<void> => { await call('drop_feedback', { p_key: auth(), p_id: id }); };
 
+// ---------- How many people use it
+export interface Numbers { new: number; today: number; week: number; before: number; /** New at least a week ago, and how many of them opened it again the week after. */ tried: number; back: number; android: number; iphone: number; friends: number; days: { t: number; open: number; new: number }[]; apps: { v: string; n: number }[] }
+const N = num(0, 1e9), readNumbers = obj<Numbers>({ new: N, today: N, week: N, before: N, tried: N, back: N, android: N, iphone: N, friends: N, days: list(obj<Numbers['days'][number]>({ t: num(0, 1e14), open: N, new: N }, {}), 40), apps: list(obj<Numbers['apps'][number]>({ v: str(12), n: N }, {}), 10) }, {});
+export const numbers = async (): Promise<Numbers> => need(readNumbers(await call('read_counts', { p_key: auth() })));
+
 // ---------- Backup
 let packed = '', tried = 0, saving = false;
 /** Locks everything on the phone and sends it. The server cannot open it. */

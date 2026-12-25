@@ -9,7 +9,7 @@ export const DOCS: Record<Doc, { title: string; file: string; url: string; date:
   privacy: {
     title: 'Privacy policy', file: 'PRIVACY.md', url: 'https://github.com/monkage/topset/blob/main/PRIVACY.md', date: 'December 24, 2026',
     body: [
-      { p: ['Topset has no ads and no tracking. What you log stays on your phone, and the maker of the app never receives it. There are two exceptions, and both are up to you: Friends, which is off until you join, and feedback, when you write some. What they send is listed below.'] },
+      { p: ['Topset has no ads, and nobody tracks you. What you log stays on your phone, and the maker of the app never receives it. There are two exceptions, and both are up to you: Friends, which is off until you join, and feedback, when you write some. What they send is listed below. The app also counts how many people use it, without knowing who they are.'] },
       { h: 'Who makes it', p: ['Topset is a free app made by monkage, one person. Questions and requests about privacy go to the address at the end.'] },
       { h: 'What is saved on your phone', li: [
         'Your workouts, splits, notes, links, goals and settings.',
@@ -17,13 +17,14 @@ export const DOCS: Record<Doc, { title: string; file: string; url: string; date:
         'If you connect Health Connect: your steps, weight, height, sleep and resting heart rate.',
         'Videos and photos you add.',
       ], p: ['This is used only to show your progress and work out suggestions. Android keeps it in a private area that other apps cannot open. Leave out anything you do not want saved: only logging your sets is needed.'] },
-      { h: 'What leaves your phone', p: ['If you have not joined Friends and have not sent feedback, Topset sends nothing to its maker. These services are contacted only for the job described, and like any website they can see your internet address.'], li: [
+      { h: 'What leaves your phone', p: ['If you have not joined Friends and have not sent feedback, the only thing Topset sends to its maker is the daily count described next. These services are contacted only for the job described, and like any website they can see your internet address.'], li: [
         'Open Food Facts: when you scan a product you have not scanned before, its barcode is sent to look it up. When you tap to search packaged food online, the words you typed are sent.',
         'GitHub: the app asks which version is newest, and downloads an update if you say yes.',
         'Google barcode reader: the camera picture is read on your phone and never sent. Google\'s reader may send Google technical details, such as your phone model, the app version and how fast it ran.',
         'Story pictures are made on your phone and go only to the app you share them with. A photo you pick for one is not saved by Topset.',
         'Links you tap, such as a YouTube video, open in another app with its own rules.',
       ] },
+      { h: 'Counting how many people use it', p: ['Once a day, when you open the app, it tells the Topset server that one more phone opened it. It says whether it is an Android phone, an iPhone or something else, which version of Topset it has, whether it is new, whether this is its first time this week, and, if it comes back in its second week, how many days ago it started. The server only adds one to its totals for that day. It keeps no name, no number for your phone, and nothing you logged, so nobody can be picked out of the totals or followed from day to day. To stop made-up counts, your internet address is kept apart from the totals with a number of tries, and deleted after about two days. You can turn this off in Settings, under Privacy.'] },
       { h: 'Friends, only if you join', p: ['Joining makes an account on the Topset server. It needs a name you make up, and no email, phone number or password. The server is run by the maker of Topset and hosted by Supabase, a company that may keep the data outside your province or country. These things are kept there:'], li: [
         'Your name, your groups, and a scrambled form of a secret made on your phone, used to recognise you.',
         'Your profile, which people in your groups can see: rank, streak, points, number of medals, results of fights, your last eight workouts with their times and exercises, which muscles you trained this week, your best lifts and how much they went up. The weights you lift and your split are only shown if you turn that on. Both are off when you join.',

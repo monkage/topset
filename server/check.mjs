@@ -8,10 +8,22 @@ const call = async (f, ...a) => { const q = await db.query(`select public.${f}($
 const no = (p, m) => assert.rejects(p, (e) => { assert.match(e.message, m, e.message); return true; });
 const root = async (q, ...a) => { await db.exec('reset role'); try { return (await db.query(q, a)).rows; } finally { await db.exec('set role anon'); } }, most = async (m, at) => (await root('select public.t_most($1, $2::timestamptz) as r', m, at))[0].r;
 const key = (c) => c.repeat(43), A = key('a'), B = key('b'), C = key('c'), M = new Date().toISOString().slice(0, 7);
-for (const t of ['profiles', 'groups', 'members', 'fights', 'splits', 'backups', 'hits', 'feedback', 'keepers']) { await no(db.query(`select * from public.${t}`), /permission denied/); await no(db.query(`delete from public.${t}`), /permission denied/); }
-for (const f of ["t_me('" + A + "')", "t_most('2026-12', now())", "t_fair(gen_random_uuid(), '{}', now())", "t_code(6)", "t_limit('x',1)", "t_self(gen_random_uuid())", "t_shared(gen_random_uuid(),gen_random_uuid())"]) await no(db.query(`select public.${f}`), /permission denied/);
+for (const t of ['profiles', 'groups', 'members', 'fights', 'splits', 'backups', 'hits', 'feedback', 'keepers', 'counts']) { await no(db.query(`select * from public.${t}`), /permission denied/); await no(db.query(`delete from public.${t}`), /permission denied/); }
+for (const f of ["t_me('" + A + "')", "t_most('2026-12', now())", "t_fair(gen_random_uuid(), '{}', now())", "t_code(6)", "t_add(current_date, 'new', '', '')", "t_limit('x',1)", "t_self(gen_random_uuid())", "t_shared(gen_random_uuid(),gen_random_uuid())"]) await no(db.query(`select public.${f}`), /permission denied/);
 console.log('tables and helpers locked');
 // The most points possible: 50 for each day so far and 15 for each week, for whoever is furthest ahead on the clock.
+// Counting people: totals only, and only the keeper reads them.
+await (async () => {
+  const K = key('k'); await call('sign_up', K, 'counter_boss'); const one = (n, w, back = null, phone = 'android', app = '1.19.0') => call('count_me', n, w, back, phone, app), row = async (w) => Number((await root('select coalesce(sum(n), 0) as n from public.counts where what = $1', w))[0].n);
+  await no(call('read_counts', K), /not yours/); await no(call('read_counts', null), /not signed in/); await root("insert into public.keepers select id from public.profiles where name = 'counter_boss'");
+  for (let i = 0; i < 3; i++) await one(true, true); await one(false, true, null, 'iphone'); await one(false, false, null, "x'; drop", '<b>'); let r = await call('read_counts', K);
+  assert.deepEqual([r.new, r.today, r.week, r.before, r.android, r.iphone, r.tried, r.back, r.friends], [3, 5, 4, 0, 3, 1, 0, 0, 1]); assert.deepEqual(r.apps, [{ v: '1.19.0', n: 4 }]); assert.equal(r.days.length, 30); assert.equal(r.days.at(-1).open, 5); assert.equal(r.days.at(-1).new, 3); assert.equal(new Date(r.days.at(-1).t).toISOString().slice(0, 10), new Date().toISOString().slice(0, 10));
+  assert.deepEqual((await root('select distinct phone from public.counts order by 1')).map((q) => q.phone), ['android', 'iphone', 'other']);
+  // Ten people joined eight days ago. Four of them came back. Somebody from today cannot, and neither can a made-up number of days.
+  await root("insert into public.counts values (current_date - 8, 'new', 'android', '', 10)"); for (let i = 0; i < 4; i++) await one(false, false, 8); for (const d of [0, 6, 14, -3, 99999]) await one(false, false, d); assert.equal(await row('back'), 4); r = await call('read_counts', K); assert.deepEqual([r.new, r.tried, r.back], [13, 10, 4]);
+  for (let i = 0; i < 186; i++) await one(false, false); await no(one(true, true), /too many tries/); assert.equal((await root('select count(*)::int as n from information_schema.columns where table_name = $1', 'counts'))[0].n, 5);
+  await root('delete from public.counts'); await root('delete from public.hits'); await root("delete from public.profiles where name = 'counter_boss'"); console.log('counting people works');
+})();
 assert.equal(await most('2026-12', '2026-12-01T00:00:00Z'), 65); assert.equal(await most('2026-12', '2026-12-03T12:00:00Z'), 215); assert.equal(await most('2026-12', '2026-12-31T23:00:00Z'), 50 * 31 + 15 * 5);
 assert.equal(await most('2027-01', '2026-12-31T11:00:00Z'), 65); assert.equal(await most('2027-01', '2026-12-31T09:00:00Z'), 0); assert.equal(await most('2026-12', '2027-01-01T11:00:00Z'), 1625); assert.equal(await most('2026-12', '2027-01-01T13:00:00Z'), 0); assert.equal(await most('2025-12', '2026-12-03T12:00:00Z'), 0); assert.equal(await most('2026-99', '2026-12-03T12:00:00Z'), 0); assert.equal(await most(null, '2026-12-03T12:00:00Z'), 0); console.log('points are held to what is possible by that day');
 let a = await call('sign_up', A, 'monkage'), b = await call('sign_up', B, 'PlateGoblin'); await call('sign_up', C, 'Stranger');

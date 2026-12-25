@@ -6,7 +6,6 @@ import { MIN_AGE } from '../age';
 import { LEGAL_V, type Doc } from '../data/legal';
 import { bringBack } from '../keep';
 import { canKeep } from '../lib/keep';
-import { Crew } from '../crew/Crew';
 import { set, useApp } from '../store';
 import { PLATE } from '../theme';
 import { Btn, Icon, T, Tap, type IconName } from '../ui';
@@ -38,10 +37,9 @@ export function Welcome({ restored }: { restored: boolean }) {
       <ScrollView contentContainerStyle={{ flexGrow: 1, paddingTop: i.top + 18, paddingBottom: i.bottom + 18, width: '100%', maxWidth: 600, alignSelf: 'center' }}>
         <Bar w={w} />
         <View style={{ paddingHorizontal: 22, marginTop: 14, flexGrow: 1 }}>
-          <View style={{ position: 'absolute', right: 20, top: -Math.min(62, w * 0.145) }}><Crew always who="bumper" mood={back ? 'happy' : 'hello'} color="yellow" on="dark" size={Math.min(156, w * 0.365)} /></View>
           <T w="x" size={back ? 62 : 84} c="#FFFFFF" accessibilityRole="header">{back ? 'Welcome back' : again ? 'New terms' : mine ? 'One new step' : 'Topset'}</T>
           {(back || mine) && <T w="b" size={18} c="#FFFFFF" style={{ marginBottom: 6 }}>{back ? `Your ${n} ${n === 1 ? 'workout is' : 'workouts are'} here again.` : 'Your workouts are safe. Please read this once, then carry on.'}</T>}
-          <Point icon="home" h="It stays with you" p="No ads and no tracking. Everything is on your phone. Nothing goes online unless you decide to train with friends." />
+          <Point icon="home" h="It stays with you" p="No ads, and nobody tracks you. Your workouts, food and body stats stay on your phone unless you decide to train with friends." />
           <Point icon="bulb" h="Suggestions, not medical advice" p="You decide what to lift. Ask a doctor first if you have a health problem, and stop if something hurts." />
           <View style={{ flexGrow: 1, minHeight: 12 }} />
           <View style={{ backgroundColor: DEEP, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 6, marginTop: 6 }}>

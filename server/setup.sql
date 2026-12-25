@@ -21,10 +21,12 @@ create table if not exists public.backups (profile_id uuid primary key reference
 create table if not exists public.feedback (id bigint generated always as identity primary key, kind text not null, text text not null, name text not null default '', app text not null default '', phone text not null default '', seen boolean not null default false, at timestamptz not null default date_trunc('hour', now()));
 -- Who may read the feedback. Only a person with the Supabase password can add someone here.
 create table if not exists public.keepers (profile_id uuid primary key references public.profiles on delete cascade);
+-- How many phones use the app: only totals for a day. No row belongs to anyone.
+create table if not exists public.counts (day date not null, what text not null, phone text not null default '', app text not null default '', n int not null default 0, primary key (day, what, phone, app));
 create table if not exists public.hits (k text not null, day date not null, n int not null default 0, primary key (k, day));
 
 do $$ declare t text; begin
-  foreach t in array array['profiles','groups','members','fights','splits','backups','hits','feedback','keepers'] loop
+  foreach t in array array['profiles','groups','members','fights','splits','backups','hits','feedback','keepers','counts'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from anon, authenticated', t);
   end loop; end $$;
@@ -282,8 +284,39 @@ end $$;
 create or replace function public.drop_feedback(p_key text, p_id bigint) returns text language plpgsql security definer set search_path = '' as $$
 begin perform public.t_keeper(p_key); delete from public.feedback where id = p_id; return 'ok'; end $$;
 
+/* One phone opened the app today. It says so once a day, and nothing about who it is. p_back is how many days ago it first did, when it comes back in the week after. */
+create or replace function public.t_add(p_day date, p_what text, p_phone text, p_app text) returns void language sql security definer set search_path = '' as $$
+  insert into public.counts as c (day, what, phone, app, n) values (p_day, p_what, p_phone, p_app, 1) on conflict (day, what, phone, app) do update set n = c.n + 1 $$;
+create or replace function public.count_me(p_new boolean, p_week boolean, p_back int default null, p_phone text default '', p_app text default '') returns text language plpgsql security definer set search_path = '' as $$
+declare d date := current_date; f text := case when p_phone in ('android', 'iphone') then p_phone else 'other' end; a text := case when p_app ~ '^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$' then p_app else '' end; begin
+  perform public.t_limit('one:' || public.t_ip(), 200); perform public.t_limit('one:all', 100000);
+  perform public.t_add(d, 'day', f, '');
+  if p_new then perform public.t_add(d, 'new', f, ''); end if;
+  if p_week then perform public.t_add(date_trunc('week', d)::date, 'week', f, a); end if;
+  if p_back between 7 and 13 then perform public.t_add(d - p_back, 'back', '', ''); end if;
+  return 'ok';
+end $$;
+/* The totals, for whoever is in keepers. */
+create or replace function public.read_counts(p_key text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare d date := current_date; w date := date_trunc('week', current_date)::date; begin
+  perform public.t_keeper(p_key);
+  return jsonb_build_object(
+    'new', (select coalesce(sum(n), 0) from public.counts where what = 'new'),
+    'today', (select coalesce(sum(n), 0) from public.counts where what = 'day' and day = d),
+    'week', (select coalesce(sum(n), 0) from public.counts where what = 'week' and day = w),
+    'before', (select coalesce(sum(n), 0) from public.counts where what = 'week' and day = w - 7),
+    'tried', (select coalesce(sum(n), 0) from public.counts where what = 'new' and day <= d - 7),
+    'back', (select coalesce(sum(n), 0) from public.counts where what = 'back' and day <= d - 7),
+    'android', (select coalesce(sum(n), 0) from public.counts where what = 'week' and day = w and phone = 'android'),
+    'iphone', (select coalesce(sum(n), 0) from public.counts where what = 'week' and day = w and phone = 'iphone'),
+    'friends', (select count(*) from public.profiles),
+    'days', (select jsonb_agg(jsonb_build_object('t', (extract(epoch from g.x) * 1000)::bigint, 'open', coalesce(q.o, 0), 'new', coalesce(q.m, 0)) order by g.x) from generate_series((d - 29)::timestamp, d::timestamp, interval '1 day') g(x)
+      left join (select day, sum(n) filter (where what = 'day') as o, sum(n) filter (where what = 'new') as m from public.counts group by day) q on q.day = g.x::date),
+    'apps', (select coalesce(jsonb_agg(jsonb_build_object('v', app, 'n', s) order by s desc), '[]'::jsonb) from (select app, sum(n) as s from public.counts where what = 'week' and day = w and app <> '' group by app order by s desc limit 6) v));
+end $$;
+
 grant usage on schema public to anon;
-do $$ declare f record; open_ones constant text[] := array['ping','sign_up','me','rename_me','put_card','new_group','join_group','leave_group','board','profile_of','fight','past_fights','share_split','read_split','put_backup','get_backup','waiting','delete_me','send_feedback','read_feedback','drop_feedback']; begin
+do $$ declare f record; open_ones constant text[] := array['ping','sign_up','me','rename_me','put_card','new_group','join_group','leave_group','board','profile_of','fight','past_fights','share_split','read_split','put_backup','get_backup','waiting','delete_me','send_feedback','read_feedback','drop_feedback','count_me','read_counts']; begin
   for f in select p.oid::regprocedure as sig, p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and (p.proname like 't\_%' or p.proname = any (open_ones)) loop
     execute format('revoke all on function %s from public, anon, authenticated', f.sig);
     if f.proname = any (open_ones) then execute format('grant execute on function %s to anon', f.sig); end if;
