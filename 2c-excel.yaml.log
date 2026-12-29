@@ -1,0 +1,13 @@
+Running on test
+ > Flow 2c-excel
+Launch app "com.monkage.topset"... COMPLETED
+Assert that "Settings" is visible... COMPLETED
+Repeat while "Units" is not visible (up to 4 times)...
+  Tap on "Settings"... COMPLETED
+Repeat while "Units" is not visible (up to 4 times)... COMPLETED
+Tap on "Bring workouts from another app"... COMPLETED
+Assert that "Bring it over" is visible... COMPLETED
+Tap on "Spreadsheet"... COMPLETED
+Scrolling DOWN until "Choose the file" is visible with speed 60, visibility percentage 100%, timeout 20000 ms, with centering disabled... COMPLETED
+Tap on "Choose the file"... COMPLETED
+Assert that ".*workouts.xlsx.*" is visible... COMPLETED

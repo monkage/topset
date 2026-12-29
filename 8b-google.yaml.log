@@ -1,0 +1,28 @@
+Running on test
+ > Flow 8b-google
+Launch app "com.monkage.topset"... COMPLETED
+Assert that "(Start workout|Train anyway)" is visible... COMPLETED
+Tap on "Friends", Index: 0... COMPLETED
+Assert that "Train with friends" is visible... COMPLETED
+Tap on "Continue with Google"... COMPLETED
+Assert that "Log in with Google" is visible... COMPLETED
+Take screenshot 180-ask... COMPLETED
+Tap on "Continue with Google", Index: 0... COMPLETED
+Assert that "Log in with Google" is not visible... COMPLETED
+Wait for animation to end within 8000 ms... COMPLETED
+Take screenshot 181-phone-screen... COMPLETED
+Repeat while "Pick a name" is not visible (up to 5 times)...
+  Press Back key... COMPLETED
+  Wait for animation to end within 4000 ms... COMPLETED
+Repeat while "Pick a name" is not visible (up to 5 times)... COMPLETED
+Assert that "Pick a name" is visible... COMPLETED
+Take screenshot 182-name... COMPLETED
+Tap on "iron_ihsan"... COMPLETED
+Input text goog_tester... COMPLETED
+Hide Keyboard... COMPLETED
+Tap on "Make my account"... COMPLETED
+Assert that "You are logged in" is visible... COMPLETED
+Take screenshot 183-done... COMPLETED
+Tap on "Done"... COMPLETED
+Assert that "Start a group for your friends" is visible... COMPLETED
+Take screenshot 184-friends... COMPLETED

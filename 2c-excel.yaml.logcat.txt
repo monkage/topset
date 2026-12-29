@@ -1,0 +1,2 @@
+12-29 22:29:31.595  7010  7037 I ReactNativeJS: Running "main"
+12-29 22:29:56.652  6807  6807 I AndroidRuntime: VM exiting with result code 0.

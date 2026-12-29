@@ -1,0 +1,27 @@
+Running on test
+ > Flow 8-gym
+Launch app "com.monkage.topset"... COMPLETED
+Assert that "(Start workout|Train anyway)" is visible... COMPLETED
+Scrolling DOWN until "Pick my gym" is visible with speed 50, visibility percentage 100%, timeout 30000 ms, with centering enabled... COMPLETED
+Take screenshot 170-offer... COMPLETED
+Tap on "Pick my gym"... COMPLETED
+Assert that "Where do you train.*" is visible... COMPLETED
+Tap on "GoodLife"... COMPLETED
+Assert that "Almost every club.*" is visible... COMPLETED
+Take screenshot 171-gym... COMPLETED
+Scrolling DOWN until "Push, pull, legs, 3 days" is visible with speed 50, visibility percentage 100%, timeout 30000 ms, with centering enabled... COMPLETED
+Tap on "Push, pull, legs, 3 days"... COMPLETED
+Scrolling DOWN until "Deadlift" is visible with speed 40, visibility percentage 100%, timeout 30000 ms, with centering disabled... COMPLETED
+Take screenshot 172-new-split... COMPLETED
+Scrolling DOWN until "Your old .* stay." is visible with speed 60, visibility percentage 100%, timeout 40000 ms, with centering disabled... COMPLETED
+Tap on "(Start it today|Use this split)"... COMPLETED
+Assert that "Your new split is on" is visible... COMPLETED
+Tap on "Go to Today"... COMPLETED
+Assert that "(Start workout|Train anyway)" is visible... COMPLETED
+Assert that "Push.*" is visible... COMPLETED
+Take screenshot 172b-today... COMPLETED
+Assert that "Pick my gym" is not visible... COMPLETED
+Scrolling DOWN until "Your split" is visible with speed 50, visibility percentage 100%, timeout 40000 ms, with centering enabled... COMPLETED
+Tap on "Your split"... COMPLETED
+Assert that "3 days a week" is visible... COMPLETED
+Take screenshot 173-split... COMPLETED

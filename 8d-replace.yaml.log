@@ -1,0 +1,45 @@
+Running on test
+ > Flow 8d-replace
+Launch app "com.monkage.topset"... COMPLETED
+Assert that "(Start workout|Train anyway)" is visible... COMPLETED
+Tap on "(Start workout|Train anyway)"... COMPLETED
+Assert that "Swap" is visible... COMPLETED
+Assert that "Barbell bench press" is visible... COMPLETED
+Tap on "Swap"... COMPLETED
+Assert that "Every time" is visible... COMPLETED
+Wait for animation to end within 3000 ms... COMPLETED
+Take screenshot 190-swap... COMPLETED
+Tap on "Close"... COMPLETED
+Tap on "Leave the workout running and look around"... COMPLETED
+Assert that "Back to .*" is visible... COMPLETED
+Scrolling DOWN until "Edit Push.*" is visible with speed 40, visibility percentage 100%, timeout 30000 ms, with centering enabled... COMPLETED
+Tap on "Edit Push.*"... COMPLETED
+Scrolling DOWN until "Replace Barbell bench press" is visible with speed 40, visibility percentage 100%, timeout 30000 ms, with centering enabled... COMPLETED
+Tap on "Replace Barbell bench press"... COMPLETED
+Assert that "Replace barbell bench press" is visible... COMPLETED
+Scrolling DOWN until "Dumbbell bench press.*" is visible with speed 40, visibility percentage 100%, timeout 30000 ms, with centering enabled... COMPLETED
+Wait for animation to end within 3000 ms... COMPLETED
+Double tap on "Dumbbell bench press.*"... COMPLETED
+Assert that "Edit workout" is visible... COMPLETED
+Wait for animation to end within 3000 ms... COMPLETED
+Take screenshot 190b-list... COMPLETED
+Assert that "Replace Dumbbell bench press" is visible... COMPLETED
+Stop com.monkage.topset... COMPLETED
+Launch app "com.monkage.topset"... COMPLETED
+Assert that "Back to .*" is visible... COMPLETED
+Tap on "Back to .*"... COMPLETED
+Assert that "Swap" is visible... COMPLETED
+Assert that "Dumbbell bench press" is visible... FAILED
+
+Assertion is false: "Dumbbell bench press" is visible
+
+Assertion '"Dumbbell bench press" is visible' failed. Check the UI hierarchy in debug artifacts to verify the element state and properties.
+
+Possible causes:
+- Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
+- Element may be temporarily unavailable due to loading state
+- This could be a real regression that needs to be addressed
+
+==== Debug output (logs & screenshots) ====
+
+/home/runner/.maestro/tests/2026-12-29_223346
