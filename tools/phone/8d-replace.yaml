@@ -1,0 +1,31 @@
+appId: com.monkage.topset
+---
+# Changing the list while its workout is running has to change the running one too.
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: '(Start workout|Train anyway)', timeout: 60000 }
+- tapOn: '(Start workout|Train anyway)'
+- extendedWaitUntil: { visible: 'Swap', timeout: 20000 }
+- assertVisible: 'Barbell bench press'
+- tapOn: 'Swap'
+- extendedWaitUntil: { visible: 'Every time', timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: 190-swap
+- tapOn: 'Close'
+- tapOn: 'Leave the workout running and look around'
+- extendedWaitUntil: { visible: 'Back to .*', timeout: 15000 }
+- scrollUntilVisible: { element: 'Edit Push.*', timeout: 30000, speed: 40, centerElement: true }
+- tapOn: 'Edit Push.*'
+- scrollUntilVisible: { element: 'Replace Barbell bench press', timeout: 30000, speed: 40, centerElement: true }
+- tapOn: 'Replace Barbell bench press'
+- extendedWaitUntil: { visible: 'Replace barbell bench press', timeout: 10000 }
+- scrollUntilVisible: { element: 'Dumbbell bench press.*', timeout: 30000, speed: 40, centerElement: true }
+- tapOn: 'Dumbbell bench press.*'
+- extendedWaitUntil: { visible: 'Replace Dumbbell bench press', timeout: 10000 }
+- stopApp
+- launchApp
+- extendedWaitUntil: { visible: 'Back to .*', timeout: 60000 }
+- tapOn: 'Back to .*'
+- extendedWaitUntil: { visible: 'Swap', timeout: 20000 }
+- assertVisible: 'Dumbbell bench press'
+- assertNotVisible: 'Barbell bench press'
+- takeScreenshot: 191-replaced

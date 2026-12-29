@@ -4,7 +4,7 @@ import React, { useMemo, useState } from 'react';
 import { TextInput, View, type TextInputProps } from 'react-native';
 import { BY_ID, GEAR_LABEL, MUSCLE_LABEL, racked, TEMPLATES, type Color, type Exercise, type Gear, type Muscle, type Pattern, type Slot } from '../data/exercises';
 import type { Nav, Routes } from '../nav';
-import { get, nextWorkout, patchWorkout, routinesOf, saveCustom, set, useApp } from '../store';
+import { get, nextWorkout, patchWorkout, routinesOf, saveCustom, set, setSettings, useApp } from '../store';
 import { F, FIELD, MOB, PLATE, useTheme } from '../theme';
 import { BodyMap, Btn, Choice, Icon, Sheet, Stepper, T, Tap, Thumb, fillFor } from '../ui';
 import { H, IconTap, Page, Switch, shade } from './shared';
@@ -74,7 +74,7 @@ export function NewWorkout() {
 export function EditWorkout() {
   const nav = useNavigation<Nav>(); const t = useTheme(); const { id } = useRoute<RouteProp<Routes, 'Edit'>>().params;
   const w = useApp((s) => s.workouts).find((q) => q.id === id), count = useApp((s) => s.workouts.length), mine = useApp((s) => s.routines), routines = useMemo(() => routinesOf(mine), [mine]);
-  const [ask, setAsk] = useState(false);
+  const [ask, setAsk] = useState(false), gear = useApp((s) => s.settings.gear);
   const fills = useMemo(() => (w ? shade(w.slots.map((q) => q.ex), FIELD[w.color].worked, FIELD[w.color].helped) : {}), [w]);
   if (!w) return null;
   const f = FIELD[w.color], list = w.slots;
@@ -96,6 +96,7 @@ export function EditWorkout() {
             <Thumb id={q.ex} /><View style={{ flex: 1 }}><T w="b" size={17}>{n}</T><T c={t.sub} size={15}>{q.sets} {q.sets === 1 ? 'set' : 'sets'}</T></View>
             <IconTap name="minus" label={`Fewer sets of ${n}`} onPress={() => at(i, { sets: Math.max(1, q.sets - 1) })} /><IconTap name="plus" label={`More sets of ${n}`} onPress={() => at(i, { sets: Math.min(8, q.sets + 1) })} />
           </View>
+          {!gear[BY_ID[q.ex].gear] && !BY_ID[q.ex].homeOnly && <View style={{ marginLeft: 78, marginTop: 4 }}><T size={15} c={t.red}>{`Turned off for your gym: ${GEAR_LABEL[BY_ID[q.ex].gear].toLowerCase()}. Your workout uses something else instead.`}</T><Tap label={`My gym has it, ${n}`} onPress={() => setSettings({ gear: { ...get().settings.gear, [BY_ID[q.ex].gear]: true } })} style={{ alignItems: 'flex-start' }}><T w="s" c={t.blue}>My gym has it</T></Tap></View>}
           <View style={{ flexDirection: 'row', marginLeft: 66 }}>
             <Tap label={`Replace ${n}`} onPress={() => nav.navigate('Add', { id, swap: i })} style={{ paddingHorizontal: 12 }}><T w="s" c={t.blue}>Replace</T></Tap>
             <Tap label={`Remove ${n}`} onPress={() => put(list.filter((_, j) => j !== i))} style={{ paddingHorizontal: 12 }}><T w="s" c={t.red}>Remove</T></Tap>

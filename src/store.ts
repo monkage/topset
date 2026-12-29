@@ -8,7 +8,8 @@ import { dayKey, type Food, type Me, type Pick } from './food';
 import { ROUTINES, routinesOf, type Routine } from './data/mobility';
 import type { WarmStyle } from './data/moves';
 import type { Answers } from './plan';
-import { startOfWeek } from './engine';
+import { available, startOfWeek } from './engine';
+import { follow } from './follow';
 import { b64, squeeze, unb64, unsqueeze } from './pack';
 import { PER, regionNow, setUnits, unitsFor, unlift, type Units } from './units';
 
@@ -318,7 +319,11 @@ export const planSplit = (id: string | null) => set(() => { const d = new Date(s
 export function turnWeek(now = Date.now()) { const n = state.nextSplit; if (!n || now < n.from || state.active) return; if (state.splits.some((q) => q.id === n.id)) pickSplit(n.id); else set({ nextSplit: null }); }
 export const nameSplit = (id: string, name: string) => set((s) => ({ splits: s.splits.map((q) => (q.id === id ? { ...q, name } : q)) }));
 export const dropSplit = (id: string) => { set((s) => ({ splits: s.splits.filter((q) => q.id !== id), nextSplit: s.nextSplit?.id === id ? null : s.nextSplit })); if (state.splitId === id) pickSplit(state.splits[0]?.id ?? null); };
-export const patchWorkout = (id: string, p: Partial<Workout>) => set((s) => ({ workouts: s.workouts.map((w) => (w.id === id ? { ...w, ...p } : w)) }));
+/** Changes a workout. If it is running right now, the running one changes with it. */
+export const patchWorkout = (id: string, p: Partial<Workout>) => set((s) => {
+  const old = s.workouts.find((w) => w.id === id), a = s.active;
+  return { workouts: s.workouts.map((w) => (w.id === id ? { ...w, ...p } : w)), ...(a && old && p.slots && a.day === id ? { active: follow(a, old.slots, p.slots, (ex) => !!BY_ID[ex] && available(BY_ID[ex], s.settings, a.place)) } : {}) };
+});
 export function saveCustom(x: Exercise) { const custom = [...state.custom.filter((q) => q.id !== x.id), x]; registerCustom(custom); set({ custom }); }
 
 /** Name, colour and badge letter for a past or running workout. */

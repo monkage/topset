@@ -1,3 +1,3 @@
-- Log in with Google. Change phones and your account and workouts come back, with no code to write down
-- Already in Friends? Open Friends and tap Keep it safe with Google, or add it under the settings button there
-- iPhone: holding a tab at the bottom no longer opens a different website
+- Fixed: replacing an exercise now also changes the workout you are in the middle of
+- Swap asks if you want it just for today or every time
+- If your gym settings leave out a machine, the workout says so, and one tap turns it on
