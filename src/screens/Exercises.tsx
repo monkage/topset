@@ -1,5 +1,5 @@
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BY_ID, EXERCISES, GEAR_LABEL, MUSCLE_LABEL, type Muscle } from '../data/exercises';
@@ -74,7 +74,10 @@ export function Add() {
   const old = swap === undefined ? undefined : wk.slots[swap];
   const have = wk.slots.map((q) => q.ex);
   const near = old ? swapsFor(BY_ID[old.ex], settings, 'gym').map((x) => x.id) : undefined;
+  // One choice per visit. The page is still there for a moment while it closes, and a second tap would pick something else.
+  const picked = useRef(false);
   const pick = (id: string) => {
+    if (picked.current) return; picked.current = true;
     if (!have.includes(id)) patchWorkout(wid, { slots: old ? wk.slots.map((q, i) => (i === swap ? { ...q, ex: id } : q)) : [...wk.slots, { ex: id, sets: 3 }] });
     nav.goBack();
   };

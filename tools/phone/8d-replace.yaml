@@ -19,8 +19,13 @@ appId: com.monkage.topset
 - tapOn: 'Replace Barbell bench press'
 - extendedWaitUntil: { visible: 'Replace barbell bench press', timeout: 10000 }
 - scrollUntilVisible: { element: 'Dumbbell bench press.*', timeout: 30000, speed: 40, centerElement: true }
-- tapOn: 'Dumbbell bench press.*'
-- extendedWaitUntil: { visible: 'Replace Dumbbell bench press', timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 3000 }
+# A double tap while the page closes must not pick a second exercise.
+- doubleTapOn: { text: 'Dumbbell bench press.*', delay: 120 }
+- extendedWaitUntil: { visible: 'Edit workout', timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: 190b-list
+- assertVisible: 'Replace Dumbbell bench press'
 - stopApp
 - launchApp
 - extendedWaitUntil: { visible: 'Back to .*', timeout: 60000 }

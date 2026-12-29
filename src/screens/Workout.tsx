@@ -28,7 +28,7 @@ export function Workout() {
   const a = useApp((s) => s.active), settings = useApp((s) => s.settings), sessions = useApp((s) => s.sessions), clips = useApp((s) => s.clips), links = useApp((s) => s.links), notes = useApp((s) => s.notes), workouts = useApp((s) => s.workouts), showClock = useApp((s) => s.showClock);
   const [sheet, setSheet] = useState<'swap' | 'form' | 'list' | 'end' | 'tune' | null>(null);
   const [edit, setEdit] = useState<number | null>(null);
-  const [always, setAlways] = useState(false);
+  const [always, setAlways] = useState(false), swapped = useRef(false); // one swap each time the list opens, even on a double tap
   const [flash, setFlash] = useState(''), [pop, setPop] = useState(0), [won, setWon] = useState<Best | null>(null);
   const now = useNow(!!a, 250);
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -57,7 +57,7 @@ export function Workout() {
   const nextUp = a.items.findIndex((q, i) => i > at && q.sets.length < q.target);
   // Whether this exercise is on the workout's own list, so a swap can be kept for next time.
   const own = workouts.find((k) => k.id === a.day), listed = !!own?.slots.some((q) => q.ex === x.id);
-  const swapTo = (ex: string) => { swapActive(at, ex); if (always && own && listed && !own.slots.some((q) => q.ex === ex)) patchWorkout(own.id, { slots: own.slots.map((q) => (q.ex === x.id ? { ...q, ex } : q)) }); setSheet(null); };
+  const swapTo = (ex: string) => { if (swapped.current) return; swapped.current = true; swapActive(at, ex); if (always && own && listed && !own.slots.some((q) => q.ex === ex)) patchWorkout(own.id, { slots: own.slots.map((q) => (q.ex === x.id ? { ...q, ex } : q)) }); setSheet(null); };
   const restTime = x.size === 'big' ? settings.rest : Math.min(settings.rest, 90);
   const setRest = (sec: number) => { patchActive({ restEnd: sec > 0 ? Date.now() + sec * 1000 : 0, restFor: Math.max(sec, a.restEnd ? a.restFor ?? 0 : 0) }); if (sec > 0) scheduleRest(sec, `${x.name}, ${w ? liftText(w) : 'next set'}`); else cancelRest(); };
   const go = (i: number) => { setFlash(''); patchActive({ at: i }); };
@@ -107,7 +107,7 @@ export function Workout() {
               <Tap label={`${item.target} sets of ${repsText(sug)}. Change the reps`} onPress={() => setSheet('tune')} style={{ alignSelf: 'flex-start', minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 8 }}><T w="b" size={16}>{item.target} sets of {repsText(sug)}{x.kind === 'time' ? ' seconds' : ''}</T><Icon name="pencil" size={16} c={t.sub} /></Tap>
             </View>
             <Tap onPress={() => setSheet('form')} style={{ paddingHorizontal: 10 }}><T w="s" c={t.blue}>Form</T></Tap>
-            <Tap onPress={() => { setAlways(false); setSheet('swap'); }} style={{ paddingLeft: 10 }}><T w="s" c={t.blue}>Swap</T></Tap>
+            <Tap onPress={() => { setAlways(false); swapped.current = false; setSheet('swap'); }} style={{ paddingLeft: 10 }}><T w="s" c={t.blue}>Swap</T></Tap>
           </View>
           {mate && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 }}><Icon name="link" size={18} c={t.green} /><T w="s" size={15} c={t.green}>Superset with {BY_ID[mate.ex].name.toLowerCase()}. Rest after both.</T></View>}
           {!!notes[x.id]?.trim() && <T size={15} style={{ marginTop: 10, backgroundColor: t.panel, borderRadius: 10, padding: 12 }}>{notes[x.id].trim()}</T>}
